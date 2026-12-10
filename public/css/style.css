@@ -522,3 +522,12 @@ a.mini-tile:hover { border-color: var(--rs-violet); color: var(--rs-ink); transf
 .receipt-stage { padding-right: 0; padding-left: 12%; }
 .receipt-stage .receipt { position: absolute; left: 0; bottom: -1rem; width: 190px; font-size: .7rem; }
 @media (max-width: 575px) { .receipt-stage .receipt { width: 160px; font-size: .62rem; } }
+/* Phones: the hero photo comes first, shorter, so the headline still shows under it */
+@media (max-width: 991.98px) {
+    .hero .row.g-5 { --bs-gutter-y: 1.75rem; }
+    .hero-visual .photo-stage { margin: 0 .5rem .5rem; }
+    .hero-visual .photo-stage img { aspect-ratio: 16 / 10; max-height: 46vh; }
+    .hero-visual .photo-badge { font-size: .72rem; padding: .45rem .7rem; max-width: 190px; }
+    .hero-visual .photo-badge strong { font-size: .8rem; }
+    .hero-visual .photo-badge i { flex-basis: 30px; width: 30px; height: 30px; font-size: .85rem; }
+}
