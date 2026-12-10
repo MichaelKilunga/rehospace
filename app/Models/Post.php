@@ -12,6 +12,7 @@ class Post extends Model
 
     protected $casts = [
         'media' => 'array',
+        'faq' => 'array',
         'publish_at' => 'datetime',
         'published_at' => 'datetime',
     ];

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\GoController;
+use App\Http\Controllers\LeadController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\SiteController;
@@ -28,6 +29,8 @@ Route::get('/blog/{slug}', fn (string $slug) => app(PostController::class)->show
 Route::get('/sw/blog/{slug}', fn (string $slug) => app(PostController::class)->show('sw', $slug))->where('slug', '[a-z0-9-]+');
 Route::get('/p/{code}', [PostController::class, 'share'])->where('code', '[A-Za-z0-9]{2,16}');
 Route::get('/go/{code}', GoController::class)->where('code', '[A-Za-z0-9]{2,16}')->middleware('throttle:60,1');
+
+Route::post('/lead', [LeadController::class, 'store'])->middleware('throttle:10,1');
 
 // ---------------------------------------------------------------- Free downloads of the offline apps
 $apps = 'rehopos|pillpointone';

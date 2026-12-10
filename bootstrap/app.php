@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         // Cloudflare sits in front of the site.
         $middleware->trustProxies(at: '*');
+        // The static contact page posts its enquiry as JSON with no session token; spam is
+        // held back by the honeypot and rate limit, and a lead can do nothing but be stored.
+        $middleware->validateCsrfTokens(except: ['lead']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Public pages answer a missing page with the site's own 404 page.

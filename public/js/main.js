@@ -123,7 +123,7 @@
     // Current year in footer
     document.querySelectorAll("[data-year]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
 
-    // Contact form: send via WhatsApp or email (no backend needed yet)
+    // Contact form: saved as a lead on the hub, then sent via WhatsApp or email
     var form = document.getElementById("contactForm");
     if (form) {
         var WA_NUMBER = "255745814072";
@@ -151,6 +151,22 @@
             ].join("\n");
         }
 
+        // Keep a copy of every enquiry on our side too (best effort; WhatsApp or email still opens).
+        function saveLead() {
+            if (!window.fetch) { return; }
+            var body = {
+                source: "contact", lang: sw ? "sw" : "en",
+                name: form.querySelector("#cName").value.trim(),
+                phone: form.querySelector("#cPhone").value.trim(),
+                business: form.querySelector("#cBusiness").value,
+                product: form.querySelector("#cInterest").value,
+                message: form.querySelector("#cMessage").value.trim()
+            };
+            try {
+                fetch("/lead", { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(function () {});
+            } catch (e) {}
+        }
+
         function validate() {
             if (!form.checkValidity()) {
                 form.classList.add("was-validated");
@@ -164,12 +180,14 @@
         if (waBtn) {
             waBtn.addEventListener("click", function () {
                 if (!validate()) { return; }
+                saveLead();
                 window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(buildMessage()), "_blank", "noopener");
             });
         }
         if (mailBtn) {
             mailBtn.addEventListener("click", function () {
                 if (!validate()) { return; }
+                saveLead();
                 var subject = L.subject + form.querySelector("#cName").value.trim();
                 window.location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(buildMessage());
             });

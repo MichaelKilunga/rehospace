@@ -26,6 +26,36 @@
                 @elseif ($post->caption)
                     <p class="hub-caption">{!! nl2br(e($post->caption)) !!}</p>
                 @endif
+
+                @if (! empty($post->faq))
+                    <section class="hub-faq mt-5">
+                        <h2 class="h4">{{ $sw ? 'Maswali yanayoulizwa mara kwa mara' : 'Frequently asked questions' }}</h2>
+                        @foreach ($post->faq as $f)
+                            <details class="faq-item"><summary>{{ $f['q'] }}</summary><p>{{ $f['a'] }}</p></details>
+                        @endforeach
+                    </section>
+                    <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(fn ($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]], $post->faq)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+                @endif
+
+                <section id="lead" class="hub-lead mt-5">
+                    <h2 class="h4">{{ $sw ? 'Unataka msaada? Acha namba, tukupigie.' : 'Want help? Leave your number and we will call you.' }}</h2>
+                    @if (session('lead_ok'))
+                        <div class="alert alert-success mt-3 mb-0">{{ session('lead_ok') }}</div>
+                    @else
+                        <form method="POST" action="/lead" class="hub-form row g-2 mt-2">
+                            @csrf
+                            <input type="hidden" name="ref" value="{{ $post->code }}">
+                            <input type="hidden" name="product" value="{{ $post->product }}">
+                            <input type="hidden" name="source" value="{{ $post->type === 'article' ? 'blog' : 'share' }}">
+                            <input type="hidden" name="lang" value="{{ $sw ? 'sw' : 'en' }}">
+                            <div class="d-none" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+                            <div class="col-sm-5"><input type="text" name="name" class="form-control" value="{{ old('name') }}" maxlength="120" autocomplete="name" placeholder="{{ $sw ? 'Jina lako' : 'Your name' }}" aria-label="{{ $sw ? 'Jina lako' : 'Your name' }}"></div>
+                            <div class="col-sm-4"><input type="tel" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone') }}" required inputmode="tel" autocomplete="tel" placeholder="0712 345 678" aria-label="{{ $sw ? 'Namba ya simu' : 'Phone number' }}"></div>
+                            <div class="col-sm-3"><button class="btn btn-brand w-100 h-100" type="submit">{{ $sw ? 'Nipigie' : 'Call me' }}</button></div>
+                            @error('phone')<div class="col-12 text-danger small">{{ $message }}</div>@enderror
+                        </form>
+                    @endif
+                </section>
             </div>
             <div class="col-lg-5">
                 <div class="hub-aside">
