@@ -2,15 +2,12 @@
   "name": "rehospace-website",
   "version": "1.0.0",
   "private": true,
-  "description": "RehoSpace Enterprise company website (static front-end, hosted on Cloudflare Pages)",
+  "description": "RehoSpace Hub: rehospace.com on Laravel (site pages, blog, downloads, auto-poster). Node is only used for image optimisation.",
   "scripts": {
-    "build": "bash _src/build.sh",
-    "deploy": "bash _src/build.sh && wrangler deploy",
-    "preview": "bash _src/build.sh && wrangler dev"
+    "images": "cd public && node ../resources/site/optimize-images.mjs"
   },
   "devDependencies": {
     "@img/sharp-win32-x64": "^0.35.5",
-    "sharp": "^0.35.5",
-    "wrangler": "^4"
+    "sharp": "^0.35.5"
   }
 }

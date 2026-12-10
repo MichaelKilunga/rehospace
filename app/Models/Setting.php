@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+
+/** Owner switches and small settings. Every module starts off. */
+class Setting extends Model
+{
+    protected $primaryKey = 'key';
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
+    protected $guarded = [];
+
+    public const SWITCHES = [
+        'blog' => 'Blog and share pages',
+        'downloads' => 'Public downloads',
+        'tracking' => 'Click tracking (/go)',
+        'poster' => 'Auto-poster',
+        'followups' => 'Follow-up SMS to downloaders',
+        'leads_sms' => 'SMS to the owner on each new lead',
+    ];
+
+    public static function get(string $key, $default = null)
+    {
+        $all = Cache::rememberForever('settings.all', fn () => static::pluck('value', 'key')->all());
+
+        return array_key_exists($key, $all) ? $all[$key] : $default;
+    }
+
+    public static function put(string $key, $value): void
+    {
+        static::updateOrCreate(['key' => $key], ['value' => $value]);
+        Cache::forget('settings.all');
+    }
+
+    public static function enabled(string $switch): bool
+    {
+        return (bool) static::get('switch.'.$switch, false);
+    }
+}
