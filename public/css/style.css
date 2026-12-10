@@ -493,3 +493,32 @@ a.mini-tile:hover { border-color: var(--rs-violet); color: var(--rs-ink); transf
 /* WhatsApp button hint, shown once per visit */
 .wa-hint { position: fixed; left: 88px; bottom: 30px; z-index: 1040; background: #fff; color: var(--rs-ink); border-radius: 14px; padding: .6rem 2.2rem .6rem .9rem; font-size: .88rem; line-height: 1.35; box-shadow: var(--rs-shadow-lg); max-width: 240px; }
 .wa-hint button { position: absolute; top: .3rem; right: .45rem; border: 0; background: transparent; color: var(--rs-muted); font-size: 1.1rem; line-height: 1; padding: .2rem; }
+
+/* --------------------------------------------------------------------------
+   People photos (licensed stock, see img/photos/CREDITS.md)
+   -------------------------------------------------------------------------- */
+.photo-stage, .photo-solo, .photo-main, .photo-tile, .card-photo { position: relative; }
+.photo-stage img, .photo-solo img, .photo-main img, .photo-tile img, .card-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 20px; background: var(--rs-lilac); }
+.photo-stage { margin: 1.5rem 0 2rem; }
+.photo-stage img, .photo-solo img, .photo-main img { box-shadow: var(--rs-shadow-lg); }
+.photo-stage img { aspect-ratio: 4 / 3.4; }
+.photo-solo { max-width: 520px; margin: 0 auto; }
+.photo-badge { position: absolute; display: flex; align-items: center; gap: .65rem; background: #fff; border-radius: 14px; padding: .6rem .9rem; box-shadow: 0 14px 34px rgba(28, 21, 48, .22); font-size: .8rem; line-height: 1.3; color: var(--rs-muted); max-width: 230px; animation: photo-float 5s ease-in-out infinite; }
+.photo-badge strong { display: block; color: var(--rs-ink); font-family: "Poppins", sans-serif; font-size: .9rem; }
+.photo-badge i { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--rs-lilac); color: var(--rs-violet); font-size: 1rem; }
+.photo-badge.b-top { top: -1rem; left: -1rem; }
+.photo-badge.b-bottom { bottom: -1.25rem; right: -.75rem; animation-delay: -2.5s; }
+.photo-badge.b-bottom i { background: #DCF8E6; color: #128C4A; }
+@keyframes photo-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .photo-badge { animation: none; } }
+@media (max-width: 575px) { .photo-badge.b-top { left: .5rem; } .photo-badge.b-bottom { right: .5rem; } }
+.card-photo { margin-bottom: 1.1rem; }
+.card-photo img { aspect-ratio: 4 / 3; border-radius: 18px; box-shadow: 0 14px 30px rgba(28, 21, 48, .16); transition: transform .3s ease; }
+.clip-card:hover .card-photo img { transform: translateY(-4px); }
+.photo-tile img { box-shadow: var(--rs-shadow); }
+.photo-url { position: absolute; left: .75rem; bottom: .75rem; background: rgba(255,255,255,.94); color: var(--rs-purple); border-radius: 999px; padding: .15rem .75rem; font-size: .75rem; font-weight: 600; }
+/* Product sections: photo with the demo clip (or receipt) floating on it */
+.shot-stage .photo-main img { aspect-ratio: 4 / 3; }
+.receipt-stage { padding-right: 0; padding-left: 12%; }
+.receipt-stage .receipt { position: absolute; left: 0; bottom: -1rem; width: 190px; font-size: .7rem; }
+@media (max-width: 575px) { .receipt-stage .receipt { width: 160px; font-size: .62rem; } }
