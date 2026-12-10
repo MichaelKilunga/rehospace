@@ -10,10 +10,10 @@ Contact: +255 745 814 072 (call or WhatsApp), info@rehospace.com, Kihonda Mizani
 
 ## Products
 
-- [PillPointOne](https://pillpointone.com): pharmacy management system used by 100+ pharmacies in Tanzania. From TZS 10,000 per month.
-- [DaycareMIS](https://daycare.rehospace.com): daycare and nursery management. From TZS 10,000 per month.
-- [RehoPOS](https://pos.rehospace.com): point of sale and inventory for shops. TZS 10,000 per month, 7-day free trial.
-- [PushSMS](https://pushsms.rehospace.com): bulk SMS for businesses, schools and churches. From TZS 17 per SMS.
+- [PillPointOne](https://pillpointone.com): pharmacy management system used by 100+ pharmacies in Tanzania. 7-day free trial online; free offline download for Windows at https://rehospace.com/download/pillpointone.
+- [DaycareMIS](https://daycare.rehospace.com): daycare and nursery management. 7-day free trial.
+- [RehoPOS](https://pos.rehospace.com): point of sale and inventory for shops. 7-day free trial online; free offline download for Windows at https://rehospace.com/download/rehopos.
+- [PushSMS](https://pushsms.rehospace.com): bulk SMS for businesses, schools and churches. Pay per SMS, no monthly fee, credit never expires.
 - [All products](https://rehospace.com/products), including RehoCare (patient retention, coming soon) and the RehoSpace Real Estate Platform (coming soon).
 
 ## Training and careers for young people

@@ -33,6 +33,17 @@ class SiteRoutesTest extends TestCase
         $this->assertStringNotContainsString('{{', $html, 'a placeholder was left in the page');
     }
 
+    /** Owner rule (Dec 2026): no prices on the public site; they change in January. */
+    public function test_home_and_products_pages_show_no_prices(): void
+    {
+        foreach (['/', '/products', '/sw/', '/sw/products'] as $url) {
+            $html = $this->get($url)->getContent();
+            // The sample receipt drawn on the products page is the only amount left.
+            $html = str_replace('<span>TZS 14,500</span>', '', $html);
+            $this->assertDoesNotMatchRegularExpression('/TZS|"price":|\/ ?(month|mwezi)\b/i', $html, "$url still shows a price");
+        }
+    }
+
     public function test_security_headers_are_sent(): void
     {
         $res = $this->get('/');
