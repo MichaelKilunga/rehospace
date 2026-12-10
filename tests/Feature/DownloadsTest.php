@@ -92,6 +92,23 @@ class DownloadsTest extends TestCase
         $this->assertSame(1, $d->fresh()->fetches);
     }
 
+    public function test_release_published_as_a_link_redirects_there_without_r2(): void
+    {
+        config(['hub.r2' => ['account_id' => null, 'key' => null, 'secret' => null, 'bucket' => null, 'endpoint' => null]]);
+        $url = 'https://rehopos.com/downloads/abc123/VJS-POS-2.4.1-Setup.exe';
+        $this->artisan('hub:release', ['product' => 'rehopos', 'version' => '2.4.1', 'file' => $url,
+            '--sha256' => str_repeat('B', 64), '--size' => 117_964_800])->assertSuccessful();
+        $this->assertSame('2.4.1', Release::currentFor('rehopos')->version);
+
+        Setting::put('switch.downloads', '1');
+        $this->post('/download/rehopos', ['business_name' => 'Baraka', 'phone' => '0712345678']);
+        $html = $this->get('/d/'.Download::sole()->code)->assertOk()->assertSee(str_repeat('b', 64))->getContent();
+        preg_match('#href="([^"]*/download-file/[^"]+)"#', $html, $m);
+
+        $this->get(html_entity_decode($m[1]))->assertRedirect($url);
+        $this->artisan('hub:release', ['product' => 'rehopos', 'version' => '2.4.2', 'file' => $url])->assertFailed();
+    }
+
     public function test_unsigned_file_link_is_refused(): void
     {
         Setting::put('switch.downloads', '1');

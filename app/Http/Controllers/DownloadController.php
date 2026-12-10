@@ -152,6 +152,11 @@ class DownloadController extends Controller
         $download->increment('fetches');
         AuditLog::record('download.fetch', $download->code, ['release' => $release->version]);
 
+        // A release hosted elsewhere (e.g. rehopos.com/downloads) is a full https link.
+        if ($release->isExternal()) {
+            return redirect()->away($release->file_key)->header('Cache-Control', 'no-store');
+        }
+
         if (! $r2->configured()) {
             abort(503, 'Downloads are being set up.');
         }
