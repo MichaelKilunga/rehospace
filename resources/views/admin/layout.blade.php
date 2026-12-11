@@ -13,7 +13,7 @@
 <header class="a-top">
     <a href="/admin" class="a-brand"><img src="/img/logo.webp" alt="" width="28" height="28"> RehoSpace Admin</a>
     @if (session('owner') === true)
-        <form method="post" action="/admin/logout">@csrf<button class="a-link">Toka</button></form>
+        <span class="a-actions"><a class="a-link" href="/admin/password">Nenosiri</a><form method="post" action="/admin/logout">@csrf<button class="a-link">Toka</button></form></span>
     @endif
 </header>
 <main class="a-main">

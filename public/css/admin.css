@@ -13,7 +13,7 @@ a { color: var(--v); }
 h1 { font-size: 1.35rem; margin: 0 0 .75rem; }
 h2 { font-size: 1.1rem; margin: 0 0 .5rem; }
 label, legend { display: block; font-weight: 600; margin: 1rem 0 .35rem; }
-input[type=file], input:not([type]), input[inputmode], select, textarea { width: 100%; font: inherit; padding: .7rem .8rem; border: 1px solid #D9D2E9; border-radius: 10px; background: #fff; }
+input[type=file], input:not([type]), input[type=email], input[type=password], input[inputmode], select, textarea { width: 100%; font: inherit; padding: .7rem .8rem; border: 1px solid #D9D2E9; border-radius: 10px; background: #fff; }
 #code { font-size: 1.6rem; letter-spacing: .3em; text-align: center; }
 .a-btn { display: inline-block; border: 0; border-radius: 999px; background: var(--v); color: #fff; font: inherit; font-weight: 600; padding: .7rem 1.4rem; cursor: pointer; text-decoration: none; margin-top: .75rem; }
 .a-btn.sm { padding: .4rem .9rem; font-size: .9rem; margin: 0; }
@@ -58,3 +58,8 @@ input[type=file], input:not([type]), input[inputmode], select, textarea { width:
 .a-manual { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: 0 0 .8rem; }
 .a-manual textarea { flex-basis: 100%; font-size: .85rem; color: var(--mut); }
 .a-main > h1 { margin: .25rem 0 1rem; }
+.a-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; background: var(--lil); padding: .3rem; border-radius: 12px; margin: 0 0 1rem; }
+.a-tabs a { text-align: center; padding: .75rem .5rem; border-radius: 9px; text-decoration: none; color: var(--p); font-weight: 600; }
+.a-tabs a.on { background: #fff; box-shadow: 0 1px 6px rgba(28,21,48,.12); }
+.a-top .a-actions { display: flex; gap: 1rem; align-items: center; }
+.a-top .a-actions a { text-decoration: none; }

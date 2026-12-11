@@ -47,7 +47,7 @@ class AdminTikTokTest extends TestCase
 
     private function signIn(): void
     {
-        $this->post('/admin/login/send')->assertRedirect('/admin/login');
+        $this->post('/admin/login/send')->assertRedirect('/admin/login?via=sms');
         $this->assertNotNull($this->smsCode, 'no code in the SMS');
         $this->post('/admin/login/verify', ['code' => $this->smsCode])->assertRedirect('/admin');
     }
@@ -56,11 +56,12 @@ class AdminTikTokTest extends TestCase
     {
         $this->fakeTikTok();
         $this->get('/admin')->assertRedirect('/admin/login');
-        $this->get('/admin/login')->assertOk()->assertSee('Tuma code');
+        $this->get('/admin/login')->assertOk()->assertSee('Barua pepe')->assertSee('Nenosiri');
+        $this->get('/admin/login?via=sms')->assertOk()->assertSee('Tuma code');
 
         $this->post('/admin/login/send');
         Http::assertSent(fn ($r) => str_contains($r->url(), 'pushsms') && $r['to'] === '255745814072');
-        $this->post('/admin/login/verify', ['code' => '000000'])->assertRedirect('/admin/login');
+        $this->post('/admin/login/verify', ['code' => '000000'])->assertRedirect('/admin/login?via=sms');
         $this->get('/admin')->assertRedirect('/admin/login');
 
         $this->post('/admin/login/verify', ['code' => $this->smsCode])->assertRedirect('/admin');
@@ -74,7 +75,7 @@ class AdminTikTokTest extends TestCase
         foreach (range(1, 5) as $i) {
             $this->post('/admin/login/verify', ['code' => '000001']);
         }
-        $this->post('/admin/login/verify', ['code' => $this->smsCode])->assertRedirect('/admin/login');
+        $this->post('/admin/login/verify', ['code' => $this->smsCode])->assertRedirect('/admin/login?via=sms');
         $this->get('/admin')->assertRedirect('/admin/login');
     }
 

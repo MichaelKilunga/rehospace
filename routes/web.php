@@ -45,14 +45,17 @@ Route::get('/d/{code}', fn (string $code) => app(DownloadController::class)->rea
 Route::get('/sw/d/{code}', fn (string $code) => app(DownloadController::class)->ready('sw', $code))->where('code', '[A-Za-z0-9]{6}');
 Route::get('/download-file/{code}', [DownloadController::class, 'get'])->name('download.get')->middleware(['signed', 'throttle:20,1']);
 
-// ---------------------------------------------------------------- Owner admin (SMS code sign-in)
+// ---------------------------------------------------------------- Owner admin (email + password, or SMS code)
 Route::prefix('admin')->group(function () {
     Route::get('/login', [Admin\LoginController::class, 'show']);
+    Route::post('/login/password', [Admin\LoginController::class, 'password'])->middleware('throttle:10,10');
     Route::post('/login/send', [Admin\LoginController::class, 'send'])->middleware('throttle:3,10');
     Route::post('/login/verify', [Admin\LoginController::class, 'verify'])->middleware('throttle:10,10');
 
     Route::middleware('owner')->group(function () {
         Route::get('/', [Admin\DashboardController::class, 'index']);
+        Route::get('/password', [Admin\LoginController::class, 'editPassword']);
+        Route::post('/password', [Admin\LoginController::class, 'updatePassword'])->middleware('throttle:5,10');
         Route::post('/logout', [Admin\LoginController::class, 'logout']);
         Route::post('/switch/{key}', [Admin\DashboardController::class, 'toggle'])->where('key', '[a-z_]+');
 
