@@ -12,6 +12,7 @@ use App\Models\PlatformAccount;
 use App\Models\Post;
 use App\Models\PostTarget;
 use App\Models\Setting;
+use App\Support\ServerStatus;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -35,28 +36,33 @@ class DashboardController extends Controller
         $checks = [];
         $next = Post::where('type', 'social')->where('status', 'scheduled')->where('publish_at', '>', now())->orderBy('publish_at')->first();
         if ($next && ! Setting::enabled('poster')) {
-            $checks[] = ['bad', 'Auto-poster imezimwa: '.$next->code.' haitatoka '.$next->publish_at->timezone($tz)->format('D d M H:i').'.', '/admin#swichi'];
+            $checks[] = ['bad', 'The Auto-poster is off: '.$next->code.' will not go out on '.$next->publish_at->timezone($tz)->format('D d M H:i').'.', '/admin#switches'];
         }
         if ($next && ! Setting::enabled('blog')) {
-            $checks[] = ['bad', 'Blog imezimwa: viungo /p/ kwenye Instagram na TikTok vitaonyesha "haipo".', '/admin#swichi'];
+            $checks[] = ['bad', 'Blog is off: the /p/ links in Instagram and TikTok captions will show "not found".', '/admin#switches'];
         }
         if ($next && ! Setting::enabled('tracking')) {
-            $checks[] = ['warn', 'Click tracking imezimwa: hutaona mibofyo ya kila chapisho.', '/admin#swichi'];
+            $checks[] = ['warn', 'Click tracking is off: you will not see clicks per post.', '/admin#switches'];
         }
         if ($n = PostTarget::whereIn('status', ['failed', 'held'])->count()) {
-            $checks[] = ['bad', "Machapisho $n yameshindikana au yamezuiwa.", '/admin/posts?when=all&status=problem'];
+            $checks[] = ['bad', "$n post(s) failed or are held.", '/admin/posts?when=all&status=problem'];
         }
         if ($n = PostTarget::where('status', 'manual')->count()) {
-            $checks[] = ['warn', "Machapisho $n yanasubiri uyaposti kwa mkono.", '/admin/today'];
+            $checks[] = ['warn', "$n post(s) are waiting for you to post them by hand.", '/admin/today'];
         }
         foreach ($accounts as $acc) {
             if ($acc->token_expires_at && $acc->token_expires_at->lt(now()->addDays(7))) {
                 $checks[] = [$acc->token_expires_at->isPast() ? 'bad' : 'warn',
-                    ucfirst($acc->platform).': muunganiko unaisha '.$acc->token_expires_at->diffForHumans().'. Unganisha upya.', '/admin#mitandao'];
+                    ucfirst($acc->platform).': the connection expires '.$acc->token_expires_at->diffForHumans().'. Connect again.', '/admin#accounts'];
             }
         }
         if ($n = Post::where('type', 'social')->where('status', 'draft')->where('publish_at', '>', now())->count()) {
-            $checks[] = ['warn', "Machapisho $n yamesimamishwa na hayatatoka.", '/admin/posts?status=draft'];
+            $checks[] = ['warn', "$n post(s) are paused and will not go out.", '/admin/posts?status=draft'];
+        }
+        $server = collect(ServerStatus::issues(ServerStatus::read()));
+        if ($server->isNotEmpty()) {
+            $bad = $server->where(0, 'bad')->count();
+            $checks[] = [$bad ? 'bad' : 'warn', 'Server: '.$server->first()[1].($server->count() > 1 ? ' (+'.($server->count() - 1).' more)' : ''), '/admin/server'];
         }
 
         $dayStart = now()->timezone($tz)->startOfDay()->utc();
@@ -66,10 +72,10 @@ class DashboardController extends Controller
             'upcoming' => Post::where('type', 'social')->whereIn('status', ['scheduled', 'draft'])
                 ->where('publish_at', '>', now())->orderBy('publish_at')->limit(3)->get(),
             'today' => [
-                'Machapisho leo' => Post::where('type', 'social')->whereBetween('publish_at', [$dayStart, $dayStart->copy()->addDay()])->count(),
-                'Mibofyo leo' => Click::where('created_at', '>=', $dayStart)->count(),
-                'Yaliyobaki ratibani' => Post::where('type', 'social')->where('status', 'scheduled')->where('publish_at', '>', now())->count(),
-                'Wateja hawajajibiwa' => Lead::where('status', 'new')->count(),
+                'Posts today' => Post::where('type', 'social')->whereBetween('publish_at', [$dayStart, $dayStart->copy()->addDay()])->count(),
+                'Clicks today' => Click::where('created_at', '>=', $dayStart)->count(),
+                'Still scheduled' => Post::where('type', 'social')->where('status', 'scheduled')->where('publish_at', '>', now())->count(),
+                'Leads not answered' => Lead::where('status', 'new')->count(),
             ],
             'switches' => collect(Setting::SWITCHES)->map(fn ($label, $key) => ['label' => $label, 'on' => Setting::enabled($key)]),
             'accounts' => $accounts,

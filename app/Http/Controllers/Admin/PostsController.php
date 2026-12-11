@@ -20,7 +20,7 @@ class PostsController extends Controller
     public const TZ = 'Africa/Dar_es_Salaam';
 
     /** Time-of-day groups, by East Africa hour. */
-    public const SLOTS = ['asubuhi' => 'Asubuhi', 'mchana' => 'Mchana', 'jioni' => 'Jioni'];
+    public const SLOTS = ['morning' => 'Morning', 'afternoon' => 'Afternoon', 'evening' => 'Evening'];
 
     public static function slotOf(?\DateTimeInterface $at): ?string
     {
@@ -29,7 +29,7 @@ class PostsController extends Controller
         }
         $h = (int) CarbonImmutable::instance($at)->setTimezone(self::TZ)->format('G');
 
-        return $h < 11 ? 'asubuhi' : ($h < 16 ? 'mchana' : 'jioni');
+        return $h < 11 ? 'morning' : ($h < 16 ? 'afternoon' : 'evening');
     }
 
     public function index(Request $request)
@@ -73,7 +73,7 @@ class PostsController extends Controller
         $shown = $posts->slice(($page - 1) * $per, $per);
 
         $clicks = Click::whereIn('code', $shown->pluck('code'))->selectRaw('code, count(*) as n')->groupBy('code')->pluck('n', 'code');
-        $days = $shown->groupBy(fn ($p) => $p->publish_at ? $p->publish_at->copy()->setTimezone(self::TZ)->format('Y-m-d') : 'bila-tarehe');
+        $days = $shown->groupBy(fn ($p) => $p->publish_at ? $p->publish_at->copy()->setTimezone(self::TZ)->format('Y-m-d') : 'no-date');
 
         // Times in use by posts that have not gone out yet: the "move a slot" control works on these.
         $times = Post::where('type', 'social')->whereIn('status', ['scheduled', 'draft'])->where('publish_at', '>', now())
@@ -97,7 +97,7 @@ class PostsController extends Controller
 
         return view('admin.post', [
             'post' => $post, 'captions' => $captions, 'media' => $media,
-            'ctas' => collect(Cta::LABELS)->map(fn ($l) => $l[0]),
+            'ctas' => collect(Cta::LABELS)->map(fn ($l) => $l[1]),
             'clicks' => Click::where('code', $post->code)->selectRaw('platform, count(*) as n')->groupBy('platform')->orderByDesc('n')->pluck('n', 'platform'),
             'downloads' => Download::where('ref', $post->code)->count(),
             'installs' => InstallEvent::where('ref', $post->code)->where('event', 'install_registered')->count(),
@@ -108,7 +108,7 @@ class PostsController extends Controller
 
     public function update(Request $request, Post $post)
     {
-        abort_if($post->status === 'published', 422, 'Imeshatoka; haibadiliki.');
+        abort_if($post->status === 'published', 422, 'Already published; it cannot be changed.');
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'caption' => ['required', 'string', 'max:5000'],
@@ -124,7 +124,7 @@ class PostsController extends Controller
         ]);
         AuditLog::record('post.edited', $post->code, ['at' => $at->format('Y-m-d H:i')]);
 
-        return redirect('/admin/posts/'.$post->id)->with('status', $post->code.' imehifadhiwa. Itatoka '.$at->format('D d M, H:i').'.');
+        return redirect('/admin/posts/'.$post->id)->with('status', $post->code.' saved. It goes out '.$at->format('D d M, H:i').'.');
     }
 
     public function pause(Post $post)
@@ -133,7 +133,7 @@ class PostsController extends Controller
         $post->update(['status' => 'draft']);
         AuditLog::record('post.paused', $post->code);
 
-        return back()->with('status', $post->code.' imesimamishwa. Haitatoka mpaka uirudishe.');
+        return back()->with('status', $post->code.' paused. It will not go out until you resume it.');
     }
 
     public function resume(Post $post)
@@ -143,7 +143,7 @@ class PostsController extends Controller
         AuditLog::record('post.resumed', $post->code);
         $late = $post->publish_at && $post->publish_at->isPast();
 
-        return back()->with('status', $post->code.' imerudi kwenye ratiba.'.($late ? ' Muda wake umepita, kwa hiyo itatoka ndani ya dakika moja.' : ''));
+        return back()->with('status', $post->code.' is back on the schedule.'.($late ? ' Its time has passed, so it goes out within a minute.' : ''));
     }
 
     public function publishNow(Post $post)
@@ -152,7 +152,7 @@ class PostsController extends Controller
         $post->update(['status' => 'scheduled', 'publish_at' => now()]);
         AuditLog::record('post.publish_now', $post->code);
 
-        return back()->with('status', $post->code.' itatoka ndani ya dakika moja'.(\App\Models\Setting::enabled('poster') ? '.' : ' — ila washa Auto-poster kwanza.'));
+        return back()->with('status', $post->code.' goes out within a minute'.(\App\Models\Setting::enabled('poster') ? '.' : ' — but turn the Auto-poster on first.'));
     }
 
     /** Move every post at one time of day (e.g. all 06:30 posts) to another time, same dates. */
@@ -175,7 +175,7 @@ class PostsController extends Controller
             });
         AuditLog::record('posts.slot_moved', $data['from'].' -> '.$data['to'], ['posts' => $moved]);
 
-        return back()->with('status', "Machapisho $moved ya saa {$data['from']} sasa yatatoka saa {$data['to']}.");
+        return back()->with('status', "$moved post(s) at {$data['from']} now go out at {$data['to']}.");
     }
 
     /** Pause or resume every future post at one time of day. */
@@ -194,8 +194,8 @@ class PostsController extends Controller
         AuditLog::record('posts.slot_'.$data['do'], $data['time'], ['posts' => $n]);
 
         return back()->with('status', $data['do'] === 'pause'
-            ? "Machapisho $n ya saa {$data['time']} yamesimamishwa."
-            : "Machapisho $n ya saa {$data['time']} yamerudi kwenye ratiba.");
+            ? "$n post(s) at {$data['time']} paused."
+            : "$n post(s) at {$data['time']} are back on the schedule.");
     }
 
     public function skip(PostTarget $target)
@@ -204,7 +204,7 @@ class PostsController extends Controller
         $target->update(['status' => 'skipped']);
         AuditLog::record('target.skipped', $target->post->code.' '.$target->platform);
 
-        return back()->with('status', $target->post->code.' haitaenda '.ucfirst($target->platform).'.');
+        return back()->with('status', $target->post->code.' will not go to '.ucfirst($target->platform).'.');
     }
 
     public function unskip(PostTarget $target)
@@ -213,7 +213,7 @@ class PostsController extends Controller
         $target->update(['status' => 'pending', 'attempts' => 0, 'error' => null, 'next_try_at' => null]);
         AuditLog::record('target.unskipped', $target->post->code.' '.$target->platform);
 
-        return back()->with('status', $target->post->code.' itaenda '.ucfirst($target->platform).' tena.');
+        return back()->with('status', $target->post->code.' will go to '.ucfirst($target->platform).' again.');
     }
 
     /** A caption just for one platform (empty = use the post's caption). */
@@ -224,6 +224,6 @@ class PostsController extends Controller
         $target->update(['caption' => trim((string) ($data['caption'] ?? '')) ?: null]);
         AuditLog::record('target.caption', $target->post->code.' '.$target->platform);
 
-        return back()->with('status', ucfirst($target->platform).': maelezo yamehifadhiwa.');
+        return back()->with('status', ucfirst($target->platform).': caption saved.');
     }
 }

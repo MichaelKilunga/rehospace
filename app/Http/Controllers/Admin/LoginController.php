@@ -49,10 +49,10 @@ class LoginController extends Controller
         $code = (string) random_int(100000, 999999);
         Cache::put(self::KEY, ['hash' => $this->hash($code), 'tries' => 0], now()->addMinutes(config('hub.admin.code_minutes')));
 
-        $ok = $sms->owner("RehoSpace Admin code: $code. Inaisha baada ya dakika ".config('hub.admin.code_minutes').'. Usimpe mtu yeyote.', 'admin-login');
+        $ok = $sms->owner("RehoSpace Admin code: $code. Valid for ".config('hub.admin.code_minutes').' minutes. Do not share it.', 'admin-login');
         AuditLog::record('admin.code_sent', null, ['sms' => $ok]);
 
-        return redirect('/admin/login?via=sms')->with($ok ? 'status' : 'error', $ok ? 'Code imetumwa kwa SMS.' : 'SMS haikutumwa. Jaribu tena.');
+        return redirect('/admin/login?via=sms')->with($ok ? 'status' : 'error', $ok ? 'Code sent by SMS.' : 'The SMS was not sent. Try again.');
     }
 
     public function verify(Request $request)
@@ -61,7 +61,7 @@ class LoginController extends Controller
         $entry = Cache::get(self::KEY);
 
         if (! $entry) {
-            return redirect('/admin/login?via=sms')->with('error', 'Code imeisha muda. Omba nyingine.');
+            return redirect('/admin/login?via=sms')->with('error', 'The code has expired. Ask for a new one.');
         }
 
         $code = preg_replace('/\D+/', '', $data['code']);
@@ -71,12 +71,12 @@ class LoginController extends Controller
                 Cache::forget(self::KEY);
                 AuditLog::record('admin.code_locked');
 
-                return redirect('/admin/login?via=sms')->with('error', 'Umekosea mara nyingi. Omba code mpya.');
+                return redirect('/admin/login?via=sms')->with('error', 'Too many wrong tries. Ask for a new code.');
             }
             Cache::put(self::KEY, $entry, now()->addMinutes(config('hub.admin.code_minutes')));
             AuditLog::record('admin.code_wrong', null, ['tries' => $entry['tries']]);
 
-            return redirect('/admin/login?via=sms')->with('error', 'Code si sahihi.');
+            return redirect('/admin/login?via=sms')->with('error', 'Wrong code.');
         }
 
         Cache::forget(self::KEY);
@@ -92,7 +92,7 @@ class LoginController extends Controller
         if (RateLimiter::tooManyAttempts($limit, config('hub.admin.max_tries'))) {
             $min = (int) ceil(RateLimiter::availableIn($limit) / 60);
 
-            return redirect('/admin/login')->with('error', "Umekosea mara nyingi. Subiri dakika $min, au ingia kwa SMS.");
+            return redirect('/admin/login')->with('error', "Too many wrong tries. Wait $min min, or sign in by SMS.");
         }
 
         $hash = (string) Setting::get(self::PASSWORD);
@@ -104,7 +104,7 @@ class LoginController extends Controller
             RateLimiter::hit($limit, 15 * 60);
             AuditLog::record('admin.password_wrong');
 
-            return redirect('/admin/login')->withInput($request->only('email'))->with('error', 'Barua pepe au nenosiri si sahihi.');
+            return redirect('/admin/login')->withInput($request->only('email'))->with('error', 'Wrong email or password.');
         }
 
         RateLimiter::clear($limit);
@@ -134,13 +134,13 @@ class LoginController extends Controller
         ]);
 
         if ($hash !== '' && ! Hash::check($data['current'], $hash)) {
-            return back()->withErrors(['current' => 'Nenosiri la sasa si sahihi.']);
+            return back()->withErrors(['current' => 'The current password is wrong.']);
         }
 
         Setting::put(self::PASSWORD, Hash::make($data['password']));
         AuditLog::record('admin.password_set');
 
-        return redirect('/admin')->with('status', 'Nenosiri limehifadhiwa. Sasa unaingia kwa barua pepe, bila SMS.');
+        return redirect('/admin')->with('status', 'Password saved. You can now sign in with email, no SMS needed.');
     }
 
     public function logout(Request $request)

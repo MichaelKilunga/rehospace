@@ -60,4 +60,7 @@ return [
         // Default: https://<account_id>.r2.cloudflarestorage.com
         'endpoint' => env('R2_ENDPOINT'),
     ],
+
+    // Read-only server snapshot written every 5 min by /usr/local/sbin/rehospace-status (root) for /admin/server.
+    'server_status' => env('HUB_SERVER_STATUS', '/var/lib/rehospace-status/status.json'),
 ];

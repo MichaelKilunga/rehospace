@@ -33,7 +33,7 @@ class AdminPasswordTest extends TestCase
 
     public function test_email_tab_is_the_default_and_says_to_set_a_password_first(): void
     {
-        $this->get('/admin/login')->assertOk()->assertSee('Barua pepe')->assertSee('Nenosiri bado halijawekwa');
+        $this->get('/admin/login')->assertOk()->assertSee('Email')->assertSee('No password is set yet');
         $this->post('/admin/login/password', ['email' => 'owner@example.test', 'password' => 'anything-long'])
             ->assertRedirect('/admin/login');
         $this->get('/admin')->assertRedirect('/admin/login');
@@ -64,7 +64,7 @@ class AdminPasswordTest extends TestCase
         }
         // Locked now, even with the right password.
         $this->post('/admin/login/password', ['email' => 'owner@example.test', 'password' => 'Mlima-Rehoboth-2027'])
-            ->assertRedirect('/admin/login')->assertSessionHas('error', fn ($m) => str_contains($m, 'Subiri'));
+            ->assertRedirect('/admin/login')->assertSessionHas('error', fn ($m) => str_contains($m, 'Wait'));
         $this->get('/admin')->assertRedirect('/admin/login');
     }
 

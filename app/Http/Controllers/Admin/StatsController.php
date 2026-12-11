@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 /** What the posts bring: clicks -> downloads -> installs -> licences, by platform, product and time of day. */
 class StatsController extends Controller
 {
-    public const PERIODS = [7 => 'Siku 7', 30 => 'Siku 30', 90 => 'Siku 90'];
+    public const PERIODS = [7 => '7 days', 30 => '30 days', 90 => '90 days'];
 
     public function index(Request $request)
     {
@@ -23,8 +23,8 @@ class StatsController extends Controller
         $clicks = Click::where('created_at', '>=', $since)->get(['code', 'platform']);
         $posts = Post::whereIn('code', $clicks->pluck('code')->unique())->get(['code', 'title', 'product', 'publish_at'])->keyBy('code');
 
-        $byProduct = $clicks->groupBy(fn ($c) => Post::PRODUCTS[$posts[$c->code]->product ?? ''] ?? 'Nyingine')->map->count()->sortDesc();
-        $bySlot = $clicks->groupBy(fn ($c) => PostsController::SLOTS[PostsController::slotOf($posts[$c->code]->publish_at ?? null)] ?? 'Nyingine')
+        $byProduct = $clicks->groupBy(fn ($c) => Post::PRODUCTS[$posts[$c->code]->product ?? ''] ?? 'Other')->map->count()->sortDesc();
+        $bySlot = $clicks->groupBy(fn ($c) => PostsController::SLOTS[PostsController::slotOf($posts[$c->code]->publish_at ?? null)] ?? 'Other')
             ->map->count()->sortDesc();
         $top = $clicks->countBy('code')->sortDesc()->take(10)
             ->map(fn ($n, $code) => ['n' => $n, 'post' => $posts[$code] ?? null]);
@@ -34,14 +34,14 @@ class StatsController extends Controller
         return view('admin.stats', [
             'days' => $days, 'periods' => self::PERIODS,
             'funnel' => [
-                'Mibofyo' => $clicks->count(),
-                'Wamepakua' => Download::where('created_at', '>=', $since)->count(),
-                'Wamesakinisha' => InstallEvent::where('event', 'install_registered')->where('happened_at', '>=', $since)->count(),
-                'Wamenunua leseni' => (clone $bought)->count(),
+                'Clicks' => $clicks->count(),
+                'Downloads' => Download::where('created_at', '>=', $since)->count(),
+                'Installs' => InstallEvent::where('event', 'install_registered')->where('happened_at', '>=', $since)->count(),
+                'Licences bought' => (clone $bought)->count(),
             ],
             'revenue' => (int) (clone $bought)->sum('amount_tzs'),
             'leads' => Lead::where('created_at', '>=', $since)->count(),
-            'byPlatform' => $clicks->countBy(fn ($c) => $c->platform ? ucfirst($c->platform) : 'Bila jukwaa')->sortDesc(),
+            'byPlatform' => $clicks->countBy(fn ($c) => $c->platform ? ucfirst($c->platform) : 'No platform')->sortDesc(),
             'byProduct' => $byProduct,
             'bySlot' => $bySlot,
             'top' => $top,

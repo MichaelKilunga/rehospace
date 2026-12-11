@@ -179,7 +179,7 @@ class DownloadController extends Controller
                 $d->forceFill(['sms_sent_at' => now()])->save();
             }
             if ($owner) {
-                $sms->owner("Download mpya: {$d->business_name} ({$d->phone}) $name".($d->ref ? " kutoka {$d->ref}" : ''), 'lead-'.$d->code);
+                $sms->owner("New download: {$d->business_name} ({$d->phone}) $name".($d->ref ? " from {$d->ref}" : ''), 'lead-'.$d->code);
             }
         })->afterResponse();
     }

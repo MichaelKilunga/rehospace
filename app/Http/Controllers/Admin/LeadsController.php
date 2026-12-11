@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Everyone who asked about a product: follow up, mark the result, keep a note, export. */
 class LeadsController extends Controller
 {
-    public const STATUSES = ['new' => 'Mpya', 'contacted' => 'Nimewasiliana', 'won' => 'Amenunua', 'lost' => 'Hakununua'];
+    public const STATUSES = ['new' => 'New', 'contacted' => 'Contacted', 'won' => 'Bought', 'lost' => 'Did not buy'];
 
     private function query(Request $request)
     {
@@ -58,7 +58,7 @@ class LeadsController extends Controller
         $lead->update($changes);
         AuditLog::record('lead.updated', 'lead '.$lead->id, array_keys($changes));
 
-        return back()->with('status', ($lead->business ?: $lead->name ?: 'Mteja').': '.(self::STATUSES[$lead->status] ?? $lead->status).'.');
+        return back()->with('status', ($lead->business ?: $lead->name ?: 'Lead').': '.(self::STATUSES[$lead->status] ?? $lead->status).'.');
     }
 
     public function export(Request $request): StreamedResponse
@@ -69,7 +69,7 @@ class LeadsController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // Excel reads UTF-8
-            fputcsv($out, ['Tarehe', 'Jina', 'Biashara', 'Simu', 'Bidhaa', 'Chanzo', 'Chapisho', 'Hali', 'Ujumbe', 'Maelezo yangu']);
+            fputcsv($out, ['Date', 'Name', 'Business', 'Phone', 'Product', 'Source', 'Post', 'Status', 'Message', 'My notes']);
             foreach ($rows as $l) {
                 // A leading = + - @ would run as a formula in Excel.
                 $cell = fn ($v) => preg_match('/^[=+\-@]/', (string) $v) ? "'".$v : (string) $v;
@@ -77,6 +77,6 @@ class LeadsController extends Controller
                     $l->phone, $l->product, $l->source, $l->ref, self::STATUSES[$l->status] ?? $l->status, $l->message, $l->notes]));
             }
             fclose($out);
-        }, 'wateja-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, 'leads-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

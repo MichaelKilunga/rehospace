@@ -1,9 +1,9 @@
 @extends('admin.layout')
-@section('title', 'Kumbukumbu')
+@section('title', 'Audit log')
 @section('content')
-<h1>Kumbukumbu</h1>
+<h1>Audit log</h1>
 <nav class="a-pills">
-    <a href="/admin/audit" @class(['on' => ! request('kind')])>Zote</a>
+    <a href="/admin/audit" @class(['on' => ! request('kind')])>All</a>
     @foreach ($kinds as $k)<a href="/admin/audit?kind={{ $k }}" @class(['on' => request('kind') === $k])>{{ $k }}</a>@endforeach
 </nav>
 <section class="a-card">
@@ -15,7 +15,7 @@
             <small class="muted a-nowrap">{{ $log->created_at?->timezone('Africa/Dar_es_Salaam')->format('d M H:i') }}</small>
         </div>
     @empty
-        <p class="muted">Hakuna kumbukumbu.</p>
+        <p class="muted">No entries.</p>
     @endforelse
 </section>
 {{ $logs->links('admin.pages') }}

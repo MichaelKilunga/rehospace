@@ -147,7 +147,7 @@ class PosterTest extends TestCase
         $t = $post->targets()->first();
         $this->assertSame('failed', $t->status);
         $this->assertStringContainsString('Temporary error', $t->error);
-        Http::assertSent(fn ($r) => str_contains($r->url(), 'pushsms') && str_contains($r['message'], 'haikupostiwa facebook'));
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'pushsms') && str_contains($r['message'], 'failed on facebook'));
     }
 
     public function test_download_post_is_held_while_downloads_are_off(): void
@@ -190,7 +190,7 @@ class PosterTest extends TestCase
         $html = $this->withSession(['owner' => true])->get('/admin/today')->assertOk()->getContent();
         $this->assertStringContainsString('https://rehospace.com/media/kampeni/rp01-story.jpg', $html);
         $this->assertStringContainsString('Duka lako halisimami hata bila intaneti.', $html);
-        $this->assertStringContainsString('Nimeposti', $html);
+        $this->assertStringContainsString('I posted it', $html);
 
         $tiktok = PostTarget::where('platform', 'tiktok')->first();
         $this->withSession(['owner' => true])->post('/admin/targets/'.$tiktok->id.'/done')->assertRedirect();

@@ -46,7 +46,7 @@ class PostDue extends Command
         foreach ($newManual as $list) {
             $post = $list->first()->post;
             $platforms = $list->pluck('platform')->map(fn ($p) => ucfirst($p))->implode(', ');
-            $sms->owner("RehoSpace {$post->code} iko tayari. Posti kwa mkono: $platforms. ".rtrim(config('site.url'), '/').'/admin/today', 'manual-'.$post->code);
+            $sms->owner("RehoSpace {$post->code} is ready. Post by hand on: $platforms. ".rtrim(config('site.url'), '/').'/admin/today', 'manual-'.$post->code);
             AuditLog::record('poster.manual_ready', $post->code, ['platforms' => $platforms]);
         }
 

@@ -1,68 +1,67 @@
 @extends('admin.layout')
-@section('title', 'Machapisho')
+@section('title', 'Posts')
 @section('content')
 @php
     $tz = 'Africa/Dar_es_Salaam';
-    $statusWords = ['draft' => ['Imesimamishwa', 'warn'], 'scheduled' => ['Ratibani', ''], 'published' => ['Imetoka', 'ok']];
+    $statusWords = ['draft' => ['Paused', 'warn'], 'scheduled' => ['Scheduled', ''], 'published' => ['Published', 'ok']];
     $icons = ['facebook' => 'fab fa-facebook', 'instagram' => 'fab fa-instagram', 'threads' => 'fab fa-threads', 'linkedin' => 'fab fa-linkedin',
         'pinterest' => 'fab fa-pinterest', 'tiktok' => 'fab fa-tiktok', 'whatsapp' => 'fab fa-whatsapp'];
     $tone = fn ($s) => match ($s) { 'posted' => 'ok', 'failed', 'held' => 'bad', 'manual' => 'warn', 'skipped' => 'off', default => '' };
 @endphp
-<h1>Machapisho <small class="muted">({{ $total }})</small></h1>
+<h1>Posts <small class="muted">({{ $total }})</small></h1>
 
 <form class="a-card a-filters" method="get" action="/admin/posts">
-    <select name="when" aria-label="Lini">
-        @foreach (['upcoming' => 'Yanayokuja', 'past' => 'Yaliyopita', 'all' => 'Yote'] as $k => $v)
+    <select name="when" aria-label="When">
+        @foreach (['upcoming' => 'Upcoming', 'past' => 'Past', 'all' => 'All'] as $k => $v)
             <option value="{{ $k }}" @selected($f['when'] === $k)>{{ $v }}</option>
         @endforeach
     </select>
-    <select name="product" aria-label="Bidhaa">
-        <option value="">Bidhaa zote</option>
+    <select name="product" aria-label="Product">
+        <option value="">All products</option>
         @foreach (\App\Models\Post::PRODUCTS as $k => $v)
             <option value="{{ $k }}" @selected($f['product'] === $k)>{{ $v }}</option>
         @endforeach
     </select>
-    <select name="slot" aria-label="Muda">
-        <option value="">Muda wowote</option>
+    <select name="slot" aria-label="Time of day">
+        <option value="">Any time</option>
         @foreach (\App\Http\Controllers\Admin\PostsController::SLOTS as $k => $v)
             <option value="{{ $k }}" @selected($f['slot'] === $k)>{{ $v }}</option>
         @endforeach
     </select>
-    <select name="status" aria-label="Hali">
-        <option value="">Hali yoyote</option>
-        @foreach (['scheduled' => 'Ratibani', 'draft' => 'Yamesimamishwa', 'published' => 'Yametoka', 'problem' => 'Yenye tatizo'] as $k => $v)
+    <select name="status" aria-label="Status">
+        <option value="">Any status</option>
+        @foreach (['scheduled' => 'Scheduled', 'draft' => 'Paused', 'published' => 'Published', 'problem' => 'With a problem'] as $k => $v)
             <option value="{{ $k }}" @selected($f['status'] === $k)>{{ $v }}</option>
         @endforeach
     </select>
-    <input name="q" value="{{ $f['q'] }}" placeholder="Tafuta: AS05, daycare, ada..." aria-label="Tafuta">
-    <button class="a-btn sm">Chuja</button>
+    <input name="q" value="{{ $f['q'] }}" placeholder="Search: AS05, daycare, fees..." aria-label="Search">
+    <button class="a-btn sm">Filter</button>
 </form>
 
 @if ($times->isNotEmpty())
     <details class="a-card">
-        <summary><strong>Badilisha muda wa kundi zima</strong> <small class="muted">— kwa yale ambayo hayajatoka</small></summary>
+        <summary><strong>Change a whole time slot</strong> <small class="muted">— posts not yet published</small></summary>
         <form method="post" action="/admin/posts/move-slot" class="a-inline mt">@csrf
-            <label>Yote ya saa
+            <label>All posts at
                 <select name="from">@foreach ($times as $t => $n)<option value="{{ $t }}">{{ $t }} ({{ $n }})</option>@endforeach</select>
             </label>
-            <label>yatoke saa <input type="time" name="to" required></label>
-            <button class="a-btn sm">Hamisha</button>
+            <label>go out at <input type="time" name="to" required></label>
+            <button class="a-btn sm">Move</button>
         </form>
         <form method="post" action="/admin/posts/pause-slot" class="a-inline mt">@csrf
-            <label>Ya saa
+            <label>Posts at
                 <select name="time">@foreach ($times as $t => $n)<option value="{{ $t }}">{{ $t }}</option>@endforeach</select>
             </label>
-            <button class="a-btn sm ghost" name="do" value="pause">Simamisha yote</button>
-            <button class="a-btn sm ghost" name="do" value="resume">Rudisha yote</button>
+            <button class="a-btn sm ghost" name="do" value="pause">Pause all</button>
+            <button class="a-btn sm ghost" name="do" value="resume">Resume all</button>
         </form>
     </details>
 @endif
 
 @forelse ($days as $day => $posts)
     <section class="a-card">
-        <h2>{{ $day === 'bila-tarehe' ? 'Bila tarehe' : \Carbon\Carbon::parse($day)->locale('sw')->isoFormat('dddd D MMM YYYY') }}</h2>
+        <h2>{{ $day === 'no-date' ? 'No date' : \Carbon\Carbon::parse($day)->format('l j M Y') }}</h2>
         @foreach ($posts as $p)
-            @php $counts = $p->targets->countBy('status'); @endphp
             <a class="a-post" href="/admin/posts/{{ $p->id }}">
                 @if ($p->cover)<img src="/media/{{ $p->cover }}" alt="" loading="lazy" width="56" height="56">@else<span class="a-thumb"></span>@endif
                 <span class="a-post-body">
@@ -83,7 +82,7 @@
         @endforeach
     </section>
 @empty
-    <div class="a-card"><p class="muted">Hakuna chapisho linalolingana na uchujaji huu.</p></div>
+    <div class="a-card"><p class="muted">No posts match these filters.</p></div>
 @endforelse
 
 @if ($pages > 1)
@@ -93,5 +92,5 @@
         @endfor
     </nav>
 @endif
-<p class="muted small">Rangi za vijiduara: <span class="ok">kijani</span> imepostiwa · <span class="bad">nyekundu</span> imeshindikana · <span class="warn-t">njano</span> posti kwa mkono · kijivu inasubiri au imerukwa.</p>
+<p class="muted small">Platform icons: <span class="ok">green</span> posted · <span class="bad">red</span> failed or held · <span class="warn-t">yellow</span> post by hand · grey waiting or skipped.</p>
 @endsection

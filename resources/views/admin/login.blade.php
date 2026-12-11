@@ -1,36 +1,36 @@
 @extends('admin.layout')
-@section('title', 'Ingia')
+@section('title', 'Sign in')
 @section('content')
 <div class="a-card a-narrow">
-    <h1>Ingia</h1>
-    <nav class="a-tabs" aria-label="Njia ya kuingia">
-        <a href="/admin/login" class="{{ $via === 'email' ? 'on' : '' }}" @if ($via === 'email') aria-current="page" @endif><i class="fas fa-envelope"></i> Barua pepe</a>
+    <h1>Sign in</h1>
+    <nav class="a-tabs" aria-label="Sign-in method">
+        <a href="/admin/login" class="{{ $via === 'email' ? 'on' : '' }}" @if ($via === 'email') aria-current="page" @endif><i class="fas fa-envelope"></i> Email</a>
         <a href="/admin/login?via=sms" class="{{ $via === 'sms' ? 'on' : '' }}" @if ($via === 'sms') aria-current="page" @endif><i class="fas fa-comment-sms"></i> SMS</a>
     </nav>
 
     @if ($via === 'email')
         @if (! $hasPassword)
-            <p class="a-note">Nenosiri bado halijawekwa. Ingia kwa <a href="/admin/login?via=sms">SMS</a> mara moja, kisha weka nenosiri kwenye <strong>Nenosiri</strong>.</p>
+            <p class="a-note">No password is set yet. Sign in once by <a href="/admin/login?via=sms">SMS</a>, then set one under <strong>Password</strong>.</p>
         @endif
         <form method="post" action="/admin/login/password">@csrf
-            <label for="email">Barua pepe</label>
+            <label for="email">Email</label>
             <input id="email" name="email" type="email" autocomplete="username" value="{{ old('email') }}" required autofocus>
-            <label for="password">Nenosiri</label>
+            <label for="password">Password</label>
             <input id="password" name="password" type="password" autocomplete="current-password" required>
-            <button class="a-btn wide mt">Ingia</button>
+            <button class="a-btn wide mt">Sign in</button>
         </form>
     @elseif (! $phone)
-        <p>Namba ya mmiliki (HUB_OWNER_PHONE) haijawekwa kwenye seva.</p>
+        <p>The owner's phone number (HUB_OWNER_PHONE) is not set on the server.</p>
     @else
-        <p>Tutatuma code ya tarakimu 6 kwa SMS kwenda <strong>{{ $phone }}</strong>. Kila code inatumia salio la SMS.</p>
+        <p>We will text a 6-digit code to <strong>{{ $phone }}</strong>. Each code uses SMS credit.</p>
         <form method="post" action="/admin/login/send">@csrf
-            <button class="a-btn {{ $sent ? 'ghost' : '' }}">{{ $sent ? 'Tuma code nyingine' : 'Tuma code' }}</button>
+            <button class="a-btn {{ $sent ? 'ghost' : '' }}">{{ $sent ? 'Send another code' : 'Send code' }}</button>
         </form>
         @if ($sent)
             <form method="post" action="/admin/login/verify" class="mt">@csrf
-                <label for="code">Code kutoka SMS</label>
+                <label for="code">Code from the SMS</label>
                 <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9 ]*" required autofocus>
-                <button class="a-btn">Ingia</button>
+                <button class="a-btn">Sign in</button>
             </form>
         @endif
     @endif

@@ -45,7 +45,7 @@ class LeadController extends Controller
         ]);
 
         if (Setting::enabled('leads_sms')) {
-            $line = "Lead mpya ({$lead->source}".($ref ? " $ref" : '')."): ".trim(($lead->name ?? '').' '.($lead->business ?? ''))." $phone".($lead->product ? " - {$lead->product}" : '');
+            $line = "New lead ({$lead->source}".($ref ? " $ref" : '')."): ".trim(($lead->name ?? '').' '.($lead->business ?? ''))." $phone".($lead->product ? " - {$lead->product}" : '');
             dispatch(fn () => $sms->owner($line, 'lead-'.$lead->id))->afterResponse();
         }
 

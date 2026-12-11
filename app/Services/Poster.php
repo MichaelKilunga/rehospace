@@ -34,7 +34,7 @@ class Poster
 
         if ($t->status === 'pending' && ($why = $this->gateProblem($t))) {
             $t->update(['status' => 'held', 'error' => $why]);
-            $this->sms->owner("RehoSpace: {$post->code} ({$t->platform}) imesimamishwa: $why. Angalia /admin/today", 'held-'.$t->id);
+            $this->sms->owner("RehoSpace: {$post->code} ({$t->platform}) held: $why. See /admin/today", 'held-'.$t->id);
             AuditLog::record('poster.held', $post->code.' '.$t->platform, ['why' => $why]);
 
             return;
@@ -105,7 +105,7 @@ class Poster
             return;
         }
         $t->update(['status' => 'failed', 'error' => $error, 'next_try_at' => null]);
-        $this->sms->owner("RehoSpace: {$t->post->code} haikupostiwa {$t->platform}: ".mb_substr($error, 0, 90).'. Angalia /admin/today', 'failed-'.$t->id);
+        $this->sms->owner("RehoSpace: {$t->post->code} failed on {$t->platform}: ".mb_substr($error, 0, 90).'. See /admin/today', 'failed-'.$t->id);
         AuditLog::record('poster.failed', $t->post->code.' '.$t->platform, ['error' => $error]);
     }
 

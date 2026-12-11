@@ -82,6 +82,7 @@ Route::prefix('admin')->group(function () {
         Route::post('/leads/{lead}', [Admin\LeadsController::class, 'update']);
         Route::get('/stats', [Admin\StatsController::class, 'index']);
         Route::get('/audit', [Admin\AuditController::class, 'index']);
+        Route::get('/server', [Admin\ServerController::class, 'index']);
 
         Route::get('/today', [Admin\TodayController::class, 'index']);
         Route::post('/targets/{target}/done', [Admin\TodayController::class, 'done']);

@@ -132,3 +132,27 @@ details > summary { cursor: pointer; }
 .a-bar-track { height: 12px; background: #EEE9F6; border-radius: 4px; overflow: hidden; }
 .a-bar-track span { display: block; height: 100%; background: var(--v); border-radius: 0 4px 4px 0; }
 .a-bar strong { min-width: 2.5rem; text-align: right; color: var(--ink); }
+
+/* Server page */
+.a-meters { display: grid; grid-template-columns: 1fr; gap: .75rem; margin-bottom: 1rem; }
+@media (min-width: 640px) { .a-meters { grid-template-columns: 1fr 1fr; } }
+.a-meter { background: #fff; border-radius: 14px; padding: .8rem .9rem; box-shadow: 0 2px 10px rgba(28,21,48,.06); }
+.a-meter-top { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
+.a-meter-top strong { font-size: 1.4rem; color: var(--ink); }
+.a-meter-track { height: 10px; background: #EEE9F6; border-radius: 4px; overflow: hidden; margin: .35rem 0 .3rem; }
+.a-meter-track span { display: block; height: 100%; background: var(--ok); border-radius: 0 4px 4px 0; }
+.a-meter.warn .a-meter-track span { background: #D99A00; }
+.a-meter.bad .a-meter-track span { background: var(--bad); }
+.a-meter.warn .a-meter-top span::after { content: " · high"; color: #8A5D00; font-weight: 600; font-size: .8rem; }
+.a-meter.bad .a-meter-top span::after { content: " · critical"; color: var(--bad); font-weight: 600; font-size: .8rem; }
+.a-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.a-chart { margin: .75rem 0 0; position: relative; }
+.a-chart figcaption { display: flex; justify-content: space-between; font-weight: 600; font-size: .92rem; }
+.a-svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.a-grid { stroke: #EEE9F6; stroke-width: 1; }
+.a-axis { font-size: 11px; fill: var(--mut); }
+.a-line { fill: none; stroke: var(--v); stroke-width: 2; stroke-linejoin: round; }
+.a-area { fill: var(--v); opacity: .08; }
+.a-pt { fill: var(--v); stroke: #fff; stroke-width: 2; }
+.a-cross { stroke: var(--mut); stroke-width: 1; stroke-dasharray: 3 3; }
+.a-tip { position: absolute; top: 1.4rem; width: 140px; text-align: center; background: var(--ink); color: #fff; font-size: .78rem; border-radius: 8px; padding: .25rem .4rem; pointer-events: none; }

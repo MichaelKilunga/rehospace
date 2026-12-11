@@ -36,7 +36,7 @@ class TodayController extends Controller
         $target->update(['status' => 'posted', 'posted_at' => now(), 'error' => null]);
         AuditLog::record('poster.done_by_hand', $target->post->code.' '.$target->platform);
 
-        return back()->with('status', $target->post->code.' '.ucfirst($target->platform).': imewekwa kama imepostiwa.');
+        return back()->with('status', $target->post->code.' '.ucfirst($target->platform).': marked as posted.');
     }
 
     public function retry(PostTarget $target)
@@ -45,6 +45,6 @@ class TodayController extends Controller
         $target->update(['status' => 'pending', 'attempts' => 0, 'error' => null, 'next_try_at' => null, 'remote_id' => null]);
         AuditLog::record('poster.retry', $target->post->code.' '.$target->platform);
 
-        return back()->with('status', 'Itajaribiwa tena ndani ya dakika moja.');
+        return back()->with('status', 'It will be tried again within a minute.');
     }
 }

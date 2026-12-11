@@ -53,7 +53,7 @@ class AdminPanelTest extends TestCase
     {
         $this->post_('AS01', now()->addDay()->format('Y-m-d').' 06:30');
         $this->withSession(['owner' => true])->get('/admin')->assertOk()
-            ->assertSee('Auto-poster imezimwa')->assertSee('Blog imezimwa')->assertSee('AS01');
+            ->assertSee('The Auto-poster is off')->assertSee('Blog is off')->assertSee('AS01');
     }
 
     public function test_list_filters_by_product_slot_and_search(): void
@@ -65,7 +65,7 @@ class AdminPanelTest extends TestCase
         $owner = $this->withSession(['owner' => true]);
 
         $owner->get('/admin/posts?product=pushsms')->assertSee('AS01')->assertSee('PS01')->assertDontSee('MD01');
-        $owner->get('/admin/posts?slot=mchana')->assertSee('MD01')->assertDontSee('AS01')->assertDontSee('PS01');
+        $owner->get('/admin/posts?slot=afternoon')->assertSee('MD01')->assertDontSee('AS01')->assertDontSee('PS01');
         $owner->get('/admin/posts?q=PS01')->assertSee('PS01')->assertDontSee('AS01');
     }
 
@@ -176,7 +176,7 @@ class AdminPanelTest extends TestCase
         $html = $this->withSession(['owner' => true])->get('/admin/stats?days=7')->assertOk()->getContent();
         $this->assertStringContainsString('Facebook', $html);
         $this->assertStringContainsString('DaycareMIS', $html);
-        $this->assertStringContainsString('Asubuhi', $html);
+        $this->assertStringContainsString('Morning', $html);
         $this->assertStringContainsString('50,000', $html);
     }
 }

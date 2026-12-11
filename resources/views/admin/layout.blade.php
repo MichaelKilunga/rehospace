@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,13 +13,13 @@
 <header class="a-top">
     <a href="/admin" class="a-brand"><img src="/img/logo.webp" alt="" width="28" height="28"> RehoSpace Admin</a>
     @if (session('owner') === true)
-        <span class="a-actions"><a class="a-link" href="/admin/password">Nenosiri</a><form method="post" action="/admin/logout">@csrf<button class="a-link">Toka</button></form></span>
+        <span class="a-actions"><a class="a-link" href="/admin/password">Password</a><form method="post" action="/admin/logout">@csrf<button class="a-link">Sign out</button></form></span>
     @endif
 </header>
 @if (session('owner') === true)
     @php
-        $nav = ['/admin' => ['fas fa-house', 'Nyumbani'], '/admin/posts' => ['fas fa-calendar-days', 'Machapisho'], '/admin/today' => ['fas fa-hand-pointer', 'Leo'],
-            '/admin/leads' => ['fas fa-user-group', 'Wateja'], '/admin/stats' => ['fas fa-chart-simple', 'Takwimu'], '/admin/audit' => ['fas fa-clock-rotate-left', 'Kumbukumbu']];
+        $nav = ['/admin' => ['fas fa-house', 'Home'], '/admin/posts' => ['fas fa-calendar-days', 'Posts'], '/admin/today' => ['fas fa-hand-pointer', 'Today'],
+            '/admin/leads' => ['fas fa-user-group', 'Leads'], '/admin/stats' => ['fas fa-chart-simple', 'Stats'], '/admin/audit' => ['fas fa-clock-rotate-left', 'Audit log'], '/admin/server' => ['fas fa-server', 'Server']];
         $here = '/'.trim(request()->path(), '/');
     @endphp
     <nav class="a-nav" aria-label="Admin">
