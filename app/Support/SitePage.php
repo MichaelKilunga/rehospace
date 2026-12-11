@@ -105,7 +105,7 @@ class SitePage
 
         if ($absolute) {
             // The partials link to "about.html" etc. relative to the site root.
-            $out = preg_replace('#href="(index|about|products|services|agents|careers|contact)\.html#', 'href="'.$base.($lang === 'sw' ? 'sw/' : '').'$1.html', $out);
+            $out = preg_replace('#href="(index|about|products|services|agents|careers|contact|privacy|terms)\.html#', 'href="'.$base.($lang === 'sw' ? 'sw/' : '').'$1.html', $out);
         }
 
         return $out;

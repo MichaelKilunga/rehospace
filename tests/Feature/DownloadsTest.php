@@ -27,6 +27,12 @@ class DownloadsTest extends TestCase
             'file_name' => 'RehoPOS-2.4.0-Setup.exe', 'size' => 117_000_000, 'sha256' => str_repeat('a', 64), 'current' => true]);
     }
 
+    public function test_footer_privacy_and_terms_links_work_from_nested_pages(): void
+    {
+        $this->get('/download/rehopos')->assertSee('href="/privacy.html"', false)->assertSee('href="/terms.html"', false);
+        $this->get('/sw/download/rehopos')->assertSee('href="/sw/privacy.html"', false);
+    }
+
     public function test_page_asks_for_details_only_when_downloads_are_on(): void
     {
         $this->get('/sw/download/rehopos')->assertOk()->assertSee('Upakuaji unaandaliwa')->assertDontSee('name="business_name"', false);

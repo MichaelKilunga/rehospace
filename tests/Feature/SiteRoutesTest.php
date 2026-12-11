@@ -10,7 +10,7 @@ class SiteRoutesTest extends TestCase
     public static function pages(): array
     {
         $rows = [];
-        foreach (['about', 'products', 'services', 'careers', 'agents', 'contact'] as $p) {
+        foreach (['about', 'products', 'services', 'careers', 'agents', 'contact', 'privacy', 'terms'] as $p) {
             $rows["en $p"] = ["/$p", "https://rehospace.com/$p", "https://rehospace.com/sw/$p"];
             $rows["sw $p"] = ["/sw/$p", "https://rehospace.com/sw/$p", "https://rehospace.com/sw/$p"];
         }

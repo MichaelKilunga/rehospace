@@ -8,7 +8,7 @@ use App\Http\Controllers\PostController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 
-$pages = 'about|products|services|careers|agents|contact';
+$pages = 'about|products|services|careers|agents|contact|privacy|terms';
 
 // ---------------------------------------------------------------- Old template names (from _redirects)
 Route::get('/service.html', fn () => redirect('/services', 301));
