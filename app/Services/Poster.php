@@ -17,7 +17,7 @@ use Throwable;
  */
 class Poster
 {
-    public function __construct(private Meta $meta, private Sms $sms) {}
+    public function __construct(private Meta $meta, private Sms $sms, private LinkedIn $linkedin, private Pinterest $pinterest) {}
 
     public function run(PostTarget $t): void
     {
@@ -44,6 +44,8 @@ class Poster
             match ($t->platform) {
                 'facebook' => $this->facebook($t, $account),
                 'instagram' => $this->instagram($t, $account),
+                'linkedin' => $this->linkedinPost($t, $account),
+                'pinterest' => $this->pinterestPin($t, $account),
             };
         } catch (Throwable $e) {
             $this->failed($t, $e->getMessage());
@@ -52,7 +54,9 @@ class Poster
 
     private function automatic(string $platform): bool
     {
-        return in_array($platform, ['facebook', 'instagram'], true);
+        // Pinterest in trial (sandbox) mode: pins only the owner sees, so those posts stay on the hand-posting list.
+        return in_array($platform, ['facebook', 'instagram', 'linkedin'], true)
+            || ($platform === 'pinterest' && ! $this->pinterest->sandbox());
     }
 
     private function facebook(PostTarget $t, PlatformAccount $acc): void
@@ -88,6 +92,58 @@ class Poster
             $t->update(['next_try_at' => now()->addMinute()]);
         }
     }
+
+    /** Pictures post at once; a video is uploaded, then we come back until LinkedIn has processed it. */
+    private function linkedinPost(PostTarget $t, PlatformAccount $acc): void
+    {
+        $post = $t->post;
+        $media = $post->mediaFor('linkedin');
+        $file = $media ? public_path('media/'.ltrim($media['path'], '/')) : null;
+        if ($media && ! is_file($file)) {
+            throw new \RuntimeException('Media file missing on the server: '.$media['path']);
+        }
+
+        if ($media && $media['kind'] === 'video') {
+            if ($t->status !== 'posting' || ! $t->remote_id) {
+                $urn = $this->linkedin->uploadVideo($acc, $file);
+                $t->update(['status' => 'posting', 'remote_id' => $urn, 'attempts' => $t->attempts + 1, 'next_try_at' => now()->addMinute()]);
+            }
+            $status = $this->linkedin->videoStatus($acc, $t->remote_id);
+            if ($status === 'PROCESSING_FAILED') {
+                $t->update(['remote_id' => null]);
+                throw new \RuntimeException('LinkedIn could not process the video.');
+            }
+            if ($status !== 'AVAILABLE') {
+                $t->update(['next_try_at' => now()->addMinute()]);
+
+                return;
+            }
+            [$id, $link] = $this->linkedin->post($acc, Caption::for($t), $t->remote_id, $post->title);
+            $this->posted($t, $id, $link);
+
+            return;
+        }
+
+        $t->update(['status' => 'posting', 'attempts' => $t->attempts + 1]);
+        $urn = $media ? $this->linkedin->uploadImage($acc, $file) : null;
+        [$id, $link] = $this->linkedin->post($acc, Caption::for($t), $urn, $post->title);
+        $this->posted($t, $id, $link);
+    }
+
+    /** One pin: the tall picture, the post title, the caption and the tracked link. */
+    private function pinterestPin(PostTarget $t, PlatformAccount $acc): void
+    {
+        $media = $t->post->mediaFor('pinterest');
+        if (! $media || $media['kind'] !== 'image') {
+            $t->update(['status' => 'skipped', 'error' => 'Pinterest needs a picture.']);
+
+            return;
+        }
+        $t->update(['status' => 'posting', 'attempts' => $t->attempts + 1]);
+        [$id, $link] = $this->pinterest->pin($acc, $t->post->title, Caption::for($t), $media['url'], $t->post->goUrl('pinterest'));
+        $this->posted($t, $id, $link);
+    }
+
 
     private function posted(PostTarget $t, string $id, ?string $link): void
     {

@@ -51,7 +51,8 @@ class DashboardController extends Controller
             $checks[] = ['warn', "$n post(s) are waiting for you to post them by hand.", '/admin/today'];
         }
         foreach ($accounts as $acc) {
-            if ($acc->token_expires_at && $acc->token_expires_at->lt(now()->addDays(7))) {
+            // Pinterest and TikTok renew by themselves with their refresh token; LinkedIn cannot.
+            if ($acc->token_expires_at && ! ($acc->refresh_token && in_array($acc->platform, ['pinterest', 'tiktok'], true)) && $acc->token_expires_at->lt(now()->addDays(7))) {
                 $checks[] = [$acc->token_expires_at->isPast() ? 'bad' : 'warn',
                     ucfirst($acc->platform).': the connection expires '.$acc->token_expires_at->diffForHumans().'. Connect again.', '/admin#accounts'];
             }

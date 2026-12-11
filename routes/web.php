@@ -67,6 +67,16 @@ Route::prefix('admin')->group(function () {
         Route::post('/connect/meta/pages', [Admin\MetaController::class, 'choose']);
         Route::post('/connect/meta/disconnect', [Admin\MetaController::class, 'disconnect']);
 
+        Route::get('/connect/linkedin', [Admin\LinkedInController::class, 'connect']);
+        Route::get('/connect/linkedin/callback', [Admin\LinkedInController::class, 'callback']);
+        Route::post('/connect/linkedin/disconnect', [Admin\LinkedInController::class, 'disconnect']);
+        Route::get('/connect/pinterest', [Admin\PinterestController::class, 'connect']);
+        Route::get('/connect/pinterest/callback', [Admin\PinterestController::class, 'callback']);
+        Route::get('/connect/pinterest/boards', [Admin\PinterestController::class, 'boards']);
+        Route::post('/connect/pinterest/boards', [Admin\PinterestController::class, 'choose']);
+        Route::post('/connect/pinterest/disconnect', [Admin\PinterestController::class, 'disconnect']);
+        Route::post('/connect/pinterest/test', [Admin\PinterestController::class, 'test'])->middleware('throttle:5,10');
+
         Route::get('/posts', [Admin\PostsController::class, 'index']);
         Route::post('/posts/move-slot', [Admin\PostsController::class, 'moveSlot']);
         Route::post('/posts/pause-slot', [Admin\PostsController::class, 'pauseSlot']);

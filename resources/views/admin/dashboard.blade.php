@@ -63,6 +63,15 @@
                 @else
                     <a class="a-btn sm" href="/admin/connect/meta">Connect Facebook</a>
                 @endif
+            @elseif (in_array($key, ['linkedin', 'pinterest'], true))
+                @if ($acc)
+                    <span class="a-actions">
+                        @if ($key === 'pinterest')<a class="a-link" href="/admin/connect/pinterest/boards">{{ $acc->extra['board'] ?? 'Choose board' }}{{ ($acc->extra['mode'] ?? '') === 'sandbox' ? ' (trial: only you see pins)' : '' }}</a><form method="post" action="/admin/connect/pinterest/test">@csrf<button class="a-link">Send a test pin</button></form>@endif
+                        <form method="post" action="/admin/connect/{{ $key }}/disconnect">@csrf<button class="a-link">Disconnect</button></form>
+                    </span>
+                @else
+                    <a class="a-btn sm" href="/admin/connect/{{ $key }}">Connect {{ $label }}</a>
+                @endif
             @else
                 <small class="muted">Posted by hand for now</small>
             @endif

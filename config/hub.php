@@ -46,11 +46,28 @@ return [
         'scopes' => 'pages_show_list,pages_read_engagement,pages_manage_posts,business_management,instagram_basic,instagram_content_publish',
     ],
 
+    // LinkedIn: the owner's personal profile (company page needs the Community Management API later).
+    'linkedin' => [
+        'client_id' => env('LINKEDIN_CLIENT_ID'),
+        'client_secret' => env('LINKEDIN_CLIENT_SECRET'),
+        'scopes' => 'openid profile w_member_social',
+        // YYYYMM; LinkedIn supports each version for about a year.
+        'version' => env('LINKEDIN_VERSION', '202611'),
+    ],
+
+    // Pinterest API v5. sandbox while the app has Trial access (pins only the owner sees).
+    'pinterest' => [
+        'app_id' => env('PINTEREST_APP_ID'),
+        'app_secret' => env('PINTEREST_APP_SECRET'),
+        'mode' => env('PINTEREST_MODE', 'sandbox'),
+        'scopes' => 'boards:read,boards:write,pins:read,pins:write,user_accounts:read',
+    ],
+
     // Auto-poster: retry delays in minutes; after the last one the owner gets an SMS.
     'poster' => [
         'retry_minutes' => [5, 15, 60],
         // Platforms posted by hand from /admin/today (no API, or not approved yet).
-        'manual' => ['tiktok', 'whatsapp', 'threads', 'linkedin', 'pinterest'],
+        'manual' => ['tiktok', 'whatsapp', 'threads'],
     ],
 
     // Installer files on Cloudflare R2 (S3 API). Signed links expire after this many minutes.
