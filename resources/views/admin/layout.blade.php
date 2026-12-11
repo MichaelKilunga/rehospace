@@ -13,13 +13,13 @@
 <header class="a-top">
     <a href="/admin" class="a-brand"><img src="/img/logo.webp" alt="" width="28" height="28"> RehoSpace Admin</a>
     @if (session('owner') === true)
-        <span class="a-actions"><a class="a-link" href="/admin/password">Password</a><form method="post" action="/admin/logout">@csrf<button class="a-link">Sign out</button></form></span>
+        <span class="a-actions"><a class="a-link" href="/admin/security">Security</a><form method="post" action="/admin/logout">@csrf<button class="a-link">Sign out</button></form></span>
     @endif
 </header>
 @if (session('owner') === true)
     @php
         $nav = ['/admin' => ['fas fa-house', 'Home'], '/admin/posts' => ['fas fa-calendar-days', 'Posts'], '/admin/today' => ['fas fa-hand-pointer', 'Today'],
-            '/admin/leads' => ['fas fa-user-group', 'Leads'], '/admin/stats' => ['fas fa-chart-simple', 'Stats'], '/admin/audit' => ['fas fa-clock-rotate-left', 'Audit log'], '/admin/server' => ['fas fa-server', 'Server']];
+            '/admin/leads' => ['fas fa-user-group', 'Leads'], '/admin/stats' => ['fas fa-chart-simple', 'Stats'], '/admin/audit' => ['fas fa-clock-rotate-left', 'Audit log'], '/admin/server' => ['fas fa-server', 'Server'], '/admin/security' => ['fas fa-shield-halved', 'Security']];
         $here = '/'.trim(request()->path(), '/');
     @endphp
     <nav class="a-nav" aria-label="Admin">
@@ -35,5 +35,6 @@
     @yield('content')
 </main>
 @stack('scripts')
+<script>document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (! confirm(f.dataset.confirm)) e.preventDefault(); }));</script>
 </body>
 </html>

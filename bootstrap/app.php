@@ -18,8 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
         $middleware->alias(['owner' => \App\Http\Middleware\OwnerOnly::class]);
-        // Cloudflare sits in front of the site.
-        $middleware->trustProxies(at: '*');
+        // Cloudflare sits in front of the site: trust its addresses only (see App\Support\TrustedProxies).
+        $middleware->trustProxies(at: \App\Support\TrustedProxies::LIST);
         // The static contact page posts its enquiry as JSON with no session token; spam is
         // held back by the honeypot and rate limit, and a lead can do nothing but be stored.
         $middleware->validateCsrfTokens(except: ['lead']);

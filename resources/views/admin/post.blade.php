@@ -122,6 +122,5 @@ document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click'
     try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); }
     const old = b.textContent; b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = old, 1800);
 }));
-document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (! confirm(f.dataset.confirm)) e.preventDefault(); }));
 </script>
 @endpush

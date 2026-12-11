@@ -44,15 +44,15 @@ class AdminPanelTest extends TestCase
             $this->get($url)->assertRedirect('/admin/login');
         }
         foreach ($urls as $url) {
-            $this->withSession(['owner' => true])->get($url)->assertOk();
+            $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get($url)->assertOk();
         }
-        $this->withSession(['owner' => true])->post('/admin/posts/'.$post->id.'/pause')->assertRedirect();
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->post('/admin/posts/'.$post->id.'/pause')->assertRedirect();
     }
 
     public function test_dashboard_warns_when_posts_are_waiting_but_switches_are_off(): void
     {
         $this->post_('AS01', now()->addDay()->format('Y-m-d').' 06:30');
-        $this->withSession(['owner' => true])->get('/admin')->assertOk()
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin')->assertOk()
             ->assertSee('The Auto-poster is off')->assertSee('Blog is off')->assertSee('AS01');
     }
 
@@ -62,7 +62,7 @@ class AdminPanelTest extends TestCase
         $this->post_('AS01', "$day 06:30", 'pushsms');
         $this->post_('MD01', "$day 13:00", 'daycare');
         $this->post_('PS01', "$day 19:00", 'pushsms');
-        $owner = $this->withSession(['owner' => true]);
+        $owner = $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0]);
 
         $owner->get('/admin/posts?product=pushsms')->assertSee('AS01')->assertSee('PS01')->assertDontSee('MD01');
         $owner->get('/admin/posts?slot=afternoon')->assertSee('MD01')->assertDontSee('AS01')->assertDontSee('PS01');
@@ -72,7 +72,7 @@ class AdminPanelTest extends TestCase
     public function test_edit_pause_resume_and_publish_now(): void
     {
         $post = $this->post_('AS02', now()->addDays(4)->format('Y-m-d').' 06:30');
-        $owner = $this->withSession(['owner' => true]);
+        $owner = $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0]);
 
         $owner->post('/admin/posts/'.$post->id, [
             'title' => 'Kichwa kipya', 'caption' => 'Maelezo mapya', 'cta' => 'trial_daycare', 'date' => '2027-01-20', 'time' => '07:15',
@@ -93,7 +93,7 @@ class AdminPanelTest extends TestCase
     public function test_published_posts_cannot_be_edited(): void
     {
         $post = $this->post_('AS03', now()->subDay()->format('Y-m-d').' 06:30', 'pushsms', 'published');
-        $this->withSession(['owner' => true])->post('/admin/posts/'.$post->id, [
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->post('/admin/posts/'.$post->id, [
             'title' => 'x', 'caption' => 'y', 'cta' => 'pushsms', 'date' => '2027-01-20', 'time' => '07:15',
         ])->assertStatus(422);
     }
@@ -105,7 +105,7 @@ class AdminPanelTest extends TestCase
         $c = $this->post_('MS04', now()->addDays(2)->format('Y-m-d').' 13:00');
         $d = $this->post_('AS06', now()->subDays(2)->format('Y-m-d').' 06:30', 'pushsms', 'published');
 
-        $this->withSession(['owner' => true])->post('/admin/posts/move-slot', ['from' => '06:30', 'to' => '05:45'])->assertRedirect();
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->post('/admin/posts/move-slot', ['from' => '06:30', 'to' => '05:45'])->assertRedirect();
 
         $this->assertStringEndsWith('05:45', $this->eat($a));
         $this->assertStringEndsWith('05:45', $this->eat($b));
@@ -118,7 +118,7 @@ class AdminPanelTest extends TestCase
     {
         $a = $this->post_('AS07', now()->addDays(2)->format('Y-m-d').' 06:30');
         $c = $this->post_('MS07', now()->addDays(2)->format('Y-m-d').' 13:00');
-        $owner = $this->withSession(['owner' => true]);
+        $owner = $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0]);
 
         $owner->post('/admin/posts/pause-slot', ['time' => '06:30', 'do' => 'pause'])->assertRedirect();
         $this->assertSame('draft', $a->fresh()->status);
@@ -131,7 +131,7 @@ class AdminPanelTest extends TestCase
     {
         $post = $this->post_('AS08', now()->addDay()->format('Y-m-d').' 06:30');
         $t = $post->targets()->where('platform', 'linkedin')->first();
-        $owner = $this->withSession(['owner' => true]);
+        $owner = $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0]);
 
         $owner->post('/admin/targets/'.$t->id.'/skip')->assertRedirect();
         $this->assertSame('skipped', $t->fresh()->status);
@@ -151,7 +151,7 @@ class AdminPanelTest extends TestCase
     {
         $lead = Lead::create(['source' => 'contact', 'business' => 'Duka la Asha', 'phone' => '255700000001']);
         Lead::create(['source' => 'download', 'business' => '=HYPERLINK("x")', 'phone' => '255700000002', 'status' => 'won']);
-        $owner = $this->withSession(['owner' => true]);
+        $owner = $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0]);
 
         $owner->post('/admin/leads/'.$lead->id, ['status' => 'contacted'])->assertRedirect();
         $owner->post('/admin/leads/'.$lead->id, ['notes' => 'Atapiga Jumatatu'])->assertRedirect();
@@ -173,7 +173,7 @@ class AdminPanelTest extends TestCase
         InstallEvent::create(['event' => 'licence_bought', 'product' => 'rehopos', 'machine_hash' => str_repeat('a', 64),
             'amount_tzs' => 50000, 'happened_at' => now()->subHour(), 'ref' => 'AS09']);
 
-        $html = $this->withSession(['owner' => true])->get('/admin/stats?days=7')->assertOk()->getContent();
+        $html = $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin/stats?days=7')->assertOk()->getContent();
         $this->assertStringContainsString('Facebook', $html);
         $this->assertStringContainsString('DaycareMIS', $html);
         $this->assertStringContainsString('Morning', $html);

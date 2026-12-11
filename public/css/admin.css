@@ -156,3 +156,8 @@ details > summary { cursor: pointer; }
 .a-pt { fill: var(--v); stroke: #fff; stroke-width: 2; }
 .a-cross { stroke: var(--mut); stroke-width: 1; stroke-dasharray: 3 3; }
 .a-tip { position: absolute; top: 1.4rem; width: 140px; text-align: center; background: var(--ink); color: #fff; font-size: .78rem; border-radius: 8px; padding: .25rem .4rem; pointer-events: none; }
+.a-ok { color: #1E7A46; }
+.a-bad { color: #B42318; }
+.a-codes { font-size: 1.05rem; line-height: 1.7; margin: .5rem 0 0; user-select: all; }
+.a-qr { background: #fff; padding: 10px; width: 220px; margin: .75rem 0; }
+.a-secret { word-break: break-all; font-size: .95rem; }

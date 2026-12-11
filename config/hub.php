@@ -16,10 +16,13 @@ return [
         'sender' => env('PUSHSMS_SENDER', 'RehoSpace'),
     ],
 
-    // Owner sign-in: a one-time code sent by SMS to owner_phone.
+    // Owner sign-in: email + password or an SMS code; optional authenticator-app second step.
     'admin' => [
         'code_minutes' => 10,
-        'max_tries' => 5,
+        'max_tries' => 5,                // wrong passwords per IP per 15 min
+        'global_password_failures' => 20, // from all IPs per hour, then password sign-in locks for 1 h
+        'sms_codes_per_hour' => 6,       // SMS sign-in codes from all IPs (protects SMS credit)
+        'session_hours' => 12,           // a sign-in lasts at most this long
     ],
 
     // TikTok (Login Kit + Content Posting API). "sandbox" until TikTok approves the app.

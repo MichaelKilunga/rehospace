@@ -51,6 +51,8 @@ Route::prefix('admin')->group(function () {
     Route::post('/login/password', [Admin\LoginController::class, 'password'])->middleware('throttle:10,10');
     Route::post('/login/send', [Admin\LoginController::class, 'send'])->middleware('throttle:3,10');
     Route::post('/login/verify', [Admin\LoginController::class, 'verify'])->middleware('throttle:10,10');
+    Route::get('/login/confirm', [Admin\LoginController::class, 'confirmForm']);
+    Route::post('/login/confirm', [Admin\LoginController::class, 'confirm'])->middleware('throttle:10,10');
 
     Route::middleware('owner')->group(function () {
         Route::get('/', [Admin\DashboardController::class, 'index']);
@@ -83,6 +85,12 @@ Route::prefix('admin')->group(function () {
         Route::get('/stats', [Admin\StatsController::class, 'index']);
         Route::get('/audit', [Admin\AuditController::class, 'index']);
         Route::get('/server', [Admin\ServerController::class, 'index']);
+        Route::get('/security', [Admin\SecurityController::class, 'index']);
+        Route::post('/security/totp/start', [Admin\SecurityController::class, 'start']);
+        Route::post('/security/totp/on', [Admin\SecurityController::class, 'enable'])->middleware('throttle:10,10');
+        Route::post('/security/totp/off', [Admin\SecurityController::class, 'disable'])->middleware('throttle:5,10');
+        Route::post('/security/recovery-codes', [Admin\SecurityController::class, 'newCodes'])->middleware('throttle:5,10');
+        Route::post('/security/sign-out-everywhere', [Admin\SecurityController::class, 'signOutEverywhere']);
 
         Route::get('/today', [Admin\TodayController::class, 'index']);
         Route::post('/targets/{target}/done', [Admin\TodayController::class, 'done']);

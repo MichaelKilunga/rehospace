@@ -23,6 +23,7 @@ class Setting extends Model
         'poster' => 'Auto-poster',
         'followups' => 'Follow-up SMS to downloaders',
         'leads_sms' => 'SMS to the owner on each new lead',
+        'admin_signin_sms' => 'SMS to the owner on an admin sign-in from a new network',
     ];
 
     public static function get(string $key, $default = null)

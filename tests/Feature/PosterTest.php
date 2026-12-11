@@ -46,7 +46,7 @@ class PosterTest extends TestCase
 
     private function signIn(): void
     {
-        $this->withSession(['owner' => true]);
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0]);
     }
 
     private function connectMeta(): void
@@ -163,7 +163,7 @@ class PosterTest extends TestCase
         Http::assertNotSent(fn ($r) => str_contains($r->url(), '/photos'));
 
         Setting::put('switch.downloads', '1');
-        $this->withSession(['owner' => true])->post('/admin/targets/'.$t->id.'/retry')->assertRedirect();
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->post('/admin/targets/'.$t->id.'/retry')->assertRedirect();
         $this->artisan('hub:post-due');
         $this->assertSame('posted', $t->fresh()->status);
     }
@@ -187,13 +187,13 @@ class PosterTest extends TestCase
         $post = $this->duePost([], ['tiktok', 'whatsapp']);
         $this->artisan('hub:post-due');
 
-        $html = $this->withSession(['owner' => true])->get('/admin/today')->assertOk()->getContent();
+        $html = $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin/today')->assertOk()->getContent();
         $this->assertStringContainsString('https://rehospace.com/media/kampeni/rp01-story.jpg', $html);
         $this->assertStringContainsString('Duka lako halisimami hata bila intaneti.', $html);
         $this->assertStringContainsString('I posted it', $html);
 
         $tiktok = PostTarget::where('platform', 'tiktok')->first();
-        $this->withSession(['owner' => true])->post('/admin/targets/'.$tiktok->id.'/done')->assertRedirect();
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->post('/admin/targets/'.$tiktok->id.'/done')->assertRedirect();
         $this->assertSame('posted', $tiktok->fresh()->status);
     }
 }

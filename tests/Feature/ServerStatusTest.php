@@ -64,7 +64,7 @@ class ServerStatusTest extends TestCase
     {
         $this->write($this->snapshot());
         $this->get('/admin/server')->assertRedirect('/admin/login');
-        $this->withSession(['owner' => true])->get('/admin/server')->assertOk()
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin/server')->assertOk()
             ->assertSee('All checks are fine.')->assertSee('test-host')->assertSee('shop.example')->assertSee('mysqld')->assertSee('45%');
     }
 
@@ -91,7 +91,7 @@ class ServerStatusTest extends TestCase
         $this->assertSame('bad', $issues[0][0]);
         $this->assertSame('warn', end($issues)[0]);
 
-        $this->withSession(['owner' => true])->get('/admin')->assertSee('Server: ');
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin')->assertSee('Server: ');
     }
 
     public function test_old_or_missing_data_is_a_warning(): void
@@ -100,7 +100,7 @@ class ServerStatusTest extends TestCase
 
         $this->write($this->snapshot(['generated_at' => time() - 1800]));
         $this->assertStringContainsString('30 min old', ServerStatus::issues(ServerStatus::read())[0][1]);
-        $this->withSession(['owner' => true])->get('/admin/server')->assertOk()->assertSee('collector has stopped');
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin/server')->assertOk()->assertSee('collector has stopped');
     }
 
     public function test_samples_are_saved_once_and_pruned_after_30_days(): void
@@ -130,7 +130,7 @@ class ServerStatusTest extends TestCase
         $this->assertEqualsWithDelta(48, $f['to_full'], 0.5);
 
         $this->write($this->snapshot());
-        $this->withSession(['owner' => true])->get('/admin/server?range=7d')->assertOk()
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin/server?range=7d')->assertOk()
             ->assertSee('1.0 GB a day')->assertSee('33 days')->assertSee('CPU used (%)')->assertSee('<polyline', false);
 
         $this->assertNull(ServerStatus::diskForecast(ServerSample::limit(3)->get()));
