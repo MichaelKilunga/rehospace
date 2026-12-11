@@ -56,6 +56,16 @@ Route::prefix('admin')->group(function () {
         Route::post('/logout', [Admin\LoginController::class, 'logout']);
         Route::post('/switch/{key}', [Admin\DashboardController::class, 'toggle'])->where('key', '[a-z_]+');
 
+        Route::get('/connect/meta', [Admin\MetaController::class, 'connect']);
+        Route::get('/connect/meta/callback', [Admin\MetaController::class, 'callback']);
+        Route::get('/connect/meta/pages', [Admin\MetaController::class, 'pages']);
+        Route::post('/connect/meta/pages', [Admin\MetaController::class, 'choose']);
+        Route::post('/connect/meta/disconnect', [Admin\MetaController::class, 'disconnect']);
+
+        Route::get('/today', [Admin\TodayController::class, 'index']);
+        Route::post('/targets/{target}/done', [Admin\TodayController::class, 'done']);
+        Route::post('/targets/{target}/retry', [Admin\TodayController::class, 'retry']);
+
         Route::get('/connect/tiktok', [Admin\TikTokController::class, 'connect']);
         Route::get('/connect/tiktok/callback', [Admin\TikTokController::class, 'callback']);
         Route::post('/connect/tiktok/disconnect', [Admin\TikTokController::class, 'disconnect']);

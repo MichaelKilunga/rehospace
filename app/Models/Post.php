@@ -71,6 +71,37 @@ class Post extends Model
         return $this->cover ? rtrim(config('site.url'), '/').'/media/'.ltrim($this->cover, '/') : null;
     }
 
+    /** Image or video size each platform wants (see the campaign's publish.json). */
+    public const SIZE_FOR = [
+        'facebook' => 'feed', 'instagram' => 'feed', 'threads' => 'feed', 'linkedin' => 'feed',
+        'pinterest' => 'pin', 'tiktok' => 'story', 'whatsapp' => 'story',
+    ];
+
+    /**
+     * The media to send to a platform: a video when the post has one (Reels, TikTok),
+     * otherwise the image in the platform's size, otherwise the cover.
+     *
+     * @return array{kind: string, path: string, url: string}|null
+     */
+    public function mediaFor(string $platform): ?array
+    {
+        $items = collect($this->media ?? []);
+        $size = self::SIZE_FOR[$platform] ?? 'feed';
+        $pick = ($platform !== 'pinterest' ? $items->firstWhere('kind', 'video') : null)
+            ?? $items->where('kind', 'image')->firstWhere('size', $size)
+            ?? $items->firstWhere('kind', 'image');
+        $path = $pick['path'] ?? $this->cover;
+        if (! $path) {
+            return null;
+        }
+
+        return [
+            'kind' => $pick['kind'] ?? 'image',
+            'path' => $path,
+            'url' => rtrim(config('site.url'), '/').'/media/'.ltrim($path, '/'),
+        ];
+    }
+
     public function productName(): ?string
     {
         return self::PRODUCTS[$this->product] ?? null;

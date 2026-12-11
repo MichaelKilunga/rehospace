@@ -53,3 +53,8 @@ input[type=file], input:not([type]), input[inputmode], select, textarea { width:
 .a-status { font-weight: 600; padding: .7rem 1rem; border-radius: 12px; background: var(--lil); }
 .a-status.ok { background: #DCF8E6; color: #0B5A30; }
 .a-status.bad { background: #FDE7E5; color: var(--bad); }
+.a-target { border-top: 1px solid #EEE9F6; }
+.a-target .a-row { border-top: 0; }
+.a-manual { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: 0 0 .8rem; }
+.a-manual textarea { flex-basis: 100%; font-size: .85rem; color: var(--mut); }
+.a-main > h1 { margin: .25rem 0 1rem; }

@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\AuditLog;
+use App\Models\Post;
+use App\Models\PostTarget;
+use App\Models\Setting;
+use App\Services\Poster;
+use App\Services\Sms;
+use Illuminate\Console\Command;
+
+/** Every minute: publish what is due, retry what failed, tell the owner what to post by hand. */
+class PostDue extends Command
+{
+    protected $signature = 'hub:post-due';
+
+    protected $description = 'Publish due social posts and queue the hand-posted ones';
+
+    public function handle(Poster $poster, Sms $sms): int
+    {
+        if (! Setting::enabled('poster')) {
+            return self::SUCCESS;
+        }
+
+        $due = Post::where('type', 'social')->where('status', 'scheduled')->where('publish_at', '<=', now())->get();
+        foreach ($due as $post) {
+            $post->update(['status' => 'published', 'published_at' => $post->publish_at]);
+        }
+
+        $targets = PostTarget::with('post')
+            ->whereHas('post', fn ($q) => $q->where('type', 'social')->where('status', 'published'))
+            ->where(function ($q) {
+                $q->where('status', 'pending')->orWhere('status', 'posting');
+            })
+            ->where(fn ($q) => $q->whereNull('next_try_at')->orWhere('next_try_at', '<=', now()))
+            ->orderBy('id')->limit(50)->get();
+
+        $manualBefore = $targets->where('status', 'pending')->pluck('id');
+        foreach ($targets as $t) {
+            $poster->run($t);
+        }
+
+        // One SMS per post for the platforms posted by hand.
+        $newManual = PostTarget::with('post')->whereIn('id', $manualBefore)->where('status', 'manual')->get()->groupBy('post_id');
+        foreach ($newManual as $list) {
+            $post = $list->first()->post;
+            $platforms = $list->pluck('platform')->map(fn ($p) => ucfirst($p))->implode(', ');
+            $sms->owner("RehoSpace {$post->code} iko tayari. Posti kwa mkono: $platforms. ".rtrim(config('site.url'), '/').'/admin/today', 'manual-'.$post->code);
+            AuditLog::record('poster.manual_ready', $post->code, ['platforms' => $platforms]);
+        }
+
+        return self::SUCCESS;
+    }
+}

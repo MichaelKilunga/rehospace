@@ -33,6 +33,23 @@ return [
 
     'whatsapp_channel' => env('WHATSAPP_CHANNEL_URL'),
 
+    // Meta: Facebook Page + the Instagram business account linked to it.
+    'meta' => [
+        'app_id' => env('META_APP_ID'),
+        'app_secret' => env('META_APP_SECRET'),
+        'graph' => env('META_GRAPH_VERSION', 'v23.0'),
+        // Facebook Login for Business uses a configuration id instead of scopes, when one is set.
+        'config_id' => env('META_LOGIN_CONFIG_ID'),
+        'scopes' => 'pages_show_list,pages_read_engagement,pages_manage_posts,business_management,instagram_basic,instagram_content_publish',
+    ],
+
+    // Auto-poster: retry delays in minutes; after the last one the owner gets an SMS.
+    'poster' => [
+        'retry_minutes' => [5, 15, 60],
+        // Platforms posted by hand from /admin/today (no API, or not approved yet).
+        'manual' => ['tiktok', 'whatsapp', 'threads', 'linkedin', 'pinterest'],
+    ],
+
     // Installer files on Cloudflare R2 (S3 API). Signed links expire after this many minutes.
     'downloads_link_minutes' => (int) env('DOWNLOADS_LINK_MINUTES', 30),
     'r2' => [

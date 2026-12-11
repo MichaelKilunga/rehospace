@@ -1,7 +1,8 @@
 @extends('admin.layout')
 @section('title', 'Dashibodi')
 @section('content')
-<div class="a-stats">
+<a class="a-btn wide" href="/admin/today"><i class="fas fa-calendar-day"></i> Machapisho ya leo</a>
+<div class="a-stats mt">
     @foreach ($stats as $label => $n)
         <div class="a-stat"><strong>{{ $n }}</strong><span>{{ $label }}</span></div>
     @endforeach
@@ -24,8 +25,17 @@
                 @else
                     <a class="a-btn sm" href="/admin/connect/tiktok">Connect TikTok</a>
                 @endif
+            @elseif ($key === 'meta')
+                @if ($accounts['facebook'] ?? null)
+                    <span class="a-actions">
+                        <small class="ok">{{ $accounts['facebook']->name }}{{ ($accounts['instagram'] ?? null) ? ' + '.$accounts['instagram']->name : '' }}</small>
+                        <form method="post" action="/admin/connect/meta/disconnect">@csrf<button class="a-link">Ondoa</button></form>
+                    </span>
+                @else
+                    <a class="a-btn sm" href="/admin/connect/meta">Connect Facebook</a>
+                @endif
             @else
-                <small class="muted">Inakuja</small>
+                <small class="muted">Kwa mkono kwa sasa</small>
             @endif
         </div>
     @endforeach
