@@ -49,7 +49,6 @@ class LinkedInPinterestTest extends TestCase
             'api.pinterest.com/v5/user_account' => Http::response(['username' => 'rehospace']),
             'api.pinterest.com/v5/boards*' => Http::response(['items' => [['id' => 'B1', 'name' => 'RehoSpace']]]),
             'api.pinterest.com/v5/pins' => Http::response(['id' => 'P9']),
-            'api-sandbox.pinterest.com/v5/pins' => Http::response(['id' => 'S1']),
             '*' => Http::response('ok'),
         ]);
     }
@@ -182,7 +181,7 @@ class LinkedInPinterestTest extends TestCase
         $this->assertSame('pin-token', PlatformAccount::for('pinterest')->token);
     }
 
-    public function test_pinterest_trial_mode_keeps_posts_on_the_hand_list_but_test_pin_works(): void
+    public function test_pinterest_trial_mode_keeps_posts_on_the_hand_list_and_makes_no_pins(): void
     {
         config(['hub.pinterest.mode' => 'sandbox']);
         PlatformAccount::create(['platform' => 'pinterest', 'name' => 'rehospace', 'token' => 'pin-token', 'refresh_token' => 'r',
@@ -193,8 +192,9 @@ class LinkedInPinterestTest extends TestCase
 
         $due->fresh()->update(['publish_at' => now()->addDay(), 'status' => 'scheduled']);
         $this->owner();
-        $this->post('/admin/connect/pinterest/test')->assertRedirect('/admin#accounts')->assertSessionHas('status', fn ($m) => str_contains($m, 'only you can see it'));
-        Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://api-sandbox.pinterest.com/v5/pins'));
+        $this->post('/admin/connect/pinterest/test')->assertRedirect('/admin#accounts')->assertSessionHas('error', fn ($m) => str_contains($m, 'Standard access'));
+        $this->get('/admin')->assertSee('by hand until Pinterest gives Standard access');
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), '/v5/pins'));
     }
 
     public function test_dashboard_shows_connect_buttons(): void

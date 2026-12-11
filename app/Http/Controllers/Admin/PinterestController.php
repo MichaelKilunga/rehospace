@@ -88,6 +88,12 @@ class PinterestController extends Controller
     {
         $acc = PlatformAccount::for('pinterest');
         abort_unless($acc, 404);
+        if ($this->pinterest->sandbox()) {
+            return redirect('/admin#accounts')->with('error', 'Pinterest only allows pins once the app has Standard access. Until then Pinterest posts stay on the hand-posting list.');
+        }
+        if (empty($acc->extra['board_id'])) {
+            return redirect('/admin/connect/pinterest/boards')->with('error', 'Pick a board first.');
+        }
         $post = Post::where('type', 'social')->where('status', 'scheduled')->where('publish_at', '>', now())->orderBy('publish_at')->get()
             ->first(fn ($p) => ($p->mediaFor('pinterest')['kind'] ?? null) === 'image');
         if (! $post) {
@@ -100,8 +106,8 @@ class PinterestController extends Controller
         }
         AuditLog::record('platform.test_pin', $post->code, ['id' => $id, 'sandbox' => $this->pinterest->sandbox()]);
 
-        return redirect('/admin#accounts')->with('status', 'Test pin made from '.$post->code.' (id '.$id.')'
-            .($this->pinterest->sandbox() ? ' in trial mode: only you can see it.' : '.'));
+        return redirect('/admin#accounts')->with('status', 'Pin made from '.$post->code.' (id '.$id.')'
+            .'. It is public: you can delete it on Pinterest if you like.');
     }
 
     public function disconnect()

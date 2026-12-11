@@ -11,8 +11,8 @@ use RuntimeException;
 /**
  * Pinterest API v5. The owner connects once and picks a board; pins carry the post's
  * tracked link. Access tokens last 30 days and are refreshed here by themselves
- * (refresh token: 1 year). With Trial access (PINTEREST_MODE=sandbox) pins go to
- * Pinterest's sandbox and only the owner sees them; set production after Standard access.
+ * with the refresh token. While the app has only Trial access (PINTEREST_MODE=sandbox) Pinterest
+ * refuses pins, so posts stay on the hand-posting list; set production after Standard access.
  */
 class Pinterest
 {
@@ -45,7 +45,7 @@ class Pinterest
         $acc = PlatformAccount::firstOrNew(['platform' => 'pinterest']);
         $acc->enabled = true;
         $this->store($acc, $t);
-        $me = $this->check($this->api($acc->token, false)->get('/user_account'));
+        $me = $this->check($this->api($acc->token)->get('/user_account'));
         $acc->name = $me['username'] ?? null;
         $acc->save();
 
@@ -127,11 +127,10 @@ class Pinterest
         }
     }
 
-    private function api(string $token, ?bool $sandbox = null): PendingRequest
+    // Always the live API: a normal connection cannot use Pinterest's sandbox (that needs a portal token).
+    private function api(string $token): PendingRequest
     {
-        $host = ($sandbox ?? $this->sandbox()) ? 'https://api-sandbox.pinterest.com/v5' : 'https://api.pinterest.com/v5';
-
-        return Http::timeout(60)->withToken($token)->acceptJson()->baseUrl($host);
+        return Http::timeout(60)->withToken($token)->acceptJson()->baseUrl('https://api.pinterest.com/v5');
     }
 
     private function check(Response $res): array

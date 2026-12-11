@@ -66,7 +66,7 @@
             @elseif (in_array($key, ['linkedin', 'pinterest'], true))
                 @if ($acc)
                     <span class="a-actions">
-                        @if ($key === 'pinterest')<a class="a-link" href="/admin/connect/pinterest/boards">{{ $acc->extra['board'] ?? 'Choose board' }}{{ ($acc->extra['mode'] ?? '') === 'sandbox' ? ' (trial: only you see pins)' : '' }}</a><form method="post" action="/admin/connect/pinterest/test">@csrf<button class="a-link">Send a test pin</button></form>@endif
+                        @if ($key === 'pinterest')<a class="a-link" href="/admin/connect/pinterest/boards">{{ $acc->extra['board'] ?? 'Choose board' }}</a>@if (config('hub.pinterest.mode') !== 'production')<small class="muted">by hand until Pinterest gives Standard access</small>@else<form method="post" action="/admin/connect/pinterest/test" data-confirm="Pin the next scheduled post now? It will be public.">@csrf<button class="a-link">Pin the next post now</button></form>@endif @endif
                         <form method="post" action="/admin/connect/{{ $key }}/disconnect">@csrf<button class="a-link">Disconnect</button></form>
                     </span>
                 @else

@@ -7,3 +7,17 @@ Schedule::command('hub:post-due')->everyMinute()->withoutOverlapping(10);
 
 // Server page: keep a 5-minute history of the server snapshot (30 days) for trends and the disk forecast.
 Schedule::command('hub:server-sample')->everyFiveMinutes()->withoutOverlapping(5);
+
+// Pinterest: renew the connection before it runs out, even on days nothing is pinned (owner gets an SMS if it fails).
+Schedule::call(function () {
+    $acc = \App\Models\PlatformAccount::for('pinterest');
+    if (! $acc || ! $acc->refresh_token) {
+        return;
+    }
+    try {
+        app(\App\Services\Pinterest::class)->token($acc);
+    } catch (\Throwable $e) {
+        \App\Models\AuditLog::record('platform.refresh_failed', 'pinterest', ['error' => mb_substr($e->getMessage(), 0, 200)]);
+        app(\App\Services\Sms::class)->owner('RehoSpace: the Pinterest connection could not renew. Open /admin and press Connect Pinterest.', 'pin-refresh-'.now()->format('Ymd'));
+    }
+})->name('pinterest-refresh')->dailyAt('05:10');

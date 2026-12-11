@@ -4,7 +4,7 @@
 <div class="a-card a-narrow">
     <h1>Which board?</h1>
     @if ($sandbox)
-        <p class="a-note">Pinterest is in <strong>trial (sandbox)</strong> mode: pins are only visible to you until Pinterest gives the app Standard access.</p>
+        <p class="a-note">The app has only <strong>Trial access</strong>: Pinterest posts stay on the hand-posting list until Pinterest gives it Standard access. Pick the board now so pins start by themselves then.</p>
     @endif
     <form method="post" action="/admin/connect/pinterest/boards">@csrf
         @forelse ($boards as $b)
