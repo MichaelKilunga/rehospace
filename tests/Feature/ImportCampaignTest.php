@@ -69,6 +69,36 @@ class ImportCampaignTest extends TestCase
         $this->assertSame(7, Post::where('code', 'PO02')->first()->targets()->count());
     }
 
+    public function test_video_post_keeps_the_mp4_and_uses_the_still_as_cover(): void
+    {
+        $img = imagecreatetruecolor(36, 64);
+        imagepng($img, $this->dir.'/PO02 - x/MS03-cover.png');
+        File::put($this->dir.'/PO02 - x/MS03.mp4', 'fake-mp4-bytes');
+        $json = json_decode(File::get($this->dir.'/publish.json'), true);
+        $json['posts'] = [['code' => 'MS03', 'type' => 'social', 'product' => 'pushsms', 'title' => 'Klipu', 'caption' => 'Maelezo',
+            'cta' => 'pushsms', 'publish_at' => '2026-12-17T13:00:00+03:00', 'media' => [
+                ['file' => 'PO02 - x/MS03.mp4', 'kind' => 'video', 'size' => 'story', 'w' => 1080, 'h' => 1920],
+                ['file' => 'PO02 - x/MS03-cover.png', 'kind' => 'image', 'size' => 'story', 'w' => 36, 'h' => 64],
+            ]]];
+        File::put($this->dir.'/publish.json', json_encode($json));
+
+        $this->artisan('hub:import-campaign', ['dir' => $this->dir, '--folder' => 'kampeni-test'])->assertSuccessful();
+
+        $post = Post::where('code', 'MS03')->firstOrFail();
+        $this->assertSame('kampeni-test/ms03-story.jpg', $post->cover);
+        $this->assertSame('fake-mp4-bytes', File::get(public_path('media/kampeni-test/ms03-story.mp4')));
+        $this->assertSame('video', $post->mediaFor('instagram')['kind']);
+        $this->assertSame('video', $post->mediaFor('tiktok')['kind']);
+        $this->assertSame('kampeni-test/ms03-story.jpg', $post->mediaFor('pinterest')['path']);
+        $this->assertSame('2026-12-17 10:00:00', $post->publish_at->utc()->format('Y-m-d H:i:s'));
+
+        \App\Models\Setting::put('switch.blog', true);
+        $post->update(['status' => 'published', 'publish_at' => now()->subMinute()]);
+        $this->followingRedirects()->get('/p/MS03')->assertOk()
+            ->assertSee('src="/media/kampeni-test/ms03-story.mp4"', false)
+            ->assertSee('poster="/media/kampeni-test/ms03-story.jpg"', false);
+    }
+
     public function test_dry_run_and_bad_input_change_nothing(): void
     {
         $this->artisan('hub:import-campaign', ['dir' => $this->dir, '--dry' => true])->assertSuccessful();

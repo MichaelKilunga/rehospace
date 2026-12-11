@@ -12,15 +12,17 @@
     <div class="container hub-post">
         <div class="row g-5">
             <div class="col-lg-7">
-                @foreach (($post->media ?: ($post->cover ? [['path' => $post->cover, 'kind' => 'image']] : [])) as $m)
-                    @if (($m['size'] ?? 'feed') === 'feed')
-                        @if (($m['kind'] ?? 'image') === 'video')
-                            <video class="hub-media" src="/media/{{ $m['path'] }}" controls playsinline preload="metadata"></video>
-                        @else
-                            <img class="hub-media" src="/media/{{ $m['path'] }}" alt="{{ $post->title }}" loading="lazy">
-                        @endif
-                    @endif
-                @endforeach
+                @php
+                    $items = collect($post->media ?? []);
+                    $video = $items->firstWhere('kind', 'video');
+                    $image = $items->where('kind', 'image')->firstWhere('size', 'feed') ?? $items->firstWhere('kind', 'image');
+                    $imagePath = $image['path'] ?? $post->cover;
+                @endphp
+                @if ($video)
+                    <video class="hub-media" src="/media/{{ $video['path'] }}" @if ($imagePath) poster="/media/{{ $imagePath }}" @endif controls playsinline preload="metadata"></video>
+                @elseif ($imagePath)
+                    <img class="hub-media" src="/media/{{ $imagePath }}" alt="{{ $post->title }}" loading="lazy">
+                @endif
                 @if ($html)
                     <article class="hub-body">{!! $html !!}</article>
                 @elseif ($post->caption)

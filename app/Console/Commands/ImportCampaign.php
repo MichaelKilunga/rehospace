@@ -11,8 +11,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
 /**
- * Loads a campaign folder made by the poster build (publish.json + PNGs) as scheduled social posts.
- * Images are saved as JPEG (Instagram takes JPEG only) under public/media/{folder}/.
+ * Loads a campaign folder made by the poster build (publish.json + PNGs/MP4s) as scheduled social posts.
+ * Images are saved as JPEG (Instagram takes JPEG only) under public/media/{folder}/; MP4s are copied as they are.
  * Safe to run again: posts already published are left alone; the others are updated,
  * so running it with another --time moves every post that has not gone out yet.
  */
@@ -60,6 +60,8 @@ class ImportCampaign extends Command
             foreach ($p['media'] ?? [] as $m) {
                 if (! is_file($dir.'/'.$m['file'])) {
                     $problems[] = $p['code'].': missing '.$m['file'];
+                } elseif (! preg_match(($m['kind'] ?? 'image') === 'video' ? '/\.mp4$/i' : '/\.(png|jpe?g)$/i', $m['file'])) {
+                    $problems[] = $p['code'].': unsupported file '.$m['file'];
                 }
             }
             if (preg_match('/TZS|Tsh|\d{1,3},\d{3}/i', ($p['caption'] ?? '').($p['title'] ?? ''))) {
@@ -101,15 +103,27 @@ class ImportCampaign extends Command
 
             $media = [];
             foreach ($p['media'] as $m) {
-                $rel = $folder.'/'.strtolower($p['code']).'-'.$m['size'].'.jpg';
+                $base = $folder.'/'.strtolower($p['code']).'-'.$m['size'];
+                if (($m['kind'] ?? 'image') === 'video') {
+                    // MP4 as made (1080x1920 H.264): Reels and TikTok take it as is.
+                    $rel = $base.'.mp4';
+                    @mkdir(dirname(public_path('media/'.$rel)), 0755, true);
+                    copy($dir.'/'.$m['file'], public_path('media/'.$rel));
+                    $media[] = ['path' => $rel, 'kind' => 'video', 'size' => $m['size'], 'w' => $m['w'], 'h' => $m['h']];
+
+                    continue;
+                }
+                $rel = $base.'.jpg';
                 $this->saveJpeg($dir.'/'.$m['file'], public_path('media/'.$rel));
                 $media[] = ['path' => $rel, 'kind' => 'image', 'size' => $m['size'], 'w' => $m['w'], 'h' => $m['h']];
             }
+            $images = collect($media)->where('kind', 'image');
 
             $fields = [
                 'campaign_id' => $campaign->id, 'type' => 'social', 'product' => $p['product'], 'lang' => $p['lang'] ?? 'sw',
                 'title' => $p['title'], 'summary' => Str::limit((string) ($p['summary'] ?? ''), 295), 'caption' => $p['caption'],
-                'cover' => collect($media)->firstWhere('size', 'feed')['path'] ?? $media[0]['path'] ?? null,
+                // The cover is always a picture (link previews can't show a video).
+                'cover' => $images->firstWhere('size', 'feed')['path'] ?? $images->first()['path'] ?? null,
                 'media' => $media, 'cta' => $p['cta'] ?? 'whatsapp',
                 'status' => 'scheduled', 'publish_at' => $at->utc(),
             ];
