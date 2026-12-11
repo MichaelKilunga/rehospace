@@ -65,6 +65,24 @@ Route::prefix('admin')->group(function () {
         Route::post('/connect/meta/pages', [Admin\MetaController::class, 'choose']);
         Route::post('/connect/meta/disconnect', [Admin\MetaController::class, 'disconnect']);
 
+        Route::get('/posts', [Admin\PostsController::class, 'index']);
+        Route::post('/posts/move-slot', [Admin\PostsController::class, 'moveSlot']);
+        Route::post('/posts/pause-slot', [Admin\PostsController::class, 'pauseSlot']);
+        Route::get('/posts/{post}', [Admin\PostsController::class, 'show'])->whereNumber('post');
+        Route::post('/posts/{post}', [Admin\PostsController::class, 'update'])->whereNumber('post');
+        Route::post('/posts/{post}/pause', [Admin\PostsController::class, 'pause'])->whereNumber('post');
+        Route::post('/posts/{post}/resume', [Admin\PostsController::class, 'resume'])->whereNumber('post');
+        Route::post('/posts/{post}/publish-now', [Admin\PostsController::class, 'publishNow'])->whereNumber('post');
+        Route::post('/targets/{target}/skip', [Admin\PostsController::class, 'skip']);
+        Route::post('/targets/{target}/unskip', [Admin\PostsController::class, 'unskip']);
+        Route::post('/targets/{target}/caption', [Admin\PostsController::class, 'caption']);
+
+        Route::get('/leads', [Admin\LeadsController::class, 'index']);
+        Route::get('/leads.csv', [Admin\LeadsController::class, 'export']);
+        Route::post('/leads/{lead}', [Admin\LeadsController::class, 'update']);
+        Route::get('/stats', [Admin\StatsController::class, 'index']);
+        Route::get('/audit', [Admin\AuditController::class, 'index']);
+
         Route::get('/today', [Admin\TodayController::class, 'index']);
         Route::post('/targets/{target}/done', [Admin\TodayController::class, 'done']);
         Route::post('/targets/{target}/retry', [Admin\TodayController::class, 'retry']);

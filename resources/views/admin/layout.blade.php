@@ -16,6 +16,18 @@
         <span class="a-actions"><a class="a-link" href="/admin/password">Nenosiri</a><form method="post" action="/admin/logout">@csrf<button class="a-link">Toka</button></form></span>
     @endif
 </header>
+@if (session('owner') === true)
+    @php
+        $nav = ['/admin' => ['fas fa-house', 'Nyumbani'], '/admin/posts' => ['fas fa-calendar-days', 'Machapisho'], '/admin/today' => ['fas fa-hand-pointer', 'Leo'],
+            '/admin/leads' => ['fas fa-user-group', 'Wateja'], '/admin/stats' => ['fas fa-chart-simple', 'Takwimu'], '/admin/audit' => ['fas fa-clock-rotate-left', 'Kumbukumbu']];
+        $here = '/'.trim(request()->path(), '/');
+    @endphp
+    <nav class="a-nav" aria-label="Admin">
+        @foreach ($nav as $href => [$icon, $label])
+            <a href="{{ $href }}" @class(['on' => $here === $href || ($href !== '/admin' && str_starts_with($here, $href))])><i class="{{ $icon }}"></i><span>{{ $label }}</span></a>
+        @endforeach
+    </nav>
+@endif
 <main class="a-main">
     @if (session('status'))<div class="a-alert ok">{{ session('status') }}</div>@endif
     @if (session('error'))<div class="a-alert bad">{{ session('error') }}</div>@endif
