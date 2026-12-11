@@ -16,6 +16,23 @@ return [
         'sender' => env('PUSHSMS_SENDER', 'RehoSpace'),
     ],
 
+    // Owner sign-in: a one-time code sent by SMS to owner_phone.
+    'admin' => [
+        'code_minutes' => 10,
+        'max_tries' => 5,
+    ],
+
+    // TikTok (Login Kit + Content Posting API). "sandbox" until TikTok approves the app.
+    'tiktok' => [
+        'mode' => env('TIKTOK_MODE', 'sandbox'),
+        'production' => ['key' => env('TIKTOK_CLIENT_KEY'), 'secret' => env('TIKTOK_CLIENT_SECRET')],
+        'sandbox' => ['key' => env('TIKTOK_SANDBOX_CLIENT_KEY'), 'secret' => env('TIKTOK_SANDBOX_CLIENT_SECRET')],
+        'scopes' => 'user.info.basic,video.publish',
+        'max_upload_mb' => 64,
+    ],
+
+    'whatsapp_channel' => env('WHATSAPP_CHANNEL_URL'),
+
     // Installer files on Cloudflare R2 (S3 API). Signed links expire after this many minutes.
     'downloads_link_minutes' => (int) env('DOWNLOADS_LINK_MINUTES', 30),
     'r2' => [

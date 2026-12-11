@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>@yield('title', 'Admin') | RehoSpace</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/css/admin.css?v={{ substr(md5_file(public_path('css/admin.css')), 0, 8) }}">
+</head>
+<body>
+<header class="a-top">
+    <a href="/admin" class="a-brand"><img src="/img/logo.webp" alt="" width="28" height="28"> RehoSpace Admin</a>
+    @if (session('owner') === true)
+        <form method="post" action="/admin/logout">@csrf<button class="a-link">Toka</button></form>
+    @endif
+</header>
+<main class="a-main">
+    @if (session('status'))<div class="a-alert ok">{{ session('status') }}</div>@endif
+    @if (session('error'))<div class="a-alert bad">{{ session('error') }}</div>@endif
+    @if ($errors->any())<div class="a-alert bad">{{ $errors->first() }}</div>@endif
+    @yield('content')
+</main>
+@stack('scripts')
+</body>
+</html>

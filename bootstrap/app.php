@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        $middleware->alias(['owner' => \App\Http\Middleware\OwnerOnly::class]);
         // Cloudflare sits in front of the site.
         $middleware->trustProxies(at: '*');
         // The static contact page posts its enquiry as JSON with no session token; spam is

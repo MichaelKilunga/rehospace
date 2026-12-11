@@ -1,0 +1,55 @@
+/* RehoSpace admin: phone first, one column */
+:root { --p: #3B1D6E; --v: #6D3BD1; --lil: #F3EEFB; --ink: #1C1530; --mut: #6B6380; --ok: #128C4A; --bad: #B42318; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #F7F5FB; }
+a { color: var(--v); }
+.a-top { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1rem; background: var(--p); color: #fff; }
+.a-brand { color: #fff; text-decoration: none; font-weight: 600; display: flex; gap: .5rem; align-items: center; }
+.a-brand img { border-radius: 6px; background: #fff; }
+.a-top .a-link { color: #fff; }
+.a-main { max-width: 720px; margin: 0 auto; padding: 1rem; }
+.a-card { background: #fff; border-radius: 16px; padding: 1.1rem 1.1rem 1.3rem; margin-bottom: 1rem; box-shadow: 0 2px 10px rgba(28,21,48,.06); }
+.a-narrow { max-width: 420px; margin: 2rem auto; }
+h1 { font-size: 1.35rem; margin: 0 0 .75rem; }
+h2 { font-size: 1.1rem; margin: 0 0 .5rem; }
+label, legend { display: block; font-weight: 600; margin: 1rem 0 .35rem; }
+input[type=file], input:not([type]), input[inputmode], select, textarea { width: 100%; font: inherit; padding: .7rem .8rem; border: 1px solid #D9D2E9; border-radius: 10px; background: #fff; }
+#code { font-size: 1.6rem; letter-spacing: .3em; text-align: center; }
+.a-btn { display: inline-block; border: 0; border-radius: 999px; background: var(--v); color: #fff; font: inherit; font-weight: 600; padding: .7rem 1.4rem; cursor: pointer; text-decoration: none; margin-top: .75rem; }
+.a-btn.sm { padding: .4rem .9rem; font-size: .9rem; margin: 0; }
+.a-btn.ghost { background: var(--lil); color: var(--p); }
+.a-btn.wide { width: 100%; padding: .9rem; font-size: 1.05rem; }
+.a-btn:disabled { background: #C9C3D6; cursor: not-allowed; }
+.a-link { background: none; border: 0; color: var(--v); font: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
+.a-alert { border-radius: 12px; padding: .7rem 1rem; margin-bottom: 1rem; }
+.a-alert.ok { background: #DCF8E6; color: #0B5A30; }
+.a-alert.bad { background: #FDE7E5; color: var(--bad); }
+.a-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .7rem 0; border-top: 1px solid #EEE9F6; }
+.a-row:first-of-type { border-top: 0; }
+.a-row small { display: block; }
+.a-actions { display: flex; gap: .75rem; align-items: center; }
+.a-switch { min-width: 64px; border: 0; border-radius: 999px; padding: .35rem .8rem; font-weight: 700; background: #E6E1EF; color: var(--mut); cursor: pointer; }
+.a-switch.on { background: var(--ok); color: #fff; }
+.a-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; margin-bottom: 1rem; }
+@media (min-width: 640px) { .a-stats { grid-template-columns: repeat(4, 1fr); } }
+.a-stat { background: #fff; border-radius: 14px; padding: .8rem; box-shadow: 0 2px 10px rgba(28,21,48,.06); }
+.a-stat strong { display: block; font-size: 1.6rem; color: var(--p); }
+.a-stat span { font-size: .8rem; color: var(--mut); }
+.muted { color: var(--mut); }
+.small { font-size: .85rem; }
+.ok { color: var(--ok); }
+.bad { color: var(--bad); }
+.mt { margin-top: 1rem; }
+.a-creator { display: flex; gap: .75rem; align-items: center; background: var(--lil); border-radius: 12px; padding: .7rem; }
+.a-creator img { border-radius: 50%; }
+.a-note { background: #FFF6DB; border-radius: 10px; padding: .5rem .75rem; font-size: .9rem; margin: .75rem 0 0; }
+.a-preview { width: 100%; max-height: 420px; margin-top: .75rem; border-radius: 12px; background: #000; }
+.a-err { color: var(--bad); font-weight: 600; }
+.a-checks { border: 0; padding: 0; margin: 0; }
+.a-checks label { font-weight: 400; margin: .4rem 0; display: flex; gap: .5rem; align-items: flex-start; flex-wrap: wrap; }
+.a-checks label small { flex-basis: 100%; padding-left: 1.6rem; margin-top: -.2rem; }
+.a-checks label.off { color: #A9A3B6; }
+.a-declare { font-size: .9rem; color: var(--mut); margin: 1.2rem 0 0; }
+.a-status { font-weight: 600; padding: .7rem 1rem; border-radius: 12px; background: var(--lil); }
+.a-status.ok { background: #DCF8E6; color: #0B5A30; }
+.a-status.bad { background: #FDE7E5; color: var(--bad); }

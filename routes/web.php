@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\GoController;
 use App\Http\Controllers\LeadController;
@@ -43,5 +44,25 @@ Route::post('/sw/download/{product}', fn (Request $r, string $product) => app()-
 Route::get('/d/{code}', fn (string $code) => app(DownloadController::class)->ready('en', $code))->where('code', '[A-Za-z0-9]{6}');
 Route::get('/sw/d/{code}', fn (string $code) => app(DownloadController::class)->ready('sw', $code))->where('code', '[A-Za-z0-9]{6}');
 Route::get('/download-file/{code}', [DownloadController::class, 'get'])->name('download.get')->middleware(['signed', 'throttle:20,1']);
+
+// ---------------------------------------------------------------- Owner admin (SMS code sign-in)
+Route::prefix('admin')->group(function () {
+    Route::get('/login', [Admin\LoginController::class, 'show']);
+    Route::post('/login/send', [Admin\LoginController::class, 'send'])->middleware('throttle:3,10');
+    Route::post('/login/verify', [Admin\LoginController::class, 'verify'])->middleware('throttle:10,10');
+
+    Route::middleware('owner')->group(function () {
+        Route::get('/', [Admin\DashboardController::class, 'index']);
+        Route::post('/logout', [Admin\LoginController::class, 'logout']);
+        Route::post('/switch/{key}', [Admin\DashboardController::class, 'toggle'])->where('key', '[a-z_]+');
+
+        Route::get('/connect/tiktok', [Admin\TikTokController::class, 'connect']);
+        Route::get('/connect/tiktok/callback', [Admin\TikTokController::class, 'callback']);
+        Route::post('/connect/tiktok/disconnect', [Admin\TikTokController::class, 'disconnect']);
+        Route::get('/tiktok/post', [Admin\TikTokController::class, 'create']);
+        Route::post('/tiktok/post', [Admin\TikTokController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('/tiktok/status/{publishId}', [Admin\TikTokController::class, 'status'])->where('publishId', '[A-Za-z0-9._~-]{1,64}');
+    });
+});
 
 Route::fallback([SiteController::class, 'notFound']);
