@@ -102,7 +102,7 @@
             @php $ok = $site['code'] >= 200 && $site['code'] < 400; @endphp
             <div class="a-row">
                 <span><i class="fas {{ $ok ? 'fa-circle-check ok' : 'fa-circle-xmark bad' }}"></i> {{ $site['name'] }}</span>
-                <small class="{{ $ok ? 'muted' : 'bad' }} a-nowrap">HTTP {{ $site['code'] ?: 'no answer' }}{{ $site['ms'] !== null ? ' · '.$site['ms'].' ms' : '' }}</small>
+                <small class="{{ $ok ? 'muted' : 'bad' }} a-nowrap">HTTP {{ $site['code'] ?: 'no answer' }}{{ $site['ms'] !== null ? ' · '.$site['ms'].' ms' : '' }}{{ isset($site['https']) && ! $site['https'] && $ok ? ' · no HTTPS' : '' }}</small>
             </div>
         @endforeach
     </section>
