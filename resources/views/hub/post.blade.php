@@ -1,7 +1,7 @@
 <link href="/css/hub.css?v={{ substr(md5_file(public_path('css/hub.css')), 0, 8) }}" rel="stylesheet">
 <section class="page-hero">
     <div class="container">
-        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $sw ? '/sw/' : '/' }}">{{ $sw ? 'Mwanzo' : 'Home' }}</a></li>@if ($post->type === 'article')<li class="breadcrumb-item"><a href="{{ $sw ? '/sw/blog' : '/blog' }}">{{ $sw ? 'Blogu' : 'Blog' }}</a></li>@endif<li class="breadcrumb-item active" aria-current="page">{{ $post->code }}</li></ol></nav>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $sw ? '/sw/' : '/' }}">{{ $sw ? 'Mwanzo' : 'Home' }}</a></li><li class="breadcrumb-item"><a href="{{ $sw ? '/sw/blog' : '/blog' }}{{ $post->type === 'social' ? '?type=posts' : '' }}">{{ $sw ? 'Blogu' : 'Blog' }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ $post->code }}</li></ol></nav>
         @if ($post->productName())<span class="hub-tag hub-tag-light">{{ $post->productName() }}</span>@endif
         <h1>{{ $post->title }}</h1>
         @if ($post->summary)<p class="lead mt-3">{{ $post->summary }}</p>@endif
@@ -58,6 +58,24 @@
                         </form>
                     @endif
                 </section>
+
+                @if ($related->isNotEmpty())
+                    <section class="hub-related mt-5">
+                        <h2 class="h4">{{ $sw ? 'Soma pia' : 'Read also' }}</h2>
+                        <div class="row g-3 mt-1">
+                            @foreach ($related as $r)
+                                <div class="col-sm-4">
+                                    <a class="hub-card hub-card-sm" href="{{ $r->type === 'social' ? '/p/'.$r->code : ($r->lang === 'sw' ? '/sw' : '').'/blog/'.$r->slug }}">
+                                        @if ($r->cover)<img src="/media/{{ $r->cover }}" alt="" loading="lazy">@endif
+                                        <div class="hub-card-body"><h3>{{ $r->title }}</h3></div>
+                                    </a>
+                                </div>
+                            @endforeach
+                        </div>
+                        <p class="mt-3 mb-0"><a href="{{ $sw ? '/sw/blog' : '/blog' }}?type={{ $post->type === 'social' ? 'posts' : 'articles' }}">{{ $sw ? 'Ona yote kwenye Blogu' : 'See all on the Blog' }} &rarr;</a></p>
+                    </section>
+                @endif
+                <script type="application/ld+json">{!! json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
             </div>
             <div class="col-lg-5">
                 <div class="hub-aside">
@@ -74,6 +92,16 @@
                         <button type="button" class="hub-copy" data-url="{{ $share['copy'] }}?p=copy" data-done="{{ $sw ? 'Imenakiliwa' : 'Copied' }}"><i class="fas fa-link"></i><span>{{ $sw ? 'Nakili link' : 'Copy link' }}</span></button>
                     </div>
                     <p class="text-small text-muted mt-3 mb-0">{{ $sw ? 'Bidhaa ya RehoSpace' : 'A product of RehoSpace' }} &middot; +255 745 814 072</p>
+                    @if ($elsewhere->isNotEmpty())
+                        @php $names = ['facebook' => ['Facebook', 'fab fa-facebook-f'], 'instagram' => ['Instagram', 'fab fa-instagram'], 'linkedin' => ['LinkedIn', 'fab fa-linkedin-in'], 'pinterest' => ['Pinterest', 'fab fa-pinterest-p'], 'tiktok' => ['TikTok', 'fab fa-tiktok'], 'threads' => ['Threads', 'fab fa-threads']]; @endphp
+                        <h3 class="mt-4">{{ $sw ? 'Chapisho hili pia liko' : 'This post is also on' }}</h3>
+                        <div class="hub-elsewhere">
+                            @foreach ($elsewhere as $t)
+                                <a href="{{ $t->permalink }}" target="_blank" rel="noopener"><i class="{{ $names[$t->platform][1] ?? 'fas fa-link' }}"></i>{{ $names[$t->platform][0] ?? ucfirst($t->platform) }}</a>
+                            @endforeach
+                        </div>
+                    @endif
+                    @include('hub.follow')
                 </div>
             </div>
         </div>

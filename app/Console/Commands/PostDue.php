@@ -27,6 +27,9 @@ class PostDue extends Command
         foreach ($due as $post) {
             $post->update(['status' => 'published', 'published_at' => $post->publish_at]);
         }
+        if ($due->isNotEmpty() && Setting::enabled('blog')) {
+            \App\Support\IndexNow::submit($due->map(fn ($p) => $p->shareUrl())->all());
+        }
 
         $targets = PostTarget::with('post')
             ->whereHas('post', fn ($q) => $q->where('type', 'social')->where('status', 'published'))

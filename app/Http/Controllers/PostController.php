@@ -27,9 +27,29 @@ class PostController extends Controller
         $desc = $sw ? 'Makala za Kiswahili kuhusu kusimamia duka la dawa, duka, daycare na SMS kwa wingi, kutoka RehoSpace.'
             : 'Practical articles on running a pharmacy, a shop, a daycare and bulk SMS in Tanzania, from RehoSpace.';
 
-        $body = view('hub.blog-index', compact('posts', 'sw', 'tab'))->render();
+        if ($tab === 'posts') {
+            $title = $sw ? 'Machapisho ya RehoSpace: Picha na Video za Biashara | RehoSpace' : 'RehoSpace Posts: Pictures and Videos for Business | RehoSpace';
+            $desc = $sw ? 'Machapisho yote ya RehoSpace kwenye mitandao ya kijamii: vidokezo vya biashara, mifumo ya duka la dawa, maduka, daycare na SMS.'
+                : 'Every RehoSpace social post in one place: business tips and our pharmacy, shop, daycare and SMS systems.';
+        }
+        // Each tab and page has its own address, so search engines index them separately.
+        $query = array_filter(['type' => request()->has('type') ? $tab : null, 'page' => $posts->currentPage() > 1 ? $posts->currentPage() : null]);
+        $path = 'blog'.($query ? '?'.http_build_query($query) : '');
 
-        return $this->page($lang, 'blog', $title, $desc, $body);
+        $site = rtrim(config('site.url'), '/');
+        $ld = [
+            '@context' => 'https://schema.org', '@type' => 'Blog', '@id' => $site.'/blog#blog', 'name' => 'RehoSpace Blog',
+            'url' => $site.($sw ? '/sw/blog' : '/blog'), 'inLanguage' => $sw ? 'sw' : 'en', 'publisher' => ['@id' => $site.'/#organization'],
+            'blogPost' => $posts->map(fn ($p) => array_filter([
+                '@type' => 'BlogPosting', 'headline' => Str::limit($p->title, 110, ''),
+                'url' => $p->type === 'social' ? $p->shareUrl() : $site.($p->lang === 'sw' ? '/sw' : '').'/blog/'.$p->slug,
+                'datePublished' => $p->publish_at?->toAtomString(), 'image' => $p->coverUrl(),
+            ]))->values()->all(),
+        ];
+
+        $body = view('hub.blog-index', compact('posts', 'sw', 'tab', 'ld'))->render();
+
+        return $this->page($lang, $path, $title, $desc, $body);
     }
 
     public function show(string $lang, string $slug): Response
@@ -58,8 +78,17 @@ class PostController extends Controller
         $cta = ['label' => Cta::label($post), 'url' => $post->goUrl('web')];
         $share = $this->shareLinks($post);
 
-        $body = view('hub.post', compact('post', 'html', 'cta', 'share', 'sw'))->render();
         $desc = $post->summary ?: Str::limit(strip_tags((string) ($html ?? $post->caption)), 155);
+
+        // Where the same post lives on our social pages: real links out, and proof the profiles are ours.
+        $elsewhere = $post->targets()->where('status', 'posted')->whereNotNull('permalink')->get(['platform', 'permalink'])
+            ->filter(fn ($t) => str_starts_with((string) $t->permalink, 'https://'))->values();
+        // Internal links: more from the same product, newest first.
+        $related = Post::live()->where('id', '!=', $post->id)->when($post->product, fn ($q) => $q->where('product', $post->product))
+            ->orderByDesc('publish_at')->limit(3)->get();
+        $ld = $this->structuredData($post, $desc, $elsewhere->pluck('permalink')->all(), $sw);
+
+        $body = view('hub.post', compact('post', 'html', 'cta', 'share', 'sw', 'elsewhere', 'related', 'ld'))->render();
 
         return $this->page($lang, $path ?? 'blog/'.$post->slug, $post->title.' | RehoSpace', $desc, $body, [
             'image' => $post->coverUrl(),
@@ -68,6 +97,44 @@ class PostController extends Controller
             'image_alt' => $post->title,
             'type' => 'article',
         ]);
+    }
+
+    /** BlogPosting + breadcrumbs, so search engines understand the page and who published it. */
+    private function structuredData(Post $post, string $desc, array $sameAs, bool $sw): array
+    {
+        $site = rtrim(config('site.url'), '/');
+        $url = $post->type === 'article' ? $site.($post->lang === 'sw' ? '/sw' : '').'/blog/'.$post->slug : $post->shareUrl();
+        $blog = $site.($sw ? '/sw/blog' : '/blog');
+
+        return [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                array_filter([
+                    '@type' => 'BlogPosting',
+                    '@id' => $url.'#post',
+                    'mainEntityOfPage' => $url,
+                    'headline' => Str::limit($post->title, 110, ''),
+                    'description' => $desc,
+                    'image' => $post->coverUrl(),
+                    'datePublished' => $post->publish_at?->toAtomString(),
+                    'dateModified' => ($post->updated_at ?? $post->publish_at)?->toAtomString(),
+                    'inLanguage' => $post->lang,
+                    'articleSection' => $post->type === 'article' ? ($sw ? 'Makala' : 'Articles') : ($sw ? 'Machapisho' : 'Posts'),
+                    'about' => $post->productName(),
+                    'author' => ['@id' => $site.'/#organization'],
+                    'publisher' => ['@id' => $site.'/#organization'],
+                    'sameAs' => $sameAs ?: null,
+                ]),
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => $sw ? 'Mwanzo' : 'Home', 'item' => $site.($sw ? '/sw/' : '/')],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => $sw ? 'Blogu' : 'Blog', 'item' => $blog.($post->type === 'social' ? '?type=posts' : '')],
+                        ['@type' => 'ListItem', 'position' => 3, 'name' => $post->title, 'item' => $url],
+                    ],
+                ],
+            ],
+        ];
     }
 
     private function shareLinks(Post $post): array

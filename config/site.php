@@ -10,6 +10,17 @@ return [
 
     'whatsapp' => '255745814072',
 
+    // Our profiles on other sites: shown as "Follow RehoSpace" on the blog and listed in the structured data (sameAs).
+    'social' => [
+        'facebook' => ['Facebook', 'fab fa-facebook-f', 'https://www.facebook.com/rehospace'],
+        'instagram' => ['Instagram', 'fab fa-instagram', 'https://www.instagram.com/rehospace'],
+        'tiktok' => ['TikTok', 'fab fa-tiktok', 'https://www.tiktok.com/@rehospace'],
+        'youtube' => ['YouTube', 'fab fa-youtube', 'https://www.youtube.com/@rehospace'],
+        'linkedin' => ['LinkedIn', 'fab fa-linkedin-in', 'https://www.linkedin.com/company/rehospace'],
+        'pinterest' => ['Pinterest', 'fab fa-pinterest-p', 'https://www.pinterest.com/rehospace/'],
+        'whatsapp' => ['WhatsApp Channel', 'fab fa-whatsapp', 'https://whatsapp.com/channel/0029VbE2mFq1iUxa3wzPfq24'],
+    ],
+
     'pages' => [
         'en' => [
             'index' => ['Software Development Company in Tanzania | RehoSpace Enterprise',

@@ -33,3 +33,11 @@
 .blog-tabs { display: inline-flex; gap: .4rem; background: var(--rs-lilac, #F3EEFB); padding: .3rem; border-radius: 999px; }
 .blog-tabs a { padding: .55rem 1.2rem; border-radius: 999px; font-family: "Poppins", sans-serif; font-weight: 600; color: var(--rs-purple, #3B1D6E); text-decoration: none; }
 .blog-tabs a.on { background: var(--rs-purple, #3B1D6E); color: #fff; }
+
+/* Follow RehoSpace + where the post also lives + related posts */
+.hub-follow h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+.hub-follow-links, .hub-elsewhere { display: flex; flex-wrap: wrap; gap: .5rem; }
+.hub-follow-links a, .hub-elsewhere a { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .85rem; border-radius: 999px; background: var(--rs-lilac, #F3EEFB); color: var(--rs-purple, #3B1D6E); font-weight: 600; font-size: .88rem; text-decoration: none; }
+.hub-follow-links a:hover, .hub-elsewhere a:hover { background: var(--rs-purple, #3B1D6E); color: #fff; }
+.hub-card-sm img { aspect-ratio: 4 / 5; object-fit: cover; }
+.hub-card-sm h3 { font-size: .95rem; margin: 0; }

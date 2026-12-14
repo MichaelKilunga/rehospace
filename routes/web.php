@@ -6,6 +6,7 @@ use App\Http\Controllers\GoController;
 use App\Http\Controllers\LeadController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,11 @@ Route::get('/sw', [SiteController::class, 'sw']);
 Route::get('/sw/{page}.html', [SiteController::class, 'swHtmlRedirect'])->where('page', "index|$pages");
 Route::get('/sw/{page}', [SiteController::class, 'sw'])->where('page', $pages);
 Route::get('/{page}', [SiteController::class, 'en'])->where('page', $pages);
+
+// ---------------------------------------------------------------- For search engines
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap']);
+Route::get('/feed.xml', [SeoController::class, 'feed']);
+Route::get('/{key}.txt', [SeoController::class, 'indexNowKey'])->where('key', '[a-f0-9]{32}');
 
 // ---------------------------------------------------------------- Blog, share links, click tracking
 Route::get('/blog', [PostController::class, 'index'])->defaults('lang', 'en');

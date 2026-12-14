@@ -34,5 +34,7 @@
             </div>
             <div class="mt-4">{{ $posts->links() }}</div>
         @endif
+        <div class="mt-5">@include('hub.follow')</div>
+        <script type="application/ld+json">{!! json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
     </div>
 </section>
