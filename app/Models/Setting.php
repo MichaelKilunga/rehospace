@@ -27,6 +27,8 @@ class Setting extends Model
         'indexnow' => 'Tell search engines (IndexNow) the moment a post goes live',
         'staff_access' => 'Staff sign-in (people you add under Staff)',
         'subscribers' => 'Familia ya RehoSpace: sign-up pages, menu entry and messages',
+        'store' => 'Learning store: store pages and paying by mobile money',
+        'store_sale_sms' => 'SMS to the owner on each store sale',
     ];
 
     public static function get(string $key, $default = null)

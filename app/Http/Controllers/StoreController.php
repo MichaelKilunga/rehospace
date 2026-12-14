@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AuditLog;
+use App\Models\Setting;
+use App\Models\StoreDownload;
+use App\Models\StoreOrder;
+use App\Models\StoreProduct;
+use App\Models\Subscriber;
+use App\Services\R2;
+use App\Services\Snippe;
+use App\Services\Store;
+use App\Support\Member;
+use App\Support\PdfStamp;
+use App\Support\Phone;
+use App\Support\SitePage;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
+use RuntimeException;
+
+/**
+ * The learning store (switch "store"): e-books and guides, Familia Pro, mentorship sessions.
+ * Buying needs a member sign-in (phone + SMS code); paying is a mobile money prompt on the phone.
+ */
+class StoreController extends Controller
+{
+    private const DOWNLOADS_PER_DAY = 10;
+
+    public function index(string $lang)
+    {
+        $this->guard();
+        $sw = $lang === 'sw';
+        $member = Member::current();
+        $body = view('hub.store', ['sw' => $sw, 'products' => StoreProduct::onSale()->get(), 'member' => $member])->render();
+
+        return $this->page($lang, 'store', $sw ? 'Duka la Mafunzo | Vitabu na Miongozo ya Programming | RehoSpace' : 'Learning Store | Programming E-books and Guides | RehoSpace',
+            $sw ? 'Vitabu, miongozo na mentorship ya programming kwa Kiswahili na Kiingereza kutoka RehoSpace. Lipa kwa simu.'
+                : 'Programming e-books, guides and mentorship in Swahili and English from RehoSpace. Pay by mobile money.', $body);
+    }
+
+    public function show(Request $request, string $lang, string $slug)
+    {
+        $this->guard();
+        $sw = $lang === 'sw';
+        $product = StoreProduct::where('slug', $slug)->where('active', true)->firstOrFail();
+        $member = Member::current($request);
+        $body = view('hub.store-product', [
+            'sw' => $sw, 'p' => $product, 'member' => $member, 'owns' => $member ? Store::owns($member, $product) : false,
+            'byOwner' => Member::viewedByOwner($request), 'ref' => $this->ref($request->query('ref')), 'payReady' => app(Snippe::class)->configured(),
+        ])->render();
+
+        return $this->page($lang, 'store/'.$product->slug, $product->title($sw).' | RehoSpace', (string) $product->summary($sw), $body,
+            $product->cover ? ['image' => rtrim(config('site.url'), '/').$product->coverUrl(), 'type' => 'product'] : []);
+    }
+
+    public function buy(Request $request, string $lang, string $slug, Store $store)
+    {
+        $this->guard();
+        $sw = $lang === 'sw';
+        $product = StoreProduct::where('slug', $slug)->where('active', true)->firstOrFail();
+        $member = Member::current($request);
+        if (! $member) {
+            $request->session()->put('member_intended', $product->url($sw));
+
+            return redirect(($sw ? '/sw' : '').'/familia')->with('status', $sw ? 'Ingia kwanza kwa namba yako ya simu, kisha ununue.' : 'Sign in with your phone number first, then buy.');
+        }
+        if (Member::viewedByOwner($request)) {
+            return back()->with('error', 'You are viewing as this member: paying is turned off.');
+        }
+        if (! app(Snippe::class)->configured()) {
+            return back()->with('error', $sw ? 'Malipo hayajawa tayari. Tuandikie WhatsApp.' : 'Payments are not ready yet. Message us on WhatsApp.');
+        }
+        if ($product->type === 'ebook' && Store::owns($member, $product)) {
+            return redirect(($sw ? '/sw' : '').'/familia');
+        }
+        $data = $request->validate(['phone' => 'required|string|max:20', 'coupon' => 'nullable|string|max:30', 'ref' => 'nullable|string|max:16'],
+            $sw ? ['phone.required' => 'Andika namba itakayolipa.'] : []);
+        $phone = Phone::normalise($data['phone']);
+        if (! $phone) {
+            return back()->withInput()->withErrors(['phone' => $sw ? 'Namba ya simu si sahihi. Mfano: 0712 345 678.' : 'That phone number is not valid. Example: 0712 345 678.']);
+        }
+        if (filled($data['coupon'] ?? null) && ! \App\Models\StoreCoupon::findUsable($data['coupon'], $product)) {
+            return back()->withInput()->withErrors(['coupon' => $sw ? 'Kuponi hii haitumiki.' : 'This coupon cannot be used.']);
+        }
+        if (RateLimiter::tooManyAttempts('store-pay:'.$member->id, 6)) {
+            return back()->with('error', $sw ? 'Umejaribu kulipa mara nyingi. Subiri dakika chache.' : 'Too many payment tries. Wait a few minutes.');
+        }
+        RateLimiter::hit('store-pay:'.$member->id, 900);
+
+        try {
+            $order = $store->checkout($member, $product, $phone, $data['coupon'] ?? null, $this->ref($data['ref'] ?? null));
+        } catch (RuntimeException) {
+            return back()->withInput()->with('error', $sw ? 'Malipo hayakuanza. Hakikisha namba ni sahihi na ujaribu tena.' : 'The payment did not start. Check the number and try again.');
+        }
+
+        return redirect(($sw ? '/sw' : '').'/store/order/'.$order->reference);
+    }
+
+    public function order(Request $request, string $lang, string $reference)
+    {
+        $this->guard();
+        $sw = $lang === 'sw';
+        $order = $this->myOrder($request, $reference);
+        $body = view('hub.store-order', ['sw' => $sw, 'o' => $order->load('product')])->render();
+
+        return $this->page($lang, 'store/order', $sw ? 'Malipo | RehoSpace' : 'Payment | RehoSpace', '', $body);
+    }
+
+    /** Polled by the waiting page: asks Snippe, never trusts the browser. */
+    public function status(Request $request, string $reference, Store $store)
+    {
+        $order = $this->myOrder($request, $reference);
+
+        return response()->json(['status' => $store->sync($order)]);
+    }
+
+    public function download(Request $request, string $lang, string $slug, R2 $r2)
+    {
+        $sw = $lang === 'sw';
+        $member = Member::current($request);
+        $product = StoreProduct::where('slug', $slug)->where('type', 'ebook')->firstOrFail();
+        abort_unless($member && Store::owns($member, $product) && $product->file_key, 403);
+        $today = StoreDownload::where('subscriber_id', $member->id)->where('store_product_id', $product->id)->where('created_at', '>=', now()->subDay())->count();
+        if ($today >= self::DOWNLOADS_PER_DAY) {
+            return redirect(($sw ? '/sw' : '').'/familia')->with('error', $sw ? 'Umepakua mara nyingi leo. Jaribu kesho.' : 'Too many downloads today. Try again tomorrow.');
+        }
+
+        $name = preg_replace('/[^A-Za-z0-9._-]+/', '-', $product->file_name ?: $product->slug.'.pdf');
+        $url = $r2->presignedGet($product->file_key, 10, $name);
+        $byOwner = Member::viewedByOwner($request);
+        $stamped = null;
+        if (PdfStamp::available()) {
+            $tmp = tempnam(sys_get_temp_dir(), 'src');
+            if (Http::timeout(120)->sink($tmp)->get($url)->successful()) {
+                $masked = substr($member->phone, 0, 6).'***'.substr($member->phone, -3);
+                $stamped = PdfStamp::stamp($tmp, ($sw ? 'Nakala ya ' : 'Copy for ').($member->name ?: 'Mwanafamilia').' · '.$masked.' · '.now()->format('d/m/Y').' · rehospace.com');
+            }
+            @unlink($tmp);
+        }
+        StoreDownload::create(['subscriber_id' => $member->id, 'store_product_id' => $product->id, 'stamped' => $stamped !== null, 'by_admin' => $byOwner,
+            'ip_hash' => hash('sha256', $request->ip().config('app.key')), 'created_at' => now()]);
+        AuditLog::record('store.download', $product->slug, ['member' => $member->id, 'stamped' => $stamped !== null, 'by_owner' => $byOwner]);
+
+        if ($stamped) {
+            return response()->download($stamped, $name, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'no-store'])->deleteFileAfterSend();
+        }
+
+        return redirect()->away($url);
+    }
+
+    public function sample(string $slug, R2 $r2)
+    {
+        $this->guard();
+        $product = StoreProduct::where('slug', $slug)->where('active', true)->whereNotNull('sample_key')->firstOrFail();
+
+        return redirect()->away($r2->presignedGet($product->sample_key, 30, $product->slug.'-sample.pdf'));
+    }
+
+    /** Snippe calls this when a payment changes. It only triggers our own status check, so it needs no trust. */
+    public function webhook(Request $request, Store $store)
+    {
+        $data = (array) $request->input('data', []);
+        $ref = $data['metadata']['payment_reference'] ?? $request->input('metadata.payment_reference');
+        $gateway = $data['reference'] ?? $request->input('reference');
+        $order = StoreOrder::where('status', 'pending')
+            ->where(fn ($q) => $q->where('reference', (string) $ref)->orWhere('gateway_reference', (string) $gateway))->first();
+        if ($order) {
+            $store->sync($order);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Products a member can open: bought, or included in Familia Pro. */
+    public static function library(Subscriber $member)
+    {
+        return StoreProduct::where(function ($q) use ($member) {
+            $q->whereIn('id', StoreOrder::where('subscriber_id', $member->id)->where('status', 'completed')->select('store_product_id'));
+            if ($member->isPro()) {
+                $q->orWhere(fn ($w) => $w->where('in_pro', true)->where('active', true));
+            }
+        })->orderBy('sort')->get();
+    }
+
+    private function myOrder(Request $request, string $reference): StoreOrder
+    {
+        $member = Member::current($request);
+        $order = StoreOrder::where('reference', $reference)->first();
+        abort_unless($member && $order && $order->subscriber_id === $member->id, 404);
+
+        return $order;
+    }
+
+    private function guard(): void
+    {
+        abort_unless(Setting::enabled('store'), 404);
+    }
+
+    private function ref(?string $ref): ?string
+    {
+        $ref = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $ref));
+
+        return $ref !== '' ? substr($ref, 0, 16) : null;
+    }
+
+    private function page(string $lang, string $path, string $title, string $desc, string $body, array $meta = []): Response
+    {
+        return response(SitePage::wrap($lang, $path, $title, $desc, $body, $meta))->header('Content-Type', 'text/html; charset=utf-8');
+    }
+}

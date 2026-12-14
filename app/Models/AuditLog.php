@@ -44,7 +44,7 @@ class AuditLog extends Model
             'user_id' => auth()->id(),
             'action' => $action,
             'subject' => $subject,
-            'data' => $data ?: null,
+            'data' => (request()?->hasSession() && is_array(request()->session()->get('view_as')) ? $data + ['viewed_as_by' => 'owner'] : $data) ?: null,
             'ip_hash' => request()?->ip() ? hash('sha256', request()->ip().config('app.key')) : null,
         ]);
     }

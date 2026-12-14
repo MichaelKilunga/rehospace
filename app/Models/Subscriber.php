@@ -47,7 +47,7 @@ class Subscriber extends Model
 
     protected $casts = [
         'topics' => 'array', 'profile' => 'array', 'sms_ok' => 'boolean', 'email_ok' => 'boolean',
-        'confirmed_at' => 'datetime', 'unsubscribed_at' => 'datetime',
+        'confirmed_at' => 'datetime', 'unsubscribed_at' => 'datetime', 'pro_until' => 'datetime', 'last_login_at' => 'datetime',
     ];
 
     public function scopeActive(Builder $q): Builder
@@ -58,6 +58,17 @@ class Subscriber extends Model
     public function isActive(): bool
     {
         return $this->confirmed_at !== null && $this->unsubscribed_at === null;
+    }
+
+    /** Familia Pro is paid up. */
+    public function isPro(): bool
+    {
+        return $this->pro_until !== null && $this->pro_until->isFuture();
+    }
+
+    public function orders(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(StoreOrder::class);
     }
 
     public static function topicLabel(string $topic, bool $sw = false): string

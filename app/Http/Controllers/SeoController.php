@@ -38,6 +38,17 @@ class SeoController extends Controller
             }
         }
 
+        if (Setting::enabled('store')) {
+            $paths = ['store'];
+            foreach (\App\Models\StoreProduct::onSale()->pluck('slug') as $slug) {
+                $paths[] = 'store/'.$slug;
+            }
+            foreach ($paths as $p) {
+                $urls[] = ['loc' => "$site/$p", 'alt' => ['en' => "$site/$p", 'sw' => "$site/sw/$p"], 'freq' => 'weekly', 'prio' => '0.8'];
+                $urls[] = ['loc' => "$site/sw/$p", 'alt' => ['en' => "$site/$p", 'sw' => "$site/sw/$p"], 'freq' => 'weekly', 'prio' => '0.8'];
+            }
+        }
+
         if (Setting::enabled('blog')) {
             $latest = Post::live()->max('publish_at');
             foreach (['blog', 'sw/blog'] as $p) {

@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Setting;
 use App\Models\Subscriber;
 use App\Services\Sms;
+use App\Support\Member;
 use App\Support\Phone;
 use App\Support\SitePage;
 use Illuminate\Http\Request;
@@ -26,15 +27,81 @@ class JoinController extends Controller
 
     private const MAX_TRIES = 5;
 
-    /** The menu's "Familia" entry: join, join as a learner, or stop (member sign-in comes here later). */
-    public function familia(string $lang)
+    /** The menu's "Jiunge Reho" entry: a signed-in member sees their library; others can sign in, join, or stop. */
+    public function familia(Request $request, string $lang)
     {
-        $this->guard();
+        $this->guard('signin');
         $sw = $lang === 'sw';
+        if ($member = Member::current($request)) {
+            return $this->page($lang, 'familia', $sw ? 'Akaunti yangu | RehoSpace' : 'My account | RehoSpace', $sw ? 'Maktaba na malipo yako.' : 'Your library and payments.',
+                view('hub.member', ['sw' => $sw, 'm' => $member, 'library' => \App\Http\Controllers\StoreController::library($member),
+                    'orders' => $member->orders()->with('product')->latest('id')->limit(20)->get(), 'byOwner' => Member::viewedByOwner($request)])->render());
+        }
 
         return $this->page($lang, 'familia', $sw ? 'Familia ya RehoSpace | Jiunge au Dhibiti Ujumbe Wako' : 'The RehoSpace Family | Join or Manage Your Messages',
             $sw ? 'Jiunge na Familia ya RehoSpace upate habari, ofa na mafunzo kwa SMS, au acha kupokea ujumbe.' : 'Join the RehoSpace Family for news, offers and learning by SMS, or stop your messages.',
-            view('hub.familia', compact('sw'))->render());
+            view('hub.familia', ['sw' => $sw, 'joinOn' => Setting::enabled('subscribers')])->render());
+    }
+
+    public function signin(Request $request, string $lang, Sms $sms)
+    {
+        $this->guard('signin');
+        $sw = $lang === 'sw';
+        $data = $request->validate(['phone' => 'required|string|max:20'], $sw ? ['phone.required' => 'Andika namba yako ya simu.'] : []);
+        $phone = Phone::normalise($data['phone']);
+        if (! $phone) {
+            return back()->withInput()->withErrors(['phone' => $sw ? 'Namba ya simu si sahihi. Mfano: 0712 345 678.' : 'That phone number is not valid. Example: 0712 345 678.']);
+        }
+        if ($error = $this->sendCode($sms, 'signin', $phone, $lang)) {
+            return back()->withInput()->withErrors(['phone' => $error]);
+        }
+        $request->session()->put('familia', ['purpose' => 'signin', 'phone' => $phone, 'lang' => $lang, 'until' => now()->addMinutes(self::MINUTES)->timestamp, 'tries' => 0]);
+
+        return redirect($this->base($lang).'/familia/signin/confirm');
+    }
+
+    public function signinConfirmForm(Request $request, string $lang)
+    {
+        return $this->codePage($request, $lang, 'signin');
+    }
+
+    /** The phone is the account: the first sign-in makes one (not on the SMS list unless they join). */
+    public function signinConfirm(Request $request, string $lang)
+    {
+        $this->guard('signin');
+        $flow = $this->flow($request, 'signin');
+        if (! $flow) {
+            return redirect($this->base($lang).'/familia');
+        }
+        if ($fail = $this->checkCode($request, $flow)) {
+            return $fail;
+        }
+        $member = Subscriber::firstOrCreate(['phone' => $flow['phone']], [
+            'lang' => $lang, 'topics' => [], 'sms_ok' => false, 'source' => 'store',
+            'ip_hash' => hash('sha256', $request->ip().config('app.key')),
+        ]);
+        $member->confirmed_at ??= now();
+        $member->last_login_at = now();
+        $member->save();
+        $request->session()->forget('familia');
+        Member::signIn($request, $member);
+        AuditLog::record('member.signed_in', 'subscriber '.$member->id);
+
+        return redirect($request->session()->pull('member_intended', $this->base($lang).'/familia'));
+    }
+
+    public function signout(Request $request, string $lang)
+    {
+        $byOwner = Member::viewedByOwner($request);
+        Member::forget($request);
+        if ($byOwner) {
+            AuditLog::record('member.view_as_stopped');
+
+            return redirect('/admin/subscribers?status=all');
+        }
+        $request->session()->regenerate();
+
+        return redirect($this->base($lang).'/familia');
     }
 
     public function form(Request $request, string $lang)
@@ -166,12 +233,12 @@ class JoinController extends Controller
     public function resend(Request $request, string $lang, Sms $sms)
     {
         $flow = $request->session()->get('familia');
-        $this->guard(is_array($flow) && ($flow['purpose'] ?? null) === 'stop' ? 'stop' : 'join');
-        if (! is_array($flow) || ! in_array($flow['purpose'] ?? null, ['join', 'stop'], true)) {
+        $this->guard(is_array($flow) ? (string) ($flow['purpose'] ?? 'join') : 'join');
+        if (! is_array($flow) || ! in_array($flow['purpose'] ?? null, ['join', 'stop', 'signin'], true)) {
             return redirect($this->base($lang).'/join');
         }
-        $path = $this->base($lang).'/'.$flow['purpose'].'/confirm';
-        $known = $flow['purpose'] === 'join' || Subscriber::active()->where('phone', $flow['phone'])->exists();
+        $path = $this->base($lang).'/'.$this->purposePath($flow['purpose']).'/confirm';
+        $known = $flow['purpose'] !== 'stop' || Subscriber::active()->where('phone', $flow['phone'])->exists();
         if ($known && ($error = $this->sendCode($sms, $flow['purpose'], $flow['phone'], $lang))) {
             return redirect($path)->with('error', $error);
         }
@@ -280,7 +347,7 @@ class JoinController extends Controller
             Cache::forget($this->codeKey($flow['purpose'], $flow['phone']));
             $request->session()->forget('familia');
 
-            return redirect($this->base($flow['lang']).'/'.$flow['purpose'])
+            return redirect($this->base($flow['lang']).'/'.$this->purposePath($flow['purpose']))
                 ->with('error', $sw ? 'Umekosea mara nyingi. Anza upya.' : 'Too many wrong tries. Please start again.');
         }
         $request->session()->put('familia', $flow);
@@ -294,12 +361,12 @@ class JoinController extends Controller
         $sw = $lang === 'sw';
         $flow = $this->flow($request, $purpose);
         if (! $flow) {
-            return redirect($this->base($lang).'/'.$purpose);
+            return redirect($this->base($lang).'/'.$this->purposePath($purpose));
         }
         $phone = substr(Phone::pretty($flow['phone']), 0, 8).' *** '.substr($flow['phone'], -3);
-        $body = view('hub.join-code', compact('sw', 'lang', 'purpose', 'phone'))->render();
+        $body = view('hub.join-code', ['sw' => $sw, 'purpose' => $purpose, 'phone' => $phone, 'path' => $this->purposePath($purpose)])->render();
 
-        return $this->page($lang, "$purpose/confirm", $sw ? 'Andika code' : 'Enter the code', $sw ? 'Thibitisha kwa code ya SMS.' : 'Confirm with the SMS code.', $body);
+        return $this->page($lang, $this->purposePath($purpose).'/confirm', $sw ? 'Andika code' : 'Enter the code', $sw ? 'Thibitisha kwa code ya SMS.' : 'Confirm with the SMS code.', $body);
     }
 
     private function done(string $lang, string $title, string $text): Response
@@ -324,6 +391,11 @@ class JoinController extends Controller
 
             return;
         }
+        if ($purpose === 'signin') {
+            abort_unless(Setting::enabled('subscribers') || Setting::enabled('store'), 404);
+
+            return;
+        }
         abort_unless(Setting::enabled('subscribers'), 404);
     }
 
@@ -331,6 +403,11 @@ class JoinController extends Controller
     private function guardStop(): void
     {
         abort_unless(Setting::enabled('subscribers') || Subscriber::active()->exists(), 404);
+    }
+
+    private function purposePath(string $purpose): string
+    {
+        return $purpose === 'signin' ? 'familia/signin' : $purpose;
     }
 
     private function codeKey(string $purpose, string $phone): string

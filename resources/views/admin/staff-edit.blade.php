@@ -29,6 +29,7 @@
     <div class="a-actions wrap">
         <form method="post" action="/admin/staff/{{ $u->id }}/toggle" data-confirm="{{ $u->active ? 'Deactivate '.$u->name.'? They are signed out at once.' : 'Let '.$u->name.' sign in again?' }}">@csrf
             <button class="a-btn sm {{ $u->active ? 'ghost' : '' }}">{{ $u->active ? 'Deactivate' : 'Activate' }}</button></form>
+        <form method="post" action="/admin/staff/{{ $u->id }}/view-as" data-confirm="See the admin exactly as {{ $u->name }} sees it, for up to an hour?">@csrf<button class="a-btn sm ghost"><i class="fas fa-user-secret"></i> View as</button></form>
         <form method="post" action="/admin/staff/{{ $u->id }}/sign-out">@csrf<button class="a-btn sm ghost">Sign out everywhere</button></form>
         <form method="post" action="/admin/staff/{{ $u->id }}/invite" data-confirm="Make a new invite link? They will set a new password with it.">@csrf<button class="a-btn sm ghost">New invite link</button></form>
         @if ($u->hasTotp())

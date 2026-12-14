@@ -14,7 +14,7 @@ class SubscribersController extends Controller
 {
     public function index(Request $request)
     {
-        $active = Subscriber::active();
+        $active = Subscriber::active()->where('sms_ok', true); // store-only accounts (sms_ok off) are not on the list
 
         return view('admin.subscribers', [
             'subs' => $this->filtered($request)->latest('id')->paginate(50)->withQueryString(),
@@ -49,6 +49,9 @@ class SubscribersController extends Controller
 
     public function destroy(Subscriber $subscriber)
     {
+        if ($subscriber->orders()->exists()) {
+            return back()->with('error', 'This person has store orders, which must be kept for the accounts. Their messages can still be stopped.');
+        }
         AuditLog::record('subscriber.removed', 'subscriber '.$subscriber->id);
         $subscriber->delete();
 
@@ -61,7 +64,7 @@ class SubscribersController extends Controller
         match ($request->query('status', 'active')) {
             'stopped' => $q->whereNotNull('unsubscribed_at'),
             'all' => $q,
-            default => $q->whereNotNull('confirmed_at')->whereNull('unsubscribed_at'),
+            default => $q->whereNotNull('confirmed_at')->whereNull('unsubscribed_at')->where('sms_ok', true),
         };
         if (array_key_exists((string) $request->query('topic'), Subscriber::TOPICS)) {
             $q->whereJsonContains('topics', $request->query('topic'));

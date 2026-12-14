@@ -13,6 +13,7 @@
 @php
     $isOwner = \App\Support\Access::isOwner();
     $staffUser = \App\Support\Access::staff();
+    $viewingAs = \App\Support\Access::viewingAs();
 @endphp
 <header class="a-top">
     <a href="/admin" class="a-brand"><img src="/img/logo.webp" alt="" width="28" height="28"> RehoSpace Admin</a>
@@ -20,11 +21,14 @@
         <span class="a-actions"><a class="a-link" href="{{ $isOwner ? '/admin/security' : '/admin/me' }}">{{ $isOwner ? 'Security' : $staffUser->name }}</a><form method="post" action="/admin/logout">@csrf<button class="a-link">Sign out</button></form></span>
     @endif
 </header>
+@if ($viewingAs && $staffUser)
+    <div class="a-alert warn a-viewas"><i class="fas fa-user-secret"></i> You are seeing the admin as <strong>{{ $staffUser->name }}</strong> ({{ $staffUser->role?->name }}). What you do is logged as "viewed as". <form method="post" action="/admin/view-as/stop" style="display:inline">@csrf<button class="a-btn sm">Back to owner</button></form></div>
+@endif
 @if ($isOwner || $staffUser)
     @php
         $nav = array_filter([
             '/admin' => ['fas fa-house', 'Home', 'owner'], '/admin/posts' => ['fas fa-calendar-days', 'Posts', 'posts'], '/admin/today' => ['fas fa-hand-pointer', 'Today', 'today'],
-            '/admin/leads' => ['fas fa-user-group', 'Leads', 'leads'], '/admin/subscribers' => ['fas fa-people-roof', 'Familia', 'subscribers'], '/admin/messages' => ['fas fa-comment-sms', 'Messages', 'messages'],
+            '/admin/leads' => ['fas fa-user-group', 'Leads', 'leads'], '/admin/subscribers' => ['fas fa-people-roof', 'Familia', 'subscribers'], '/admin/messages' => ['fas fa-comment-sms', 'Messages', 'messages'], '/admin/store' => ['fas fa-store', 'Store', 'store'],
             '/admin/stats' => ['fas fa-chart-simple', 'Stats', 'stats'], '/admin/audit' => ['fas fa-clock-rotate-left', 'Audit log', 'audit'],
             '/admin/server' => ['fas fa-server', 'Server', 'server'], '/admin/staff' => ['fas fa-id-badge', 'Staff', 'owner'], '/admin/security' => ['fas fa-shield-halved', 'Security', 'owner'],
             '/admin/me' => ['fas fa-user', 'My account', 'staff'],

@@ -2,7 +2,7 @@
 @php $b = $sw ? '/sw' : ''; @endphp
 <section class="page-hero">
     <div class="container">
-        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $b }}/">{{ $sw ? 'Mwanzo' : 'Home' }}</a></li><li class="breadcrumb-item active" aria-current="page">Familia</li></ol></nav>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $b }}/">{{ $sw ? 'Mwanzo' : 'Home' }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ $sw ? 'Jiunge Reho' : 'Join Reho' }}</li></ol></nav>
         <h1>{{ $sw ? 'Familia ya RehoSpace' : 'The RehoSpace Family' }}</h1>
         <p class="lead mt-3">{{ $sw ? 'Wateja, wanafunzi na marafiki wa RehoSpace: habari, ofa na mafunzo kwenye simu yako.' : 'Customers, learners and friends of RehoSpace: news, offers and learning on your phone.' }}</p>
     </div>
@@ -10,28 +10,39 @@
 </section>
 <section class="section">
     <div class="container">
-        <div class="row g-4">
+        @if (session('status'))<div class="alert alert-info">{{ session('status') }}</div>@endif
+        @if (session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
+        <div class="row g-4 justify-content-center">
+            <div class="col-md-6 col-lg-4">
+                <div class="hub-dl">
+                    <h2><i class="fas fa-sign-in-alt me-2"></i>{{ $sw ? 'Ingia' : 'Sign in' }}</h2>
+                    <p class="text-muted">{{ $sw ? 'Kwa namba yako ya simu. Tutakutumia code kwa SMS.' : 'With your phone number. We will send you a code by SMS.' }}</p>
+                    <form method="POST" action="{{ $b }}/familia/signin" class="hub-form">
+                        @csrf
+                        <label class="form-label fw-semibold" for="fp">{{ $sw ? 'Namba ya simu' : 'Phone number' }}</label>
+                        <input id="fp" name="phone" type="tel" class="form-control mb-2" inputmode="tel" autocomplete="tel" placeholder="0712 345 678" value="{{ old('phone') }}" required>
+                        @error('phone')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
+                        <button class="btn btn-brand w-100" type="submit">{{ $sw ? 'Nitumie code' : 'Send me a code' }}</button>
+                    </form>
+                </div>
+            </div>
+            @if ($joinOn)
             <div class="col-md-6 col-lg-4">
                 <div class="hub-dl">
                     <h2><i class="fas fa-user-plus me-2"></i>{{ $sw ? 'Jiunge' : 'Join' }}</h2>
                     <p class="text-muted">{{ $sw ? 'Chagua mambo unayotaka kusikia: mifumo yetu, ofa, au mafunzo.' : 'Choose what you want to hear about: our systems, offers or learning.' }}</p>
-                    <a class="btn btn-brand w-100" href="{{ $b }}/join">{{ $sw ? 'Jiunge sasa' : 'Join now' }}</a>
+                    <a class="btn btn-outline-brand w-100 mb-2" href="{{ $b }}/join">{{ $sw ? 'Jiunge sasa' : 'Join now' }}</a>
+                    <a class="btn btn-outline-brand w-100" href="{{ $b }}/join?learner=1"><i class="fas fa-graduation-cap me-1"></i>{{ $sw ? 'Jiunge kama mwanafunzi' : 'Join as a learner' }}</a>
                 </div>
             </div>
             <div class="col-md-6 col-lg-4">
                 <div class="hub-dl">
-                    <h2><i class="fas fa-graduation-cap me-2"></i>{{ $sw ? 'Wanafunzi' : 'Learners' }}</h2>
-                    <p class="text-muted">{{ $sw ? 'Unajifunza programming? Pokea masomo na nafasi za field na internship.' : 'Learning to code? Get lessons and field and internship openings.' }}</p>
-                    <a class="btn btn-outline-brand w-100" href="{{ $b }}/join?learner=1">{{ $sw ? 'Jiunge kama mwanafunzi' : 'Join as a learner' }}</a>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-4">
-                <div class="hub-dl">
-                    <h2><i class="fas fa-user-check me-2"></i>{{ $sw ? 'Tayari umejiunga?' : 'Already a member?' }}</h2>
-                    <p class="text-muted">{{ $sw ? 'Kubadilisha mambo unayopokea, jiunge tena kwa namba ileile. Kuacha kabisa:' : 'To change what you get, join again with the same number. To stop completely:' }}</p>
+                    <h2><i class="fas fa-bell-slash me-2"></i>{{ $sw ? 'Acha ujumbe' : 'Stop messages' }}</h2>
+                    <p class="text-muted">{{ $sw ? 'Kubadilisha unachopokea, jiunge tena kwa namba ileile. Kuacha kabisa:' : 'To change what you get, join again with the same number. To stop completely:' }}</p>
                     <a class="btn btn-outline-brand w-100" href="{{ $b }}/stop">{{ $sw ? 'Acha kupokea ujumbe' : 'Stop messages' }}</a>
                 </div>
             </div>
+            @endif
         </div>
         <p class="text-center small text-muted mt-4 mb-0"><i class="fas fa-lock me-1"></i>{{ $sw ? 'Wafanyakazi wa RehoSpace:' : 'RehoSpace staff:' }} <a href="/admin/login">{{ $sw ? 'ingia hapa' : 'sign in here' }}</a></p>
     </div>

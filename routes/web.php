@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SiteController;
+use App\Http\Controllers\StoreController;
 use Illuminate\Support\Facades\Route;
 
 $pages = 'about|products|services|careers|agents|pillpointone-agents|contact|privacy|terms';
@@ -43,8 +44,23 @@ Route::post('/lead', [LeadController::class, 'store'])->middleware('throttle:10,
 // ---------------------------------------------------------------- Familia ya RehoSpace (subscribers): join and stop, by SMS code
 Route::get('/jiunge', fn () => redirect('/sw/join', 301));
 Route::get('/acha', fn () => redirect('/sw/stop', 301));
+Route::get('/duka', fn () => redirect('/sw/store', 301));
+Route::get('/store/order/{reference}/status', [StoreController::class, 'status'])->where('reference', 'RS[A-F0-9]{14}')->middleware('throttle:40,1');
+Route::get('/store/{slug}/sample', [StoreController::class, 'sample'])->where('slug', '[a-z0-9-]+')->middleware('throttle:20,10');
+Route::post('/webhooks/snippe', [StoreController::class, 'webhook'])->middleware('throttle:60,1');
 foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
-    Route::get("$pre/familia", fn () => app(JoinController::class)->familia($lang));
+    Route::get("$pre/familia", fn (Request $r) => app(JoinController::class)->familia($r, $lang));
+    Route::post("$pre/familia/signin", fn (Request $r) => app()->call([app(JoinController::class), 'signin'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:6,10');
+    Route::get("$pre/familia/signin/confirm", fn (Request $r) => app(JoinController::class)->signinConfirmForm($r, $lang));
+    Route::post("$pre/familia/signin/confirm", fn (Request $r) => app(JoinController::class)->signinConfirm($r, $lang))->middleware('throttle:15,10');
+    Route::post("$pre/familia/signout", fn (Request $r) => app(JoinController::class)->signout($r, $lang));
+
+    // Learning store (switch "store")
+    Route::get("$pre/store", fn () => app(StoreController::class)->index($lang));
+    Route::get("$pre/store/order/{reference}", fn (Request $r, string $reference) => app(StoreController::class)->order($r, $lang, $reference))->where('reference', 'RS[A-F0-9]{14}');
+    Route::get("$pre/store/{slug}", fn (Request $r, string $slug) => app(StoreController::class)->show($r, $lang, $slug))->where('slug', '[a-z0-9-]+');
+    Route::post("$pre/store/{slug}/buy", fn (Request $r, string $slug) => app()->call([app(StoreController::class), 'buy'], ['request' => $r, 'lang' => $lang, 'slug' => $slug]))->where('slug', '[a-z0-9-]+')->middleware('throttle:10,10');
+    Route::get("$pre/store/{slug}/download", fn (Request $r, string $slug) => app()->call([app(StoreController::class), 'download'], ['request' => $r, 'lang' => $lang, 'slug' => $slug]))->where('slug', '[a-z0-9-]+')->middleware('throttle:20,10');
     Route::get("$pre/join", fn (Request $r) => app(JoinController::class)->form($r, $lang));
     Route::post("$pre/join", fn (Request $r) => app()->call([app(JoinController::class), 'store'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:6,10');
     Route::get("$pre/join/confirm", fn (Request $r) => app(JoinController::class)->confirmForm($r, $lang));
@@ -90,6 +106,7 @@ Route::prefix('admin')->group(function () {
         Route::post('/me/totp/start', [Admin\MeController::class, 'totpStart']);
         Route::post('/me/totp/on', [Admin\MeController::class, 'totpOn'])->middleware('throttle:10,10');
         Route::post('/me/totp/off', [Admin\MeController::class, 'totpOff'])->middleware('throttle:5,10');
+        Route::post('/view-as/stop', [Admin\ViewAsController::class, 'stopStaff']);
     });
 
     Route::middleware('admin:today,view')->get('/today', [Admin\TodayController::class, 'index']);
@@ -136,6 +153,20 @@ Route::prefix('admin')->group(function () {
         Route::post('/messages/{message}/delete', [Admin\MessagesController::class, 'destroy'])->whereNumber('message');
         Route::post('/messages/{message}/send', [Admin\MessagesController::class, 'send'])->whereNumber('message')->middleware('throttle:10,10');
     });
+    Route::middleware('admin:store,view')->group(function () {
+        Route::get('/store', [Admin\StoreAdminController::class, 'index']);
+        Route::get('/store/orders/{order}', [Admin\StoreAdminController::class, 'order'])->whereNumber('order');
+        Route::post('/store/orders/{order}/check', [Admin\StoreAdminController::class, 'sync'])->whereNumber('order')->middleware('throttle:20,1');
+    });
+    Route::middleware('admin:store,edit')->group(function () {
+        Route::post('/store/orders/{order}/refund', [Admin\StoreAdminController::class, 'refund'])->whereNumber('order');
+        Route::get('/store/products/new', [Admin\StoreAdminController::class, 'create']);
+        Route::post('/store/products', [Admin\StoreAdminController::class, 'store']);
+        Route::get('/store/products/{product}', [Admin\StoreAdminController::class, 'edit'])->whereNumber('product');
+        Route::post('/store/products/{product}', [Admin\StoreAdminController::class, 'update'])->whereNumber('product');
+        Route::post('/store/coupons', [Admin\StoreAdminController::class, 'coupon']);
+        Route::post('/store/coupons/{coupon}/toggle', [Admin\StoreAdminController::class, 'toggleCoupon'])->whereNumber('coupon');
+    });
     Route::middleware('admin:stats,view')->get('/stats', [Admin\StatsController::class, 'index']);
     Route::middleware('admin:audit,view')->get('/audit', [Admin\AuditController::class, 'index']);
     Route::middleware('admin:server,view')->get('/server', [Admin\ServerController::class, 'index']);
@@ -154,6 +185,8 @@ Route::prefix('admin')->group(function () {
         Route::post('/staff/{user}/sign-out', [Admin\StaffController::class, 'signOut'])->whereNumber('user');
         Route::post('/staff/{user}/reset-totp', [Admin\StaffController::class, 'resetTotp'])->whereNumber('user');
         Route::post('/staff/{user}/invite', [Admin\StaffController::class, 'invite'])->whereNumber('user')->middleware('throttle:10,10');
+        Route::post('/staff/{user}/view-as', [Admin\ViewAsController::class, 'staff'])->whereNumber('user');
+        Route::post('/subscribers/{subscriber}/view-as', [Admin\ViewAsController::class, 'member'])->whereNumber('subscriber');
         Route::get('/roles', [Admin\RolesController::class, 'index']);
         Route::post('/roles', [Admin\RolesController::class, 'store']);
         Route::post('/roles/{role}', [Admin\RolesController::class, 'update'])->whereNumber('role');

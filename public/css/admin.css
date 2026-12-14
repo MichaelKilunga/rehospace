@@ -24,6 +24,8 @@ input[type=file], input:not([type]), input[type=email], input[type=password], in
 .a-alert { border-radius: 12px; padding: .7rem 1rem; margin-bottom: 1rem; }
 .a-alert.ok { background: #DCF8E6; color: #0B5A30; }
 .a-alert.bad { background: #FDE7E5; color: var(--bad); }
+.a-alert.warn { background: #FFF1C7; color: #7A5200; }
+.a-viewas { border-radius: 0; margin: 0; text-align: center; }
 .a-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .7rem 0; border-top: 1px solid #EEE9F6; }
 .a-row:first-of-type { border-top: 0; }
 .a-row small { display: block; }

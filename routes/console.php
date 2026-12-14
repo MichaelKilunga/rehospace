@@ -24,3 +24,6 @@ Schedule::call(function () {
 
 // Familia ya RehoSpace: send waiting message SMS in batches.
 Schedule::command('hub:send-messages')->everyMinute()->withoutOverlapping(10);
+
+// Learning store: check pending payments with Snippe, close the stale ones.
+Schedule::command('hub:store-sync')->everyMinute()->withoutOverlapping(10);

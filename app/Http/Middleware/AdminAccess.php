@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Controllers\Admin\LoginController;
+use App\Http\Controllers\Admin\ViewAsController;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\Access;
@@ -29,6 +30,26 @@ class AdminAccess
         if ($session->get('owner') === true) {
             if ((int) $session->get('owner_since', 0) < $maxAge || (int) $session->get('owner_epoch', -1) !== $ownerEpoch) {
                 return $this->ended($request);
+            }
+        } elseif (is_array($viewAs = $session->get('view_as'))) {
+            // The owner seeing the admin as a staff member: checked against the owner's own sign-in, for at most an hour.
+            if ((int) ($viewAs['owner_since'] ?? 0) < $maxAge || (int) ($viewAs['owner_epoch'] ?? -1) !== $ownerEpoch) {
+                return $this->ended($request);
+            }
+            if ((int) ($viewAs['until'] ?? 0) < now()->timestamp) {
+                ViewAsController::restore($request);
+
+                return redirect('/admin/staff')->with('status', 'The hour of "View as" ended. You are back on your own account.');
+            }
+            $user = User::with('role')->find((int) $session->get('staff_id'));
+            if (! $user || ! $user->role || Auth::id() !== $user->id) {
+                ViewAsController::restore($request);
+
+                return redirect('/admin/staff');
+            }
+            Auth::setUser($user);
+            if ($request->isMethod('post') && $request->is('admin/me/password', 'admin/me/totp/*')) {
+                abort(403, 'While viewing as someone, their password and authenticator app cannot be changed.');
             }
         } elseif ($session->has('staff_id')) {
             $user = User::with('role')->find((int) $session->get('staff_id'));

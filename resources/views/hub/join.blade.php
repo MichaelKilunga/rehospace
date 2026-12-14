@@ -7,7 +7,7 @@
 @endphp
 <section class="page-hero">
     <div class="container">
-        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $b }}/">{{ $sw ? 'Mwanzo' : 'Home' }}</a></li><li class="breadcrumb-item"><a href="{{ $b }}/familia">Familia</a></li><li class="breadcrumb-item active" aria-current="page">{{ $sw ? 'Jiunge' : 'Join' }}</li></ol></nav>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $b }}/">{{ $sw ? 'Mwanzo' : 'Home' }}</a></li><li class="breadcrumb-item"><a href="{{ $b }}/familia">{{ $sw ? 'Jiunge Reho' : 'Join Reho' }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ $sw ? 'Jiunge' : 'Join' }}</li></ol></nav>
         @if ($learner)
             <h1>{{ $sw ? 'Jifunze na RehoSpace' : 'Learn with RehoSpace' }}</h1>
             <p class="lead mt-3">{{ $sw ? 'Pokea masomo, ushauri na nafasi za mafunzo kwa vitendo moja kwa moja kwenye simu yako.' : 'Get lessons, advice and training openings straight to your phone.' }}</p>

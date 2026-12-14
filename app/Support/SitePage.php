@@ -80,11 +80,12 @@ class SitePage
         $sw = $lang === 'sw';
         $b = $sw ? '/sw' : '';
         $familia = rescue(fn () => Setting::enabled('subscribers'), false, false);
+        $store = rescue(fn () => Setting::enabled('store'), false, false);
 
         $vars = [
             // Familia ya RehoSpace (switch "subscribers"): the menu entry for members, a band above the footer, and the learner sign-up on Careers.
-            '{{NAV_FAMILIA}}' => $familia
-                ? '<a href="'.$b.'/familia" class="nav-item nav-link"><i class="fas fa-user-circle me-1"></i>Familia</a>'
+            '{{NAV_FAMILIA}}' => ($familia || $store)
+                ? '<a href="'.$b.'/familia" class="nav-item nav-link"><i class="fas fa-user-circle me-1"></i>'.($sw ? 'Jiunge Reho' : 'Join Reho').'</a>'
                 : '',
             '{{JOIN_BAND}}' => $familia
                 ? '<div class="join-band"><p><strong>'.($sw ? 'Jiunge na Familia ya RehoSpace' : 'Join the RehoSpace Family').'</strong>'

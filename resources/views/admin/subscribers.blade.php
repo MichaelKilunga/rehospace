@@ -50,7 +50,8 @@
     <section class="a-card">
         <div class="a-head"><strong>{{ $s->name ?: 'No name' }}</strong>
             @if ($s->unsubscribed_at)<span class="a-chip off">Stopped {{ $s->unsubscribed_at->timezone('Africa/Dar_es_Salaam')->format('d M') }}</span>
-            @elseif ($s->source === 'learner')<span class="a-chip ok">Learner</span>@else<span class="a-chip">Member</span>@endif
+            @elseif ($s->source === 'learner')<span class="a-chip ok">Learner</span>@elseif (! $s->sms_ok)<span class="a-chip">Store account</span>@else<span class="a-chip">Member</span>@endif
+            @if ($s->isPro())<span class="a-chip ok">Pro</span>@endif
         </div>
         <p class="small muted mb-0">{{ \App\Support\Phone::pretty($s->phone) }}{{ $s->email ? ' · '.$s->email : '' }} · {{ strtoupper($s->lang) }} · joined {{ $s->confirmed_at?->timezone('Africa/Dar_es_Salaam')->format('d M Y') }}{{ $s->ref ? ' · from '.$s->ref : '' }}</p>
         <p class="small mb-0">{{ collect($s->topics)->map(fn ($t) => \App\Models\Subscriber::topicLabel($t))->implode(' · ') }}</p>
@@ -62,6 +63,9 @@
                 $P['mode'][$s->profile['mode'] ?? ''][1] ?? null,
                 $s->profile['school'] ?? null,
             ])->filter()->implode(' · ') }}</p>
+        @endif
+        @if (\App\Support\Access::isOwner())
+            <form method="post" action="/admin/subscribers/{{ $s->id }}/view-as" class="mt" style="display:inline-block">@csrf<button class="a-link small"><i class="fas fa-user-secret"></i> View as</button></form>
         @endif
         @if ($canEdit)
             <form method="post" action="/admin/subscribers/{{ $s->id }}/delete" class="mt" data-confirm="Delete {{ $s->name ?: 'this person' }} and all their details?">@csrf<button class="a-link small">Remove</button></form>
