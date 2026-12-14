@@ -40,7 +40,7 @@
     @if ($p->cover)<p class="small"><img src="{{ $p->coverUrl() }}" alt="" style="max-width:120px;border-radius:8px"></p>@endif
     <label for="p-cover">Cover picture (JPG, PNG, WebP; portrait 4:5 looks best)</label>
     <input id="p-cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp">
-    <label for="p-file">The e-book (PDF, up to 100 MB) — kept private, only buyers can download it</label>
+    <label for="p-file">The e-book (PDF, up to 60 MB) — kept private, only buyers can download it</label>
     @if ($p->file_key)<p class="small muted">Now: {{ $p->file_name }} ({{ number_format(($p->file_size ?? 0) / 1048576, 1) }} MB). Choose a file only to replace it.</p>@endif
     <input id="p-file" name="file" type="file" accept="application/pdf">
     <label for="p-sample">Free sample (PDF, optional)</label>

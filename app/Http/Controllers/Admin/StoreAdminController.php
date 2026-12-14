@@ -134,7 +134,7 @@ class StoreAdminController extends Controller
             'membership_days' => ['nullable', 'integer', 'min:1', 'max:3660', Rule::requiredIf($request->input('type') === 'membership')],
             'sort' => ['nullable', 'integer', 'min:0', 'max:999'],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'file' => ['nullable', 'file', 'mimes:pdf', 'max:102400'],
+            'file' => ['nullable', 'file', 'mimes:pdf', 'max:61440'],
             'sample' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
         ]);
 
