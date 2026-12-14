@@ -18,7 +18,10 @@ class StoreProduct extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['in_pro' => 'boolean', 'active' => 'boolean'];
+    protected $casts = ['download_on' => 'boolean', 'active' => 'boolean'];
+
+    /** What Familia Pro members get of a product. */
+    public const PRO_ACCESS = ['none' => 'Nothing (they pay like others)', 'read' => 'Read online free', 'download' => 'Read and download free'];
 
     public function orders(): HasMany
     {
@@ -58,6 +61,51 @@ class StoreProduct extends Model
     public function url(bool $sw): string
     {
         return ($sw ? '/sw' : '').'/store/'.$this->slug;
+    }
+
+    public function isEbook(): bool
+    {
+        return $this->type === 'ebook';
+    }
+
+    /**
+     * What can be bought, cheapest first: access => price (0 = free). An e-book can offer "read" (online only)
+     * and/or "download" (the PDF, which can also be read online). Other products have one "buy" offer.
+     *
+     * @return array<string, int>
+     */
+    public function offers(): array
+    {
+        if (! $this->isEbook()) {
+            return ['buy' => (int) $this->price_tzs];
+        }
+        $o = [];
+        if ($this->read_price_tzs !== null) {
+            $o['read'] = (int) $this->read_price_tzs;
+        }
+        if ($this->download_on) {
+            $o['download'] = (int) $this->price_tzs;
+        }
+        asort($o);
+
+        return $o;
+    }
+
+    /** Lowest price shown on the store card; null when nothing is offered. */
+    public function fromPrice(): ?int
+    {
+        $o = $this->offers();
+
+        return $o ? min($o) : null;
+    }
+
+    public static function accessLabel(string $access, bool $sw): string
+    {
+        return match ($access) {
+            'read' => $sw ? 'Soma mtandaoni' : 'Read online',
+            'download' => $sw ? 'Pakua PDF (na usome mtandaoni)' : 'Download the PDF (and read online)',
+            default => $sw ? 'Nunua' : 'Buy',
+        };
     }
 
     public static function money(int $tzs): string

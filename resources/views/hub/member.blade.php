@@ -50,8 +50,13 @@
                         <div class="hub-dl">
                             <span class="hub-tag">{{ $p->typeLabel($sw) }}</span>
                             <h3 class="h5 mt-2">{{ $p->title($sw) }}</h3>
-                            @if ($p->type === 'ebook' && $p->file_key)
-                                <a class="btn btn-brand w-100 mt-2" href="{{ $b }}/store/{{ $p->slug }}/download"><i class="fas fa-download me-2"></i>{{ $sw ? 'Pakua PDF' : 'Download PDF' }}</a>
+                            @if ($p->isEbook() && $p->file_key)
+                                <a class="btn btn-brand w-100 mt-2" href="{{ $b }}/store/{{ $p->slug }}/read"><i class="fas fa-book-reader me-2"></i>{{ $sw ? 'Soma' : 'Read' }}</a>
+                                @if ($p->level === 'download')
+                                    <a class="btn btn-outline-brand w-100 mt-2" href="{{ $b }}/store/{{ $p->slug }}/download"><i class="fas fa-download me-2"></i>{{ $sw ? 'Pakua PDF' : 'Download PDF' }}</a>
+                                @elseif ($p->download_on)
+                                    <a class="small d-block mt-2" href="{{ $p->url($sw) }}">{{ $sw ? 'Unataka kupakua? Ona bei' : 'Want to download? See the price' }}</a>
+                                @endif
                             @elseif ($p->type === 'session')
                                 <p class="small text-muted mb-0">{{ $sw ? 'Tutakupigia kupanga muda wa kipindi.' : 'We will call you to book the session.' }}</p>
                             @endif

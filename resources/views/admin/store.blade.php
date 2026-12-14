@@ -33,7 +33,7 @@
     <h2>Products</h2>
     @forelse ($products as $p)
         <div class="a-row">
-            <span><strong>{{ $p->title_en }}</strong> <small class="muted">{{ $p->typeLabel(false) }} · {{ \App\Models\StoreProduct::money($p->price_tzs) }}{{ $p->in_pro ? ' · in Pro' : '' }}</small></span>
+            <span><strong>{{ $p->title_en }}</strong> <small class="muted">{{ $p->typeLabel(false) }} · {{ collect($p->offers())->map(fn ($v, $a) => ($a === 'buy' ? '' : ucfirst($a).' ').($v ? \App\Models\StoreProduct::money($v) : 'free'))->implode(' / ') }}{{ $p->pro_access !== 'none' ? ' · Pro: '.$p->pro_access : '' }}</small></span>
             <span>
                 <span class="a-chip {{ $p->active ? 'ok' : 'off' }}">{{ $p->active ? 'On sale' : 'Hidden' }}</span>
                 @if ($canEdit)<a class="a-link small" href="/admin/store/products/{{ $p->id }}">Edit</a>@endif

@@ -13,16 +13,26 @@
     <input id="p-ten" name="title_en" value="{{ old('title_en', $p->title_en) }}" maxlength="160" required>
     <label for="p-slug">Web address: rehospace.com/store/… (empty: made from the English title)</label>
     <input id="p-slug" name="slug" value="{{ old('slug', $p->slug) }}" maxlength="80" pattern="[a-z0-9-]+">
-    <label for="p-price">Price (TZS)</label>
-    <input id="p-price" name="price_tzs" inputmode="numeric" value="{{ old('price_tzs', $p->price_tzs) }}" required>
+    <label for="p-price">Price in TZS (e-books: the download price; 0 = free)</label>
+    <input id="p-price" name="price_tzs" inputmode="numeric" value="{{ old('price_tzs', $p->price_tzs ?? 0) }}" required>
     <label for="p-days">Days of membership (Familia Pro only)</label>
     <input id="p-days" name="membership_days" inputmode="numeric" value="{{ old('membership_days', $p->membership_days) }}">
     <label for="p-sort">Order in the store (small first)</label>
     <input id="p-sort" name="sort" inputmode="numeric" value="{{ old('sort', $p->sort ?? 0) }}">
+    <label for="p-pro">Familia Pro members get</label>
+    <select id="p-pro" name="pro_access">@foreach (\App\Models\StoreProduct::PRO_ACCESS as $k => $l)<option value="{{ $k }}" @selected(old('pro_access', $p->pro_access ?? 'none') === $k)>{{ $l }}</option>@endforeach</select>
     <fieldset class="a-checks mt">
-        <label><input type="checkbox" name="in_pro" value="1" @checked(old('in_pro', $p->in_pro))> Included in Familia Pro</label>
         <label><input type="checkbox" name="active" value="1" @checked(old('active', $p->active))> On sale (shows in the store)</label>
     </fieldset>
+</section>
+<section class="a-card">
+    <h2>E-book: how people can get it</h2>
+    <p class="small muted">Turn on one or both. A price of 0 makes it free (people still sign in with their phone, which grows the Familia list). Someone who paid to read pays only the difference to download.</p>
+    <fieldset class="a-checks">
+        <label><input type="checkbox" name="download_on" value="1" @checked(old('download_on', $p->download_on))> Download the PDF, at the price above</label>
+        <label><input type="checkbox" name="read_on" value="1" @checked(old('read_on', $p->read_price_tzs !== null))> Read online only (no download button), at this price:</label>
+    </fieldset>
+    <input name="read_price_tzs" inputmode="numeric" aria-label="Read online price (TZS)" placeholder="TZS, e.g. 2000 (empty or 0 = free)" value="{{ old('read_price_tzs', $p->read_price_tzs) }}">
 </section>
 <section class="a-card">
     <h2>Words on the page</h2>

@@ -6,6 +6,7 @@
 <div class="a-head"><h1>{{ $o->reference }}</h1><span class="a-chip">{{ ucfirst(str_replace('_', ' ', $o->status)) }}</span></div>
 <section class="a-card">
     <div class="a-row"><span>Product</span><strong>{{ $o->product?->title_en }}</strong></div>
+    @if ($o->access)<div class="a-row"><span>Bought</span><span>{{ $o->access === 'read' ? 'Read online' : 'Download' }}</span></div>@endif
     <div class="a-row"><span>Buyer</span><span>{{ $o->subscriber?->name ?: '—' }} · {{ \App\Support\Phone::pretty($o->subscriber?->phone ?? '') }}</span></div>
     <div class="a-row"><span>Paying number</span><span>{{ \App\Support\Phone::pretty($o->phone) }}</span></div>
     <div class="a-row"><span>Price</span><span>{{ \App\Models\StoreProduct::money($o->price_tzs) }}</span></div>

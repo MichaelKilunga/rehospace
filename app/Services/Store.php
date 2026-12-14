@@ -21,24 +21,43 @@ class Store
 {
     public function __construct(private Snippe $snippe, private Sms $sms) {}
 
-    /** What the buyer pays, after a coupon. @return array{0:int,1:int,2:?StoreCoupon} [amount, discount, coupon] */
-    public function price(StoreProduct $product, ?string $couponCode): array
+    /**
+     * Price before a coupon for one offer ("read", "download" or "buy"). Someone who can already read an e-book
+     * pays only the difference to download it. Null when the offer does not exist.
+     */
+    public static function basePrice(StoreProduct $product, string $access, ?Subscriber $buyer = null): ?int
     {
-        $coupon = StoreCoupon::findUsable($couponCode, $product);
-        $discount = $coupon ? $coupon->discountOn($product->price_tzs) : 0;
+        $offers = $product->offers();
+        if (! array_key_exists($access, $offers)) {
+            return null;
+        }
+        if ($access === 'download' && $buyer && isset($offers['read']) && self::level($buyer, $product) === 'read') {
+            return max(0, $offers['download'] - $offers['read']);
+        }
 
-        return [$product->price_tzs - $discount, $discount, $coupon];
+        return $offers[$access];
     }
 
-    public function checkout(Subscriber $buyer, StoreProduct $product, string $phone, ?string $couponCode, ?string $ref): StoreOrder
+    /** What the buyer pays, after a coupon. @return array{0:int,1:int,2:?StoreCoupon} [amount, discount, coupon] */
+    public function price(StoreProduct $product, ?string $couponCode, string $access = 'buy', ?Subscriber $buyer = null): array
     {
-        [$amount, $discount, $coupon] = $this->price($product, $couponCode);
+        $base = (int) self::basePrice($product, $access, $buyer);
+        $coupon = $base > 0 ? StoreCoupon::findUsable($couponCode, $product) : null;
+        $discount = $coupon ? min($base, $coupon->discountOn($base)) : 0;
+
+        return [$base - $discount, $discount, $coupon];
+    }
+
+    public function checkout(Subscriber $buyer, StoreProduct $product, string $phone, ?string $couponCode, ?string $ref, string $access = 'buy'): StoreOrder
+    {
+        [$amount, $discount, $coupon] = $this->price($product, $couponCode, $access, $buyer);
         $order = StoreOrder::create([
+            'access' => $product->isEbook() ? $access : null,
             'reference' => 'RS'.strtoupper(bin2hex(random_bytes(7))),
             'subscriber_id' => $buyer->id,
             'store_product_id' => $product->id,
             'store_coupon_id' => $coupon?->id,
-            'price_tzs' => $product->price_tzs,
+            'price_tzs' => $amount + $discount,
             'discount_tzs' => $discount,
             'amount_tzs' => $amount,
             'phone' => $phone,
@@ -46,7 +65,7 @@ class Store
             'ref' => $ref ?? $buyer->ref,
         ]);
 
-        // A 100% coupon: nothing to pay.
+        // Free, or a 100% coupon: nothing to pay.
         if ($amount === 0) {
             $this->complete($order, ['status' => 'completed', 'amount' => 0, 'free' => true]);
 
@@ -131,13 +150,21 @@ class Store
         $product = $order->product;
         $buyer = $order->subscriber;
         $sw = $buyer->lang !== 'en';
-        AuditLog::record('store.sold', $order->reference, ['product' => $product->slug, 'amount' => $order->amount_tzs, 'ref' => $order->ref]);
+        AuditLog::record($order->amount_tzs > 0 ? 'store.sold' : 'store.free_claimed', $order->reference, ['product' => $product->slug, 'access' => $order->access, 'amount' => $order->amount_tzs, 'ref' => $order->ref]);
+        $lib = $sw ? 'rehospace.com/sw/familia' : 'rehospace.com/familia';
 
         $next = match ($product->type) {
             'membership' => $sw ? 'Familia Pro iko hai hadi '.$buyer->fresh()->pro_until->timezone('Africa/Dar_es_Salaam')->format('d/m/Y').'.' : 'Familia Pro is active until '.$buyer->fresh()->pro_until->timezone('Africa/Dar_es_Salaam')->format('d/m/Y').'.',
             'session' => $sw ? 'Tutakupigia ndani ya siku 2 za kazi kupanga muda.' : 'We will call you within 2 working days to book a time.',
-            default => $sw ? 'Kipakue kwenye Maktaba yako: rehospace.com/sw/familia' : 'Download it from your library: rehospace.com/familia',
+            default => $order->access === 'read'
+                ? ($sw ? 'Kisome kwenye Maktaba yako: '.$lib : 'Read it in your library: '.$lib)
+                : ($sw ? 'Kipakue kwenye Maktaba yako: '.$lib : 'Download it from your library: '.$lib),
         };
+        if ($order->amount_tzs === 0) {
+            $this->sms->send($buyer->phone, 'RehoSpace: "'.mb_substr($product->title($sw), 0, 60).'" '.($sw ? 'ni chako bure. ' : 'is yours, free. ').$next, 'store-receipt-'.$order->reference);
+
+            return;
+        }
         $this->sms->send($buyer->phone, ($sw ? 'RehoSpace: asante! Malipo ya ' : 'RehoSpace: thank you! Payment of ')
             .StoreProduct::money($order->amount_tzs).($sw ? ' kwa "' : ' for "').mb_substr($product->title($sw), 0, 50).'" ('.$order->reference.')'
             .($sw ? ' yamepokelewa. ' : ' received. ').$next, 'store-receipt-'.$order->reference);
@@ -148,13 +175,27 @@ class Store
         }
     }
 
-    /** Has this member got the product: bought (not refunded), or included in an active Familia Pro. */
-    public static function owns(Subscriber $member, StoreProduct $product): bool
+    /**
+     * How far a member can open a product: "download" (also reads), "read", or null. From paid or free orders
+     * (not refunded), or from an active Familia Pro when the product gives Pro members access.
+     * Products other than e-books count as "download" once bought.
+     */
+    public static function level(Subscriber $member, StoreProduct $product): ?string
     {
-        if ($product->in_pro && $member->isPro()) {
-            return true;
+        $levels = StoreOrder::where('subscriber_id', $member->id)->where('store_product_id', $product->id)->where('status', 'completed')
+            ->pluck('access')->map(fn ($a) => $a === 'read' ? 'read' : 'download')->all();
+        if ($member->isPro() && in_array($product->pro_access, ['read', 'download'], true)) {
+            $levels[] = $product->pro_access;
         }
 
-        return StoreOrder::where('subscriber_id', $member->id)->where('store_product_id', $product->id)->where('status', 'completed')->exists();
+        return in_array('download', $levels, true) ? 'download' : ($levels ? 'read' : null);
+    }
+
+    /** Can this member open the product at this level ("read" is also met by "download"). */
+    public static function owns(Subscriber $member, StoreProduct $product, string $access = 'read'): bool
+    {
+        $level = self::level($member, $product);
+
+        return $level === 'download' || ($level === 'read' && $access === 'read');
     }
 }

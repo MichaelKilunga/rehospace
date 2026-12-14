@@ -46,6 +46,7 @@ Route::get('/jiunge', fn () => redirect('/sw/join', 301));
 Route::get('/acha', fn () => redirect('/sw/stop', 301));
 Route::get('/duka', fn () => redirect('/sw/store', 301));
 Route::get('/store/order/{reference}/status', [StoreController::class, 'status'])->where('reference', 'RS[A-F0-9]{14}')->middleware('throttle:40,1');
+Route::get('/store/{slug}/read/file', [StoreController::class, 'readFile'])->where('slug', '[a-z0-9-]+')->middleware('throttle:30,10');
 Route::get('/store/{slug}/sample', [StoreController::class, 'sample'])->where('slug', '[a-z0-9-]+')->middleware('throttle:20,10');
 Route::post('/webhooks/snippe', [StoreController::class, 'webhook'])->middleware('throttle:60,1');
 foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
@@ -61,6 +62,7 @@ foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
     Route::get("$pre/store/{slug}", fn (Request $r, string $slug) => app(StoreController::class)->show($r, $lang, $slug))->where('slug', '[a-z0-9-]+');
     Route::post("$pre/store/{slug}/buy", fn (Request $r, string $slug) => app()->call([app(StoreController::class), 'buy'], ['request' => $r, 'lang' => $lang, 'slug' => $slug]))->where('slug', '[a-z0-9-]+')->middleware('throttle:10,10');
     Route::get("$pre/store/{slug}/download", fn (Request $r, string $slug) => app()->call([app(StoreController::class), 'download'], ['request' => $r, 'lang' => $lang, 'slug' => $slug]))->where('slug', '[a-z0-9-]+')->middleware('throttle:20,10');
+    Route::get("$pre/store/{slug}/read", fn (Request $r, string $slug) => app(StoreController::class)->read($r, $lang, $slug))->where('slug', '[a-z0-9-]+');
     Route::get("$pre/join", fn (Request $r) => app(JoinController::class)->form($r, $lang));
     Route::post("$pre/join", fn (Request $r) => app()->call([app(JoinController::class), 'store'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:6,10');
     Route::get("$pre/join/confirm", fn (Request $r) => app(JoinController::class)->confirmForm($r, $lang));

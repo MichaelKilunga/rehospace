@@ -68,7 +68,7 @@ class StoreAdminController extends Controller
 
     public function create()
     {
-        return view('admin.store-product', ['p' => new StoreProduct(['type' => 'ebook']), 'stampReady' => PdfStamp::available()]);
+        return view('admin.store-product', ['p' => new StoreProduct(['type' => 'ebook', 'download_on' => true, 'pro_access' => 'none']), 'stampReady' => PdfStamp::available()]);
     }
 
     public function edit(StoreProduct $product)
@@ -131,6 +131,8 @@ class StoreAdminController extends Controller
             'body_sw' => ['nullable', 'string', 'max:10000'],
             'body_en' => ['nullable', 'string', 'max:10000'],
             'price_tzs' => ['required', 'integer', 'min:0', 'max:10000000'],
+            'read_price_tzs' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+            'pro_access' => ['nullable', Rule::in(array_keys(StoreProduct::PRO_ACCESS))],
             'membership_days' => ['nullable', 'integer', 'min:1', 'max:3660', Rule::requiredIf($request->input('type') === 'membership')],
             'sort' => ['nullable', 'integer', 'min:0', 'max:999'],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
@@ -138,9 +140,17 @@ class StoreAdminController extends Controller
             'sample' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
         ]);
 
-        $product->fill(collect($data)->except(['cover', 'file', 'sample', 'slug'])->all());
+        $product->fill(collect($data)->except(['cover', 'file', 'sample', 'slug', 'read_price_tzs'])->all());
+        // E-books: reading online is on when ticked (empty price = free); download can be switched off.
+        $isEbook = $data['type'] === 'ebook';
+        $product->pro_access = $data['pro_access'] ?? 'none';
+        $product->read_price_tzs = $isEbook && $request->boolean('read_on') ? (int) ($data['read_price_tzs'] ?? 0) : null;
+        $product->download_on = ! $isEbook || $request->boolean('download_on');
+        if ($isEbook && $product->read_price_tzs === null && ! $product->download_on) {
+            $product->download_on = true;
+            session()->flash('error', 'An e-book needs reading online or download (or both). Download was left on.');
+        }
         $product->slug = ($data['slug'] ?? null) ?: ($product->slug ?: Str::slug($data['title_en']) ?: 'item-'.Str::lower(Str::random(6)));
-        $product->in_pro = $request->boolean('in_pro');
         $product->active = $request->boolean('active');
         $product->sort = (int) ($data['sort'] ?? 0);
 

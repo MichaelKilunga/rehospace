@@ -25,7 +25,8 @@
                                 <span class="hub-tag">{{ $p->typeLabel($sw) }}</span>
                                 <h2>{{ $p->title($sw) }}</h2>
                                 @if ($p->summary($sw))<p>{{ $p->summary($sw) }}</p>@endif
-                                <strong>{{ $p->price_tzs > 0 ? \App\Models\StoreProduct::money($p->price_tzs) : ($sw ? 'Bure' : 'Free') }}</strong>
+                                @php $from = $p->fromPrice(); @endphp
+                                @if ($from !== null)<strong>{{ $from > 0 ? (count($p->offers()) > 1 ? ($sw ? 'Kuanzia ' : 'From ') : '').\App\Models\StoreProduct::money($from) : ($sw ? 'Bure' : 'Free') }}</strong>@endif
                             </div>
                         </a>
                     </div>

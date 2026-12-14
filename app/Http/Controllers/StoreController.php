@@ -29,6 +29,8 @@ class StoreController extends Controller
 {
     private const DOWNLOADS_PER_DAY = 10;
 
+    private const READS_PER_DAY = 40;
+
     public function index(string $lang)
     {
         $this->guard();
@@ -48,7 +50,8 @@ class StoreController extends Controller
         $product = StoreProduct::where('slug', $slug)->where('active', true)->firstOrFail();
         $member = Member::current($request);
         $body = view('hub.store-product', [
-            'sw' => $sw, 'p' => $product, 'member' => $member, 'owns' => $member ? Store::owns($member, $product) : false,
+            'sw' => $sw, 'p' => $product, 'member' => $member, 'level' => $member ? Store::level($member, $product) : null,
+            'prices' => collect($product->offers())->map(fn ($v, $a) => Store::basePrice($product, $a, $member))->all(),
             'byOwner' => Member::viewedByOwner($request), 'ref' => $this->ref($request->query('ref')), 'payReady' => app(Snippe::class)->configured(),
         ])->render();
 
@@ -70,15 +73,21 @@ class StoreController extends Controller
         if (Member::viewedByOwner($request)) {
             return back()->with('error', 'You are viewing as this member: paying is turned off.');
         }
-        if (! app(Snippe::class)->configured()) {
-            return back()->with('error', $sw ? 'Malipo hayajawa tayari. Tuandikie WhatsApp.' : 'Payments are not ready yet. Message us on WhatsApp.');
+        $access = $product->isEbook() ? (string) $request->input('access', 'download') : 'buy';
+        $base = Store::basePrice($product, $access, $member);
+        if ($base === null) {
+            return back()->with('error', $sw ? 'Chaguo hilo halipo.' : 'That option is not offered.');
         }
-        if ($product->type === 'ebook' && Store::owns($member, $product)) {
+        if ($product->isEbook() && Store::owns($member, $product, $access)) {
             return redirect(($sw ? '/sw' : '').'/familia');
         }
-        $data = $request->validate(['phone' => 'required|string|max:20', 'coupon' => 'nullable|string|max:30', 'ref' => 'nullable|string|max:16'],
-            $sw ? ['phone.required' => 'Andika namba itakayolipa.'] : []);
-        $phone = Phone::normalise($data['phone']);
+        if ($base > 0 && ! app(Snippe::class)->configured()) {
+            return back()->with('error', $sw ? 'Malipo hayajawa tayari. Tuandikie WhatsApp.' : 'Payments are not ready yet. Message us on WhatsApp.');
+        }
+        $data = $request->validate([
+            'phone' => [$base > 0 ? 'required' : 'nullable', 'string', 'max:20'], 'coupon' => 'nullable|string|max:30', 'ref' => 'nullable|string|max:16',
+        ], $sw ? ['phone.required' => 'Andika namba itakayolipa.'] : []);
+        $phone = $base > 0 ? Phone::normalise((string) $data['phone']) : $member->phone;
         if (! $phone) {
             return back()->withInput()->withErrors(['phone' => $sw ? 'Namba ya simu si sahihi. Mfano: 0712 345 678.' : 'That phone number is not valid. Example: 0712 345 678.']);
         }
@@ -91,9 +100,13 @@ class StoreController extends Controller
         RateLimiter::hit('store-pay:'.$member->id, 900);
 
         try {
-            $order = $store->checkout($member, $product, $phone, $data['coupon'] ?? null, $this->ref($data['ref'] ?? null));
+            $order = $store->checkout($member, $product, $phone, $data['coupon'] ?? null, $this->ref($data['ref'] ?? null), $access);
         } catch (RuntimeException) {
             return back()->withInput()->with('error', $sw ? 'Malipo hayakuanza. Hakikisha namba ni sahihi na ujaribu tena.' : 'The payment did not start. Check the number and try again.');
+        }
+
+        if ($order->status === 'completed' && $order->amount_tzs === 0) {
+            return redirect(($sw ? '/sw' : '').'/familia')->with('status', $sw ? 'Kimeongezwa kwenye maktaba yako.' : 'Added to your library.');
         }
 
         return redirect(($sw ? '/sw' : '').'/store/order/'.$order->reference);
@@ -122,33 +135,56 @@ class StoreController extends Controller
         $sw = $lang === 'sw';
         $member = Member::current($request);
         $product = StoreProduct::where('slug', $slug)->where('type', 'ebook')->firstOrFail();
-        abort_unless($member && Store::owns($member, $product) && $product->file_key, 403);
-        $today = StoreDownload::where('subscriber_id', $member->id)->where('store_product_id', $product->id)->where('created_at', '>=', now()->subDay())->count();
+        abort_unless($member && Store::owns($member, $product, 'download') && $product->file_key, 403);
+        $today = StoreDownload::where('subscriber_id', $member->id)->where('store_product_id', $product->id)->where('kind', 'download')->where('created_at', '>=', now()->subDay())->count();
         if ($today >= self::DOWNLOADS_PER_DAY) {
             return redirect(($sw ? '/sw' : '').'/familia')->with('error', $sw ? 'Umepakua mara nyingi leo. Jaribu kesho.' : 'Too many downloads today. Try again tomorrow.');
         }
 
         $name = preg_replace('/[^A-Za-z0-9._-]+/', '-', $product->file_name ?: $product->slug.'.pdf');
         $url = $r2->presignedGet($product->file_key, 10, $name);
-        $byOwner = Member::viewedByOwner($request);
-        $stamped = null;
-        if (PdfStamp::available()) {
-            $tmp = tempnam(sys_get_temp_dir(), 'src');
-            if (Http::timeout(120)->sink($tmp)->get($url)->successful()) {
-                $masked = substr($member->phone, 0, 6).'***'.substr($member->phone, -3);
-                $stamped = PdfStamp::stamp($tmp, ($sw ? 'Nakala ya ' : 'Copy for ').($member->name ?: 'Mwanafamilia').' · '.$masked.' · '.now()->format('d/m/Y').' · rehospace.com');
-            }
-            @unlink($tmp);
-        }
-        StoreDownload::create(['subscriber_id' => $member->id, 'store_product_id' => $product->id, 'stamped' => $stamped !== null, 'by_admin' => $byOwner,
-            'ip_hash' => hash('sha256', $request->ip().config('app.key')), 'created_at' => now()]);
-        AuditLog::record('store.download', $product->slug, ['member' => $member->id, 'stamped' => $stamped !== null, 'by_owner' => $byOwner]);
+        $stamped = PdfStamp::available() ? $this->stampedCopy($url, $member, $sw) : null;
+        $this->logOpen($request, $member, $product, 'download', $stamped !== null);
 
         if ($stamped) {
             return response()->download($stamped, $name, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'no-store'])->deleteFileAfterSend();
         }
 
         return redirect()->away($url);
+    }
+
+    /** Reading online: a page with a viewer (no download button); the PDF itself comes from readFile(). */
+    public function read(Request $request, string $lang, string $slug)
+    {
+        $sw = $lang === 'sw';
+        $member = Member::current($request);
+        $product = StoreProduct::where('slug', $slug)->where('type', 'ebook')->firstOrFail();
+        abort_unless($member && Store::owns($member, $product, 'read') && $product->file_key, 403);
+        $body = view('hub.store-read', ['sw' => $sw, 'p' => $product, 'canDownload' => Store::owns($member, $product, 'download')])->render();
+
+        return $this->page($lang, 'store/'.$product->slug.'/read', $product->title($sw).' | RehoSpace', '', $body)->header('X-Robots-Tag', 'noindex');
+    }
+
+    public function readFile(Request $request, string $slug, R2 $r2)
+    {
+        $member = Member::current($request);
+        $product = StoreProduct::where('slug', $slug)->where('type', 'ebook')->firstOrFail();
+        abort_unless($member && Store::owns($member, $product, 'read') && $product->file_key, 403);
+        abort_unless($request->header('X-Reader') === '1', 403);
+        $today = StoreDownload::where('subscriber_id', $member->id)->where('store_product_id', $product->id)->where('kind', 'read')->where('created_at', '>=', now()->subDay())->count();
+        abort_if($today >= self::READS_PER_DAY, 429);
+
+        $sw = $member->lang !== 'en';
+        $url = $r2->presignedGet($product->file_key, 10);
+        $file = PdfStamp::available() ? $this->stampedCopy($url, $member, $sw) : null;
+        $stamped = $file !== null;
+        if (! $file) {
+            $file = tempnam(sys_get_temp_dir(), 'read');
+            abort_unless(Http::timeout(120)->sink($file)->get($url)->successful(), 502);
+        }
+        $this->logOpen($request, $member, $product, 'read', $stamped);
+
+        return response()->file($file, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline', 'Cache-Control' => 'no-store, private', 'X-Robots-Tag' => 'noindex'])->deleteFileAfterSend();
     }
 
     public function sample(string $slug, R2 $r2)
@@ -174,15 +210,37 @@ class StoreController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    /** Products a member can open: bought, or included in Familia Pro. */
+    /** Products a member can open (bought, free, or given by Familia Pro), each with ->level set to read or download. */
     public static function library(Subscriber $member)
     {
         return StoreProduct::where(function ($q) use ($member) {
             $q->whereIn('id', StoreOrder::where('subscriber_id', $member->id)->where('status', 'completed')->select('store_product_id'));
             if ($member->isPro()) {
-                $q->orWhere(fn ($w) => $w->where('in_pro', true)->where('active', true));
+                $q->orWhere(fn ($w) => $w->whereIn('pro_access', ['read', 'download'])->where('active', true));
             }
-        })->orderBy('sort')->get();
+        })->orderBy('sort')->get()->each(fn (StoreProduct $p) => $p->setAttribute('level', Store::level($member, $p)))->filter(fn ($p) => $p->level)->values();
+    }
+
+    /** The e-book with the reader's name and part of their number on every page; null if that fails. */
+    private function stampedCopy(string $url, Subscriber $member, bool $sw): ?string
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'src');
+        $out = null;
+        if (Http::timeout(120)->sink($tmp)->get($url)->successful()) {
+            $masked = substr($member->phone, 0, 6).'***'.substr($member->phone, -3);
+            $out = PdfStamp::stamp($tmp, ($sw ? 'Nakala ya ' : 'Copy for ').($member->name ?: 'Mwanafamilia').' · '.$masked.' · '.now()->format('d/m/Y').' · rehospace.com');
+        }
+        @unlink($tmp);
+
+        return $out;
+    }
+
+    private function logOpen(Request $request, Subscriber $member, StoreProduct $product, string $kind, bool $stamped): void
+    {
+        $byOwner = Member::viewedByOwner($request);
+        StoreDownload::create(['subscriber_id' => $member->id, 'store_product_id' => $product->id, 'kind' => $kind, 'stamped' => $stamped, 'by_admin' => $byOwner,
+            'ip_hash' => hash('sha256', $request->ip().config('app.key')), 'created_at' => now()]);
+        AuditLog::record('store.'.$kind, $product->slug, ['member' => $member->id, 'stamped' => $stamped, 'by_owner' => $byOwner]);
     }
 
     private function myOrder(Request $request, string $reference): StoreOrder

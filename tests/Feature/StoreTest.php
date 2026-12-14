@@ -91,7 +91,7 @@ class StoreTest extends TestCase
         $this->product();
         $this->product(['slug' => 'hidden', 'active' => false]);
         $this->get('/sw/store')->assertOk()->assertSee('Laravel kwa Vitendo')->assertSee('TZS 5,000')->assertDontSee('/store/hidden');
-        $this->get('/store/laravel-kwa-vitendo')->assertOk()->assertSee('Laravel in Practice')->assertSee('Sign in to buy');
+        $this->get('/store/laravel-kwa-vitendo')->assertOk()->assertSee('Laravel in Practice')->assertSee('Sign in to continue');
         $this->get('/store/hidden')->assertNotFound();
         $this->get('/duka')->assertRedirect('/sw/store');
 
@@ -199,7 +199,7 @@ class StoreTest extends TestCase
 
     public function test_familia_pro_extends_membership_and_opens_included_items(): void
     {
-        $this->product(['in_pro' => true]);
+        $this->product(['pro_access' => 'download']);
         StoreProduct::create(['slug' => 'familia-pro', 'type' => 'membership', 'title_sw' => 'Familia Pro', 'title_en' => 'Familia Pro', 'price_tzs' => 10000, 'membership_days' => 30, 'active' => true]);
         $m = $this->member();
         $this->withSession($this->as($m))->post('/store/familia-pro/buy', ['phone' => '0712000001']);
@@ -269,5 +269,79 @@ class StoreTest extends TestCase
         $this->get('/admin/store')->assertOk();
         $this->get('/admin/store/products/new')->assertForbidden();
         $this->post("/admin/store/products/{$p->id}", ['type' => 'ebook', 'title_sw' => 'x', 'title_en' => 'x', 'price_tzs' => 1])->assertForbidden();
+    }
+
+    public function test_reading_online_is_its_own_tier_and_download_costs_only_the_difference(): void
+    {
+        $this->product(['read_price_tzs' => 2000]);
+        $m = $this->member();
+        $this->withSession($this->as($m))->get('/store/laravel-kwa-vitendo')->assertSee('Read online')->assertSee('TZS 2,000')->assertSee('TZS 5,000');
+
+        $this->post('/store/laravel-kwa-vitendo/buy', ['access' => 'read', 'phone' => '0712000001']);
+        $this->assertSame(2000, $this->pushes[0]['details']['amount']);
+        $o = StoreOrder::sole();
+        $this->assertSame('read', $o->access);
+        $this->remote = ['status' => 'completed', 'amount' => 2000];
+        $this->getJson('/store/order/'.$o->reference.'/status')->assertJson(['status' => 'completed']);
+
+        // Reading works; downloading does not.
+        $this->get('/store/laravel-kwa-vitendo/read')->assertOk()->assertSee('pdf.min.js');
+        $this->get('/store/laravel-kwa-vitendo/read/file')->assertForbidden();   // only the reader asks for it
+        $this->get('/store/laravel-kwa-vitendo/read/file', ['X-Reader' => '1'])->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get('/store/laravel-kwa-vitendo/download')->assertForbidden();
+        $this->assertSame(1, \App\Models\StoreDownload::where('kind', 'read')->count());
+
+        // Upgrade: pays 5000 - 2000.
+        $this->get('/store/laravel-kwa-vitendo')->assertSee('Want to download it too?')->assertSee('TZS 3,000');
+        $this->post('/store/laravel-kwa-vitendo/buy', ['access' => 'download', 'phone' => '0712000001']);
+        $this->assertSame(3000, $this->pushes[1]['details']['amount']);
+        $this->remote = ['status' => 'completed', 'amount' => 3000];
+        $this->getJson('/store/order/'.StoreOrder::latest('id')->first()->reference.'/status')->assertJson(['status' => 'completed']);
+        $this->get('/store/laravel-kwa-vitendo/download')->assertRedirect();
+
+        // Nothing left to buy; a buy try goes to the library.
+        $this->post('/store/laravel-kwa-vitendo/buy', ['access' => 'download', 'phone' => '0712000001'])->assertRedirect('/familia');
+        $this->assertCount(2, $this->pushes);
+    }
+
+    public function test_free_items_need_a_sign_in_but_no_payment(): void
+    {
+        Setting::put('switch.store_sale_sms', '1');
+        $this->product(['read_price_tzs' => 0, 'download_on' => false]);
+        $this->get('/sw/store')->assertSee('Bure');
+        $m = $this->member();
+        $this->withSession($this->as($m))->get('/sw/store/laravel-kwa-vitendo')->assertSee('Pata bure')->assertDontSee('Namba itakayolipa');
+        $this->post('/sw/store/laravel-kwa-vitendo/buy', ['access' => 'read'])->assertRedirect('/sw/familia');
+
+        $this->assertSame([], $this->pushes);
+        $this->assertSame('completed', StoreOrder::sole()->status);
+        $this->assertSame(1, AuditLog::where('action', 'store.free_claimed')->count());
+        $this->assertCount(1, $this->sms, 'The member gets a note; the owner gets no sale SMS for a free item');
+        $this->assertStringContainsString('bure', $this->sms[0]['message']);
+        $this->get('/sw/familia')->assertSee('/sw/store/laravel-kwa-vitendo/read', false);
+
+        // Download is not offered at all.
+        $this->post('/sw/store/laravel-kwa-vitendo/buy', ['access' => 'download'])->assertSessionHas('error');
+        $this->get('/sw/store/laravel-kwa-vitendo/download')->assertForbidden();
+    }
+
+    public function test_free_items_work_before_payments_are_set_up(): void
+    {
+        config(['services.snippe.api_key' => '']);
+        $this->product(['read_price_tzs' => 0]);
+        $m = $this->member();
+        $this->withSession($this->as($m))->get('/store/laravel-kwa-vitendo')->assertSee('Get it free')->assertSee('WhatsApp');
+        $this->post('/store/laravel-kwa-vitendo/buy', ['access' => 'read'])->assertRedirect('/familia');
+        $this->post('/store/laravel-kwa-vitendo/buy', ['access' => 'download', 'phone' => '0712000001'])->assertSessionHas('error');
+        $this->assertSame(1, StoreOrder::count());
+    }
+
+    public function test_familia_pro_can_give_reading_only(): void
+    {
+        $this->product(['read_price_tzs' => 2000, 'pro_access' => 'read']);
+        $m = $this->member('255712000001', ['pro_until' => now()->addDays(10)]);
+        $this->withSession($this->as($m))->get('/store/laravel-kwa-vitendo/read')->assertOk();
+        $this->get('/store/laravel-kwa-vitendo/download')->assertForbidden();
+        $this->get('/store/laravel-kwa-vitendo')->assertSee('TZS 3,000');   // Pro readers upgrade for the difference
     }
 }
