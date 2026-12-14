@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: \App\Support\TrustedProxies::LIST);
         // The static contact page posts its enquiry as JSON with no session token; spam is
         // held back by the honeypot and rate limit, and a lead can do nothing but be stored.
-        $middleware->validateCsrfTokens(except: ['lead', 'webhooks/snippe']);
+        $middleware->validateCsrfTokens(except: ['lead', 'webhooks/snippe', 'api/programmes/applications']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Public pages answer a missing page with the site's own 404 page.

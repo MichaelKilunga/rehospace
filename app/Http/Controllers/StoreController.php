@@ -213,6 +213,12 @@ class StoreController extends Controller
             app(\App\Services\AcademyBilling::class)->sync($academy);
         }
 
+        $prog = \App\Models\ProgrammePayment::where('status', 'pending')
+            ->where(fn ($q) => $q->where('reference', (string) $ref)->orWhere('gateway_reference', (string) $gateway))->first();
+        if ($prog) {
+            app(\App\Services\Programmes::class)->sync($prog);
+        }
+
         return response()->json(['ok' => true]);
     }
 

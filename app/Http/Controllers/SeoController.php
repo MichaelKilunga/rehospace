@@ -38,6 +38,11 @@ class SeoController extends Controller
             }
         }
 
+        if (Setting::enabled('programmes')) {
+            $urls[] = ['loc' => "$site/programmes", 'alt' => ['en' => "$site/programmes", 'sw' => "$site/sw/programmes"], 'freq' => 'weekly', 'prio' => '0.8'];
+            $urls[] = ['loc' => "$site/sw/programmes", 'alt' => ['en' => "$site/programmes", 'sw' => "$site/sw/programmes"], 'freq' => 'weekly', 'prio' => '0.8'];
+        }
+
         if (Setting::enabled('academy')) {
             $urls[] = ['loc' => "$site/academy", 'alt' => ['en' => "$site/academy", 'sw' => "$site/sw/academy"], 'freq' => 'weekly', 'prio' => '0.9'];
             $urls[] = ['loc' => "$site/sw/academy", 'alt' => ['en' => "$site/academy", 'sw' => "$site/sw/academy"], 'freq' => 'weekly', 'prio' => '0.9'];

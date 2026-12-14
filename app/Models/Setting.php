@@ -29,6 +29,8 @@ class Setting extends Model
         'subscribers' => 'Familia ya RehoSpace: sign-up pages, menu entry and messages',
         'store' => 'Learning store: store pages and paying by mobile money',
         'store_sale_sms' => 'SMS to the owner on each store sale and Reho Academy payment',
+        'programmes' => 'Programmes: IPT, internships and short courses, applications from RehoForms, payment links',
+        'programme_sms' => 'SMS to the owner on each new programme application',
         'academy' => 'Reho Academy: academy pages, sign-ups, payments and reminders',
     ];
 
