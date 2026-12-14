@@ -1,6 +1,8 @@
 @extends('admin.layout')
 @section('title', $post->code)
 @section('content')
+@php $canToday = \App\Support\Access::can('today', 'edit'); @endphp
+@php $canPosts = \App\Support\Access::can('posts', 'edit'); @endphp
 @php
     $icons = ['facebook' => 'fab fa-facebook', 'instagram' => 'fab fa-instagram', 'threads' => 'fab fa-threads', 'linkedin' => 'fab fa-linkedin',
         'pinterest' => 'fab fa-pinterest', 'tiktok' => 'fab fa-tiktok', 'whatsapp' => 'fab fa-whatsapp'];
@@ -29,12 +31,13 @@
         · <a href="{{ $post->shareUrl() }}" target="_blank" rel="noopener">{{ preg_replace('#^https?://#', '', $post->shareUrl()) }}</a>
     </p>
     <div class="a-actions wrap">
-        @if ($post->status === 'scheduled')
+        @if (! $canPosts)
+        @elseif ($post->status === 'scheduled')
             <form method="post" action="/admin/posts/{{ $post->id }}/pause">@csrf<button class="a-btn sm ghost"><i class="fas fa-pause"></i> Pause</button></form>
         @elseif ($post->status === 'draft')
             <form method="post" action="/admin/posts/{{ $post->id }}/resume">@csrf<button class="a-btn sm ghost"><i class="fas fa-play"></i> Resume</button></form>
         @endif
-        @if ($editable)
+        @if ($editable && $canPosts)
             <form method="post" action="/admin/posts/{{ $post->id }}/publish-now" data-confirm="Publish {{ $post->code }} now on every platform?">@csrf<button class="a-btn sm"><i class="fas fa-paper-plane"></i> Publish now</button></form>
         @endif
     </div>
@@ -61,13 +64,14 @@
                     </small></span>
                 <span class="a-actions">
                     @if ($t->permalink)<a href="{{ $t->permalink }}" target="_blank" rel="noopener" class="a-link">View</a>@endif
-                    @if (in_array($t->status, ['failed', 'held'], true))
+                    @if ($canToday && in_array($t->status, ['failed', 'held'], true))
                         <form method="post" action="/admin/targets/{{ $t->id }}/retry">@csrf<button class="a-btn sm ghost">Try again</button></form>
                     @endif
-                    @if (in_array($t->status, ['manual', 'failed', 'held'], true))
+                    @if ($canToday && in_array($t->status, ['manual', 'failed', 'held'], true))
                         <form method="post" action="/admin/targets/{{ $t->id }}/done">@csrf<button class="a-btn sm ghost">I posted it</button></form>
                     @endif
-                    @if (in_array($t->status, ['pending', 'manual', 'failed', 'held'], true))
+                    @if (! $canPosts)
+                    @elseif (in_array($t->status, ['pending', 'manual', 'failed', 'held'], true))
                         <form method="post" action="/admin/targets/{{ $t->id }}/skip">@csrf<button class="a-link small">Skip</button></form>
                     @elseif ($t->status === 'skipped')
                         <form method="post" action="/admin/targets/{{ $t->id }}/unskip">@csrf<button class="a-link small">Restore</button></form>
@@ -81,7 +85,7 @@
                 @endif
                 <button type="button" class="a-btn sm ghost" data-copy="cap-{{ $t->id }}">Copy</button>
                 <textarea id="cap-{{ $t->id }}" readonly rows="4" class="mt">{{ $captions[$t->id] }}</textarea>
-                @if ($t->status !== 'posted')
+                @if ($canPosts && $t->status !== 'posted')
                     <form method="post" action="/admin/targets/{{ $t->id }}/caption">@csrf
                         <label for="tc-{{ $t->id }}" class="small">Custom caption for {{ ucfirst($t->platform) }} (leave empty to use the post caption)</label>
                         <textarea id="tc-{{ $t->id }}" name="caption" rows="4">{{ $t->caption }}</textarea>
@@ -93,7 +97,7 @@
     @endforeach
 </section>
 
-@if ($editable)
+@if ($editable && $canPosts)
     <form class="a-card" method="post" action="/admin/posts/{{ $post->id }}">@csrf
         <h2>Edit</h2>
         <div class="a-two">

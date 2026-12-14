@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+
+/**
+ * Who may do what in the admin. The owner may do everything. A staff member gets one level
+ * per area from their role: none, view or edit. Some screens are for the owner only
+ * (staff and roles, switches, social connections, security, downloads).
+ */
+class Access
+{
+    public const LEVELS = ['none', 'view', 'edit'];
+
+    /** area => [label, what view allows, what edit allows] */
+    public const AREAS = [
+        'today' => ['Today (hand-posting)', 'See the list', 'Mark "I posted it", try again'],
+        'posts' => ['Posts', 'Calendar and post details', 'Edit captions and times, pause, skip, publish now'],
+        'leads' => ['Leads', 'See the list', 'Status, notes, CSV download'],
+        'stats' => ['Stats', 'See the numbers', '—'],
+        'website' => ['Website', 'See pages and history', 'Edit, preview, publish, restore'],
+        'audit' => ['Audit log', 'See the log', '—'],
+        'server' => ['Server', 'See the server page', '—'],
+    ];
+
+    /** Areas that have nothing to change: "edit" means the same as "view". */
+    public const VIEW_ONLY = ['stats', 'audit', 'server'];
+
+    public static function isOwner(): bool
+    {
+        return request()->hasSession() && request()->session()->get('owner') === true;
+    }
+
+    public static function staff(): ?User
+    {
+        if (self::isOwner() || ! request()->hasSession() || ! request()->session()->has('staff_id')) {
+            return null;
+        }
+        $user = Auth::user();
+
+        return $user instanceof User ? $user : null;
+    }
+
+    public static function can(string $area, string $level = 'view'): bool
+    {
+        if (self::isOwner()) {
+            return true;
+        }
+        $user = self::staff();
+        if (! $user || ! $user->role || $area === 'owner') {
+            return false;
+        }
+
+        return self::rank($user->role->level($area)) >= self::rank($level);
+    }
+
+    /** First page a staff member may open (their home in the admin). */
+    public static function home(): string
+    {
+        foreach (['today' => '/admin/today', 'posts' => '/admin/posts', 'leads' => '/admin/leads', 'stats' => '/admin/stats', 'audit' => '/admin/audit', 'server' => '/admin/server'] as $area => $url) {
+            if (self::can($area)) {
+                return $url;
+            }
+        }
+
+        return '/admin/me';
+    }
+
+    public static function rank(string $level): int
+    {
+        return max(0, (int) array_search($level, self::LEVELS, true));
+    }
+}

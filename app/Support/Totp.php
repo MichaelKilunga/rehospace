@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Authenticator-app codes (RFC 6238: SHA-1, 30 s, 6 digits), the owner's second sign-in step.
+ * Authenticator-app codes (RFC 6238: SHA-1, 30 s, 6 digits), the second sign-in step for the owner
+ * (default store) or a staff member (TotpStore::for($user)).
  * The secret is stored encrypted; recovery codes only as hashes. A code works once (replay guard).
  */
 class Totp
@@ -18,9 +19,9 @@ class Totp
 
     private const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-    public static function enabled(): bool
+    public static function enabled(?TotpStore $s = null): bool
     {
-        return (string) Setting::get(self::SECRET) !== '';
+        return ($s ?? TotpStore::owner())->secret() !== '';
     }
 
     public static function newSecret(): string
@@ -77,28 +78,30 @@ class Totp
         return 'otpauth://totp/'.rawurlencode('RehoSpace Admin:'.$account).'?secret='.$b32.'&issuer=RehoSpace%20Admin&algorithm=SHA1&digits=6&period=30';
     }
 
-    /** Check the owner's code: authenticator code (once per step) or an unused recovery code. */
-    public static function check(string $input): ?string
+
+    /** Check a code: authenticator code (once per step) or an unused recovery code. */
+    public static function check(string $input, ?TotpStore $s = null): ?string
     {
-        $secret = (string) Setting::get(self::SECRET);
+        $s ??= TotpStore::owner();
+        $secret = $s->secret();
         if ($secret === '') {
             return null;
         }
         $step = self::match(Crypt::decryptString($secret), $input);
         if ($step !== null) {
-            if ($step <= (int) Setting::get(self::LAST_STEP, 0)) {
+            if ($step <= $s->lastStep()) {
                 return null; // already used
             }
-            Setting::put(self::LAST_STEP, $step);
+            $s->save(lastStep: $step);
 
             return 'app';
         }
         $clean = strtolower(preg_replace('/[^A-Za-z0-9]/', '', $input));
-        $codes = json_decode((string) Setting::get(self::RECOVERY, '[]'), true) ?: [];
+        $codes = $s->recovery();
         foreach ($codes as $i => $hash) {
             if (strlen($clean) === 10 && Hash::check($clean, $hash)) {
                 unset($codes[$i]);
-                Setting::put(self::RECOVERY, json_encode(array_values($codes)));
+                $s->save(recovery: $codes);
 
                 return 'recovery';
             }
@@ -108,33 +111,33 @@ class Totp
     }
 
     /** @return string[] new recovery codes, shown once; only their hashes are stored */
-    public static function newRecoveryCodes(): array
+    public static function newRecoveryCodes(?TotpStore $s = null): array
     {
         $plain = [];
         for ($i = 0; $i < 8; $i++) {
             $plain[] = strtolower(substr(str_replace(['+', '/', '='], '', base64_encode(random_bytes(12))), 0, 10));
         }
-        Setting::put(self::RECOVERY, json_encode(array_map(fn ($c) => Hash::make($c), $plain)));
+        ($s ?? TotpStore::owner())->save(recovery: array_map(fn ($c) => Hash::make($c), $plain));
 
         return array_map(fn ($c) => substr($c, 0, 5).'-'.substr($c, 5), $plain);
     }
 
-    public static function recoveryLeft(): int
+    public static function recoveryLeft(?TotpStore $s = null): int
     {
-        return count(json_decode((string) Setting::get(self::RECOVERY, '[]'), true) ?: []);
+        return count(($s ?? TotpStore::owner())->recovery());
     }
 
-    public static function enable(string $b32, int $usedStep): array
+    public static function enable(string $b32, int $usedStep, ?TotpStore $s = null): array
     {
-        Setting::put(self::SECRET, Crypt::encryptString($b32));
-        Setting::put(self::LAST_STEP, $usedStep); // the code used to confirm cannot be reused
+        $s ??= TotpStore::owner();
+        // The code used to confirm cannot be reused.
+        $s->save(secret: Crypt::encryptString($b32), lastStep: $usedStep);
 
-        return self::newRecoveryCodes();
+        return self::newRecoveryCodes($s);
     }
 
-    public static function disable(): void
+    public static function disable(?TotpStore $s = null): void
     {
-        Setting::put(self::SECRET, '');
-        Setting::put(self::RECOVERY, '[]');
+        ($s ?? TotpStore::owner())->save(secret: '', recovery: []);
     }
 }

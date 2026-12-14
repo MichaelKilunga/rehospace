@@ -28,6 +28,9 @@ class DashboardController extends Controller
 
     public function index()
     {
+        if (! \App\Support\Access::isOwner()) {
+            return redirect(\App\Support\Access::home());
+        }
         $since = now()->subDays(7);
         $accounts = PlatformAccount::all()->keyBy('platform');
         $tz = PostsController::TZ;

@@ -1,7 +1,8 @@
 @extends('admin.layout')
 @section('title', 'Leads')
 @section('content')
-<div class="a-head"><h1>Leads</h1><a class="a-btn sm ghost" href="/admin/leads.csv?{{ http_build_query(request()->only('status', 'source', 'product', 'q')) }}"><i class="fas fa-file-csv"></i> Download CSV</a></div>
+@php $canLeads = \App\Support\Access::can('leads', 'edit'); @endphp
+<div class="a-head"><h1>Leads</h1>@if ($canLeads)<a class="a-btn sm ghost" href="/admin/leads.csv?{{ http_build_query(request()->only('status', 'source', 'product', 'q')) }}"><i class="fas fa-file-csv"></i> Download CSV</a>@endif</div>
 
 <nav class="a-pills">
     <a href="/admin/leads" @class(['on' => ! request('status')])>All {{ $counts->sum() }}</a>
@@ -40,12 +41,15 @@
                 <a class="a-btn sm" href="tel:+{{ $l->phone }}"><i class="fas fa-phone"></i> Call</a>
                 <a class="a-btn sm ghost" href="https://wa.me/{{ $l->phone }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>
             @endif
+            @if ($canLeads)
             <form method="post" action="/admin/leads/{{ $l->id }}" class="a-actions wrap">@csrf
                 @foreach ($statuses as $k => $v)
                     @if ($k !== $l->status)<button class="a-link small" name="status" value="{{ $k }}">{{ $v }}</button>@endif
                 @endforeach
             </form>
+            @endif
         </div>
+        @if ($canLeads)
         <details class="a-more">
             <summary class="small">My notes{{ $l->notes ? ' ✓' : '' }}</summary>
             <form method="post" action="/admin/leads/{{ $l->id }}">@csrf
@@ -53,6 +57,7 @@
                 <button class="a-btn sm">Save</button>
             </form>
         </details>
+        @endif
     </section>
 @empty
     <div class="a-card"><p class="muted">No leads in this list.</p></div>

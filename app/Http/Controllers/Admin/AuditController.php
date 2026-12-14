@@ -11,7 +11,7 @@ class AuditController extends Controller
 {
     public function index(Request $request)
     {
-        $q = AuditLog::query()->latest('id');
+        $q = AuditLog::with('user')->latest('id');
         if (preg_match('/^[a-z_]+$/', (string) $request->query('kind'))) {
             $q->where('action', 'like', $request->query('kind').'.%');
         }

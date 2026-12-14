@@ -19,11 +19,11 @@
             <input id="password" name="password" type="password" autocomplete="current-password" required>
             <button class="a-btn wide mt">Sign in</button>
         </form>
-    @elseif (! $phone)
-        <p>The owner's phone number (HUB_OWNER_PHONE) is not set on the server.</p>
     @else
-        <p>We will text a 6-digit code to <strong>{{ $phone }}</strong>. Each code uses SMS credit.</p>
+        <p>We will text a 6-digit code to your phone. Each code uses SMS credit.</p>
         <form method="post" action="/admin/login/send">@csrf
+            <label for="phone">Your phone number</label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712 345 678" value="{{ old('phone') }}" maxlength="20" required @unless ($sent) autofocus @endunless>
             <button class="a-btn {{ $sent ? 'ghost' : '' }}">{{ $sent ? 'Send another code' : 'Send code' }}</button>
         </form>
         @if ($sent)

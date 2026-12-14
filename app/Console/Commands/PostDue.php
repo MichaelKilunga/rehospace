@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Post;
 use App\Models\PostTarget;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\Poster;
 use App\Services\Sms;
 use Illuminate\Console\Command;
@@ -46,13 +47,28 @@ class PostDue extends Command
 
         // One SMS per post for the platforms posted by hand.
         $newManual = PostTarget::with('post')->whereIn('id', $manualBefore)->where('status', 'manual')->get()->groupBy('post_id');
+        $staff = $newManual->isEmpty() ? collect() : $this->handPosters();
         foreach ($newManual as $list) {
             $post = $list->first()->post;
             $platforms = $list->pluck('platform')->map(fn ($p) => ucfirst($p))->implode(', ');
             $sms->owner("RehoSpace {$post->code} is ready. Post by hand on: $platforms. ".rtrim(config('site.url'), '/').'/admin/today', 'manual-'.$post->code);
+            foreach ($staff as $u) {
+                $sms->send($u->phone, "RehoSpace {$post->code} is ready. Post by hand on: $platforms. ".rtrim(config('site.url'), '/').'/admin/today', 'manual-'.$post->code.'-u'.$u->id);
+            }
             AuditLog::record('poster.manual_ready', $post->code, ['platforms' => $platforms]);
         }
 
         return self::SUCCESS;
+    }
+
+    /** Staff who asked for an SMS when a post needs hand-posting (and may open Today). */
+    private function handPosters()
+    {
+        if (! Setting::enabled('staff_access')) {
+            return collect();
+        }
+
+        return User::with('role')->where('active', true)->where('sms_hand_posting', true)->whereNotNull('phone')->get()
+            ->filter(fn (User $u) => $u->role && $u->role->level('today') !== 'none');
     }
 }

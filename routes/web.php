@@ -51,7 +51,8 @@ Route::get('/d/{code}', fn (string $code) => app(DownloadController::class)->rea
 Route::get('/sw/d/{code}', fn (string $code) => app(DownloadController::class)->ready('sw', $code))->where('code', '[A-Za-z0-9]{6}');
 Route::get('/download-file/{code}', [DownloadController::class, 'get'])->name('download.get')->middleware(['signed', 'throttle:20,1']);
 
-// ---------------------------------------------------------------- Owner admin (email + password, or SMS code)
+// ---------------------------------------------------------------- Admin: the owner and staff (email + password, or SMS code)
+// Each page is tied to an area and level (App\Support\Access); 'admin:owner' pages are for the owner only.
 Route::prefix('admin')->group(function () {
     Route::get('/login', [Admin\LoginController::class, 'show']);
     Route::post('/login/password', [Admin\LoginController::class, 'password'])->middleware('throttle:10,10');
@@ -59,13 +60,70 @@ Route::prefix('admin')->group(function () {
     Route::post('/login/verify', [Admin\LoginController::class, 'verify'])->middleware('throttle:10,10');
     Route::get('/login/confirm', [Admin\LoginController::class, 'confirmForm']);
     Route::post('/login/confirm', [Admin\LoginController::class, 'confirm'])->middleware('throttle:10,10');
+    Route::get('/invite/{token}', [Admin\InviteController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,10');
+    Route::post('/invite/{token}', [Admin\InviteController::class, 'store'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,10');
 
-    Route::middleware('owner')->group(function () {
+    // Anyone signed in
+    Route::middleware('admin')->group(function () {
         Route::get('/', [Admin\DashboardController::class, 'index']);
+        Route::post('/logout', [Admin\LoginController::class, 'logout']);
+        Route::get('/me', [Admin\MeController::class, 'index']);
+        Route::post('/me/password', [Admin\MeController::class, 'password'])->middleware('throttle:5,10');
+        Route::post('/me/hand-posting', [Admin\MeController::class, 'handPosting']);
+        Route::post('/me/totp/start', [Admin\MeController::class, 'totpStart']);
+        Route::post('/me/totp/on', [Admin\MeController::class, 'totpOn'])->middleware('throttle:10,10');
+        Route::post('/me/totp/off', [Admin\MeController::class, 'totpOff'])->middleware('throttle:5,10');
+    });
+
+    Route::middleware('admin:today,view')->get('/today', [Admin\TodayController::class, 'index']);
+    Route::middleware('admin:today,edit')->group(function () {
+        Route::post('/targets/{target}/done', [Admin\TodayController::class, 'done']);
+        Route::post('/targets/{target}/retry', [Admin\TodayController::class, 'retry']);
+    });
+
+    Route::middleware('admin:posts,view')->group(function () {
+        Route::get('/posts', [Admin\PostsController::class, 'index']);
+        Route::get('/posts/{post}', [Admin\PostsController::class, 'show'])->whereNumber('post');
+    });
+    Route::middleware('admin:posts,edit')->group(function () {
+        Route::post('/posts/move-slot', [Admin\PostsController::class, 'moveSlot']);
+        Route::post('/posts/pause-slot', [Admin\PostsController::class, 'pauseSlot']);
+        Route::post('/posts/{post}', [Admin\PostsController::class, 'update'])->whereNumber('post');
+        Route::post('/posts/{post}/pause', [Admin\PostsController::class, 'pause'])->whereNumber('post');
+        Route::post('/posts/{post}/resume', [Admin\PostsController::class, 'resume'])->whereNumber('post');
+        Route::post('/posts/{post}/publish-now', [Admin\PostsController::class, 'publishNow'])->whereNumber('post');
+        Route::post('/targets/{target}/skip', [Admin\PostsController::class, 'skip']);
+        Route::post('/targets/{target}/unskip', [Admin\PostsController::class, 'unskip']);
+        Route::post('/targets/{target}/caption', [Admin\PostsController::class, 'caption']);
+    });
+
+    Route::middleware('admin:leads,view')->get('/leads', [Admin\LeadsController::class, 'index']);
+    Route::middleware('admin:leads,edit')->group(function () {
+        Route::get('/leads.csv', [Admin\LeadsController::class, 'export']);
+        Route::post('/leads/{lead}', [Admin\LeadsController::class, 'update']);
+    });
+    Route::middleware('admin:stats,view')->get('/stats', [Admin\StatsController::class, 'index']);
+    Route::middleware('admin:audit,view')->get('/audit', [Admin\AuditController::class, 'index']);
+    Route::middleware('admin:server,view')->get('/server', [Admin\ServerController::class, 'index']);
+
+    // The owner only
+    Route::middleware('admin:owner')->group(function () {
         Route::get('/password', [Admin\LoginController::class, 'editPassword']);
         Route::post('/password', [Admin\LoginController::class, 'updatePassword'])->middleware('throttle:5,10');
-        Route::post('/logout', [Admin\LoginController::class, 'logout']);
         Route::post('/switch/{key}', [Admin\DashboardController::class, 'toggle'])->where('key', '[a-z_]+');
+
+        Route::get('/staff', [Admin\StaffController::class, 'index']);
+        Route::post('/staff', [Admin\StaffController::class, 'store'])->middleware('throttle:20,10');
+        Route::get('/staff/{user}', [Admin\StaffController::class, 'edit'])->whereNumber('user');
+        Route::post('/staff/{user}', [Admin\StaffController::class, 'update'])->whereNumber('user');
+        Route::post('/staff/{user}/toggle', [Admin\StaffController::class, 'toggle'])->whereNumber('user');
+        Route::post('/staff/{user}/sign-out', [Admin\StaffController::class, 'signOut'])->whereNumber('user');
+        Route::post('/staff/{user}/reset-totp', [Admin\StaffController::class, 'resetTotp'])->whereNumber('user');
+        Route::post('/staff/{user}/invite', [Admin\StaffController::class, 'invite'])->whereNumber('user')->middleware('throttle:10,10');
+        Route::get('/roles', [Admin\RolesController::class, 'index']);
+        Route::post('/roles', [Admin\RolesController::class, 'store']);
+        Route::post('/roles/{role}', [Admin\RolesController::class, 'update'])->whereNumber('role');
+        Route::post('/roles/{role}/delete', [Admin\RolesController::class, 'destroy'])->whereNumber('role');
 
         Route::get('/connect/meta', [Admin\MetaController::class, 'connect']);
         Route::get('/connect/meta/callback', [Admin\MetaController::class, 'callback']);
@@ -83,34 +141,12 @@ Route::prefix('admin')->group(function () {
         Route::post('/connect/pinterest/disconnect', [Admin\PinterestController::class, 'disconnect']);
         Route::post('/connect/pinterest/test', [Admin\PinterestController::class, 'test'])->middleware('throttle:5,10');
 
-        Route::get('/posts', [Admin\PostsController::class, 'index']);
-        Route::post('/posts/move-slot', [Admin\PostsController::class, 'moveSlot']);
-        Route::post('/posts/pause-slot', [Admin\PostsController::class, 'pauseSlot']);
-        Route::get('/posts/{post}', [Admin\PostsController::class, 'show'])->whereNumber('post');
-        Route::post('/posts/{post}', [Admin\PostsController::class, 'update'])->whereNumber('post');
-        Route::post('/posts/{post}/pause', [Admin\PostsController::class, 'pause'])->whereNumber('post');
-        Route::post('/posts/{post}/resume', [Admin\PostsController::class, 'resume'])->whereNumber('post');
-        Route::post('/posts/{post}/publish-now', [Admin\PostsController::class, 'publishNow'])->whereNumber('post');
-        Route::post('/targets/{target}/skip', [Admin\PostsController::class, 'skip']);
-        Route::post('/targets/{target}/unskip', [Admin\PostsController::class, 'unskip']);
-        Route::post('/targets/{target}/caption', [Admin\PostsController::class, 'caption']);
-
-        Route::get('/leads', [Admin\LeadsController::class, 'index']);
-        Route::get('/leads.csv', [Admin\LeadsController::class, 'export']);
-        Route::post('/leads/{lead}', [Admin\LeadsController::class, 'update']);
-        Route::get('/stats', [Admin\StatsController::class, 'index']);
-        Route::get('/audit', [Admin\AuditController::class, 'index']);
-        Route::get('/server', [Admin\ServerController::class, 'index']);
         Route::get('/security', [Admin\SecurityController::class, 'index']);
         Route::post('/security/totp/start', [Admin\SecurityController::class, 'start']);
         Route::post('/security/totp/on', [Admin\SecurityController::class, 'enable'])->middleware('throttle:10,10');
         Route::post('/security/totp/off', [Admin\SecurityController::class, 'disable'])->middleware('throttle:5,10');
         Route::post('/security/recovery-codes', [Admin\SecurityController::class, 'newCodes'])->middleware('throttle:5,10');
         Route::post('/security/sign-out-everywhere', [Admin\SecurityController::class, 'signOutEverywhere']);
-
-        Route::get('/today', [Admin\TodayController::class, 'index']);
-        Route::post('/targets/{target}/done', [Admin\TodayController::class, 'done']);
-        Route::post('/targets/{target}/retry', [Admin\TodayController::class, 'retry']);
 
         Route::get('/connect/tiktok', [Admin\TikTokController::class, 'connect']);
         Route::get('/connect/tiktok/callback', [Admin\TikTokController::class, 'callback']);

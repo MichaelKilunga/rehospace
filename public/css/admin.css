@@ -161,3 +161,13 @@ details > summary { cursor: pointer; }
 .a-codes { font-size: 1.05rem; line-height: 1.7; margin: .5rem 0 0; user-select: all; }
 .a-qr { background: #fff; padding: 10px; width: 220px; margin: .75rem 0; }
 .a-secret { word-break: break-all; font-size: .95rem; }
+/* Roles: a level per area */
+.a-level { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .6rem 0; border-top: 1px solid #EEE9F6; flex-wrap: wrap; }
+.a-level small { display: block; }
+.a-seg { display: inline-flex; background: var(--lil); border-radius: 999px; padding: .2rem; }
+.a-seg label { margin: 0; font-weight: 600; }
+.a-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.a-seg span { display: block; padding: .35rem .8rem; border-radius: 999px; color: var(--p); cursor: pointer; font-size: .88rem; }
+.a-seg input:checked + span { background: var(--p); color: #fff; }
+.a-seg input:focus-visible + span { outline: 2px solid var(--v); outline-offset: 2px; }
+.mb { margin-bottom: 1rem; }

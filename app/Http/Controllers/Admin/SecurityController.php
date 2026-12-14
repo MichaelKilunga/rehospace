@@ -26,7 +26,7 @@ class SecurityController extends Controller
             'alertSms' => Setting::enabled('admin_signin_sms'),
             'events' => AuditLog::whereIn('action', ['admin.signed_in', 'admin.password_wrong', 'admin.second_step_wrong', 'admin.password_locked',
                 'admin.code_locked', 'admin.code_capped', 'admin.recovery_code_used', 'admin.signed_out_everywhere', 'admin.totp_on', 'admin.totp_off'])
-                ->latest('id')->limit(30)->get(),
+                ->with('user')->latest('id')->limit(30)->get(),
         ]);
     }
 

@@ -10,16 +10,24 @@
     <link rel="stylesheet" href="/css/admin.css?v={{ substr(md5_file(public_path('css/admin.css')), 0, 8) }}">
 </head>
 <body>
+@php
+    $isOwner = \App\Support\Access::isOwner();
+    $staffUser = \App\Support\Access::staff();
+@endphp
 <header class="a-top">
     <a href="/admin" class="a-brand"><img src="/img/logo.webp" alt="" width="28" height="28"> RehoSpace Admin</a>
-    @if (session('owner') === true)
-        <span class="a-actions"><a class="a-link" href="/admin/security">Security</a><form method="post" action="/admin/logout">@csrf<button class="a-link">Sign out</button></form></span>
+    @if ($isOwner || $staffUser)
+        <span class="a-actions"><a class="a-link" href="{{ $isOwner ? '/admin/security' : '/admin/me' }}">{{ $isOwner ? 'Security' : $staffUser->name }}</a><form method="post" action="/admin/logout">@csrf<button class="a-link">Sign out</button></form></span>
     @endif
 </header>
-@if (session('owner') === true)
+@if ($isOwner || $staffUser)
     @php
-        $nav = ['/admin' => ['fas fa-house', 'Home'], '/admin/posts' => ['fas fa-calendar-days', 'Posts'], '/admin/today' => ['fas fa-hand-pointer', 'Today'],
-            '/admin/leads' => ['fas fa-user-group', 'Leads'], '/admin/stats' => ['fas fa-chart-simple', 'Stats'], '/admin/audit' => ['fas fa-clock-rotate-left', 'Audit log'], '/admin/server' => ['fas fa-server', 'Server'], '/admin/security' => ['fas fa-shield-halved', 'Security']];
+        $nav = array_filter([
+            '/admin' => ['fas fa-house', 'Home', 'owner'], '/admin/posts' => ['fas fa-calendar-days', 'Posts', 'posts'], '/admin/today' => ['fas fa-hand-pointer', 'Today', 'today'],
+            '/admin/leads' => ['fas fa-user-group', 'Leads', 'leads'], '/admin/stats' => ['fas fa-chart-simple', 'Stats', 'stats'], '/admin/audit' => ['fas fa-clock-rotate-left', 'Audit log', 'audit'],
+            '/admin/server' => ['fas fa-server', 'Server', 'server'], '/admin/staff' => ['fas fa-id-badge', 'Staff', 'owner'], '/admin/security' => ['fas fa-shield-halved', 'Security', 'owner'],
+            '/admin/me' => ['fas fa-user', 'My account', 'staff'],
+        ], fn ($i) => $i[2] === 'staff' ? (bool) $staffUser : ($i[2] === 'owner' ? $isOwner : \App\Support\Access::can($i[2])));
         $here = '/'.trim(request()->path(), '/');
     @endphp
     <nav class="a-nav" aria-label="Admin">

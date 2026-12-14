@@ -1,6 +1,7 @@
 @extends('admin.layout')
 @section('title', 'Today')
 @section('content')
+@php $canToday = \App\Support\Access::can('today', 'edit'); @endphp
 @php
     $icons = ['facebook' => 'fab fa-facebook', 'instagram' => 'fab fa-instagram', 'threads' => 'fab fa-threads', 'linkedin' => 'fab fa-linkedin',
         'pinterest' => 'fab fa-pinterest', 'tiktok' => 'fab fa-tiktok', 'whatsapp' => 'fab fa-whatsapp'];
@@ -22,7 +23,7 @@
                         <small class="{{ in_array($t->status, ['failed', 'held'], true) ? 'bad' : ($t->status === 'posted' ? 'ok' : 'muted') }}">{{ $words[$t->status] ?? $t->status }}{{ $t->error ? ': '.$t->error : '' }}</small></span>
                     <span class="a-actions">
                         @if ($t->permalink)<a href="{{ $t->permalink }}" target="_blank" rel="noopener" class="a-link">View</a>@endif
-                        @if (in_array($t->status, ['failed', 'held'], true))
+                        @if ($canToday && in_array($t->status, ['failed', 'held'], true))
                             <form method="post" action="/admin/targets/{{ $t->id }}/retry">@csrf<button class="a-btn sm ghost">Try again</button></form>
                         @endif
                     </span>
@@ -33,7 +34,7 @@
                             <a class="a-btn sm ghost" href="{{ $m['url'] }}" download>{{ $m['kind'] === 'video' ? 'Download video' : 'Download image' }}</a>
                         @endif
                         <button type="button" class="a-btn sm ghost" data-copy="cap-{{ $t->id }}">Copy caption</button>
-                        <form method="post" action="/admin/targets/{{ $t->id }}/done">@csrf<button class="a-btn sm">I posted it</button></form>
+                        @if ($canToday)<form method="post" action="/admin/targets/{{ $t->id }}/done">@csrf<button class="a-btn sm">I posted it</button></form>@endif
                         @if ($t->platform === 'whatsapp' && config('hub.whatsapp_channel'))
                             <a class="a-link small" href="{{ config('hub.whatsapp_channel') }}" target="_blank" rel="noopener">Open Channel</a>
                         @endif

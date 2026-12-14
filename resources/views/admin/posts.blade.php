@@ -38,7 +38,7 @@
     <button class="a-btn sm">Filter</button>
 </form>
 
-@if ($times->isNotEmpty())
+@if ($times->isNotEmpty() && \App\Support\Access::can('posts', 'edit'))
     <details class="a-card">
         <summary><strong>Change a whole time slot</strong> <small class="muted">— posts not yet published</small></summary>
         <form method="post" action="/admin/posts/move-slot" class="a-inline mt">@csrf

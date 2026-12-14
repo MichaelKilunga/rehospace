@@ -75,7 +75,7 @@
     @endphp
     @forelse ($events as $e)
         <div class="a-row">
-            <span><strong>{{ $labels[$e->action] ?? $e->action }}</strong>
+            <span><strong>{{ $labels[$e->action] ?? $e->action }}</strong> <span class="a-chip">{{ $e->who() }}</span>
                 <small class="muted">{{ $e->data['via'] ?? '' }}{{ ! empty($e->data['new_network']) ? ' · new network' : '' }} · network {{ substr((string) $e->ip_hash, 0, 6) }}</small>
             </span>
             <small class="muted a-nowrap">{{ $e->created_at?->timezone('Africa/Dar_es_Salaam')->format('d M H:i') }}</small>
