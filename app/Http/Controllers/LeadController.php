@@ -11,6 +11,15 @@ use Illuminate\Http\Request;
 /** "Acha namba, tukupigie" on articles and share pages, and the contact form. */
 class LeadController extends Controller
 {
+    /** What a company agent says they can sell (the /agents form). */
+    private const SELLS = [
+        'systems' => 'business systems',
+        'sms' => 'bulk SMS',
+        'websites' => 'websites & software',
+        'hardware' => 'computers & devices',
+        'training' => 'training',
+    ];
+
     public function store(Request $request, Sms $sms)
     {
         $sw = $request->input('lang') !== 'en';
@@ -25,8 +34,19 @@ class LeadController extends Controller
             'product' => ['nullable', 'string', 'max:30'],
             'message' => ['nullable', 'string', 'max:1000'],
             'ref' => ['nullable', 'string', 'max:16'],
-            'source' => ['nullable', 'in:blog,share,contact'],
+            'source' => ['nullable', 'in:blog,share,contact,agent'],
+            'area' => ['nullable', 'string', 'max:80'],
+            'sells' => ['nullable', 'array', 'max:5'],
+            'sells.*' => ['in:'.implode(',', array_keys(self::SELLS))],
         ], ['phone.required' => $sw ? 'Andika namba yako ya simu.' : 'Enter your phone number.']);
+
+        // Company-agent applications from /agents: the area and what they can sell go into the message.
+        if (($data['source'] ?? null) === 'agent') {
+            $data['product'] = 'rehospace';
+            $data['business'] = $data['area'] ?? null;
+            $sells = array_map(fn ($k) => self::SELLS[$k], array_unique($data['sells'] ?? []));
+            $data['message'] = trim(($sells ? 'Can sell: '.implode(', ', $sells).".\n" : '').($data['message'] ?? '')) ?: null;
+        }
 
         $phone = Phone::normalise($data['phone']);
         if (! $phone) {
@@ -56,6 +76,11 @@ class LeadController extends Controller
     {
         if ($request->expectsJson()) {
             return response()->json(['ok' => true]);
+        }
+
+        // The agents page is plain HTML: it shows its thank-you note from ?sent=1.
+        if ($request->input('source') === 'agent') {
+            return redirect(($sw ? '/sw/agents' : '/agents').'?sent=1#lead');
         }
 
         return back()->with('lead_ok', $sw ? 'Asante! Tutakupigia hivi karibuni.' : 'Thank you! We will call you soon.')->withFragment('lead');

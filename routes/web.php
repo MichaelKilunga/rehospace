@@ -10,7 +10,7 @@ use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 
-$pages = 'about|products|services|careers|agents|contact|privacy|terms';
+$pages = 'about|products|services|careers|agents|pillpointone-agents|contact|privacy|terms';
 
 // ---------------------------------------------------------------- Old template names (from _redirects)
 Route::get('/service.html', fn () => redirect('/services', 301));

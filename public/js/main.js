@@ -132,6 +132,24 @@
     // Current year in footer
     document.querySelectorAll("[data-year]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
 
+    // Agent application form (/agents): posted to the hub, thank-you note shown in place
+    document.querySelectorAll("[data-lead-form]").forEach(function (f) {
+        var box = f.parentNode;
+        var ok = box.querySelector("[data-lead-ok]");
+        var err = box.querySelector("[data-lead-err]");
+        if (/[?&]sent=1/.test(location.search) && ok) { ok.classList.remove("d-none"); f.classList.add("d-none"); }
+        if (!window.fetch || !window.FormData) { return; }
+        f.addEventListener("submit", function (e) {
+            e.preventDefault();
+            if (!f.checkValidity()) { f.classList.add("was-validated"); return; }
+            var btn = f.querySelector("button[type=submit]");
+            btn.disabled = true;
+            fetch(f.action, { method: "POST", headers: { "Accept": "application/json" }, body: new FormData(f) })
+                .then(function (r) { if (!r.ok) { throw r; } f.classList.add("d-none"); ok.classList.remove("d-none"); ok.scrollIntoView({ block: "center" }); })
+                .catch(function () { btn.disabled = false; err.classList.remove("d-none"); });
+        });
+    });
+
     // Contact form: saved as a lead on the hub, then sent via WhatsApp or email
     var form = document.getElementById("contactForm");
     if (form) {

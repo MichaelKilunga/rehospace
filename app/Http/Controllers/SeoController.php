@@ -10,7 +10,7 @@ use Illuminate\Http\Response;
 /** What search engines read: the sitemap, the blog's RSS feed and the IndexNow key. */
 class SeoController extends Controller
 {
-    private const PAGES = ['index', 'about', 'products', 'services', 'careers', 'agents', 'contact', 'privacy', 'terms'];
+    private const PAGES = ['index', 'about', 'products', 'services', 'careers', 'agents', 'pillpointone-agents', 'contact', 'privacy', 'terms'];
 
     public function sitemap(): Response
     {
