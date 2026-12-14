@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -87,6 +88,10 @@ class SitePage
             '{{BASE}}' => $base,
             '{{CSS_V}}' => self::version('css/style.css'),
             '{{JS_V}}' => self::version('js/main.js'),
+            // Blog appears in the menu only while the Blog switch is on (and never breaks a page if the database is down).
+            '{{NAV_BLOG}}' => rescue(fn () => Setting::enabled('blog'), false, false)
+                ? '<a href="'.($lang === 'sw' ? '/sw/blog' : '/blog').'" class="nav-item nav-link">'.($lang === 'sw' ? 'Blogu' : 'Blog').'</a>'
+                : '',
         ];
 
         $source = self::read("partials/$lang/head.html").$body.self::read("partials/$lang/footer.html");

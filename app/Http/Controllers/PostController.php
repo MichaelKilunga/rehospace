@@ -16,15 +16,18 @@ class PostController extends Controller
     {
         abort_unless(Setting::enabled('blog'), 404);
 
-        $posts = Post::live()->where('type', 'article')
-            ->orderByDesc('publish_at')->orderByDesc('id')->paginate(12);
+        // Two kinds: full articles, and the social posts that already went out (they open at /p/{code}).
+        $hasArticles = Post::live()->where('type', 'article')->exists();
+        $tab = in_array(request('type'), ['articles', 'posts'], true) ? request('type') : ($hasArticles ? 'articles' : 'posts');
+        $posts = Post::live()->where('type', $tab === 'posts' ? 'social' : 'article')
+            ->orderByDesc('publish_at')->orderByDesc('id')->paginate(12)->withQueryString();
 
         $sw = $lang === 'sw';
         $title = $sw ? 'Blogu: Mafunzo ya Biashara na Mifumo | RehoSpace' : 'Blog: Business and Software Tips | RehoSpace';
         $desc = $sw ? 'Makala za Kiswahili kuhusu kusimamia duka la dawa, duka, daycare na SMS kwa wingi, kutoka RehoSpace.'
             : 'Practical articles on running a pharmacy, a shop, a daycare and bulk SMS in Tanzania, from RehoSpace.';
 
-        $body = view('hub.blog-index', compact('posts', 'sw'))->render();
+        $body = view('hub.blog-index', compact('posts', 'sw', 'tab'))->render();
 
         return $this->page($lang, 'blog', $title, $desc, $body);
     }

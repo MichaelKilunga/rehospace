@@ -28,3 +28,8 @@
 .hub-steps li{counter-increment:s;position:relative;padding-left:2.75rem;margin-bottom:1rem}
 .hub-steps li::before{content:counter(s);position:absolute;left:0;top:-.1rem;width:2rem;height:2rem;border-radius:50%;background:var(--rs-purple);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600}
 .hub-meta{font-size:.85rem;color:var(--rs-text);word-break:break-all}
+
+/* Blog categories: Articles | Posts */
+.blog-tabs { display: inline-flex; gap: .4rem; background: var(--rs-lilac, #F3EEFB); padding: .3rem; border-radius: 999px; }
+.blog-tabs a { padding: .55rem 1.2rem; border-radius: 999px; font-family: "Poppins", sans-serif; font-weight: 600; color: var(--rs-purple, #3B1D6E); text-decoration: none; }
+.blog-tabs a.on { background: var(--rs-purple, #3B1D6E); color: #fff; }

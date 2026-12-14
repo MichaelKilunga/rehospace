@@ -9,19 +9,24 @@
 </section>
 <section class="section">
     <div class="container">
+        @php $base = $sw ? '/sw/blog' : '/blog'; @endphp
+        <nav class="blog-tabs mb-4" aria-label="{{ $sw ? 'Aina za machapisho' : 'Blog categories' }}">
+            <a href="{{ $base }}?type=articles" @class(['on' => $tab === 'articles']) @if ($tab === 'articles') aria-current="page" @endif><i class="fas fa-book-open me-2"></i>{{ $sw ? 'Makala' : 'Articles' }}</a>
+            <a href="{{ $base }}?type=posts" @class(['on' => $tab === 'posts']) @if ($tab === 'posts') aria-current="page" @endif><i class="fas fa-images me-2"></i>{{ $sw ? 'Machapisho' : 'Posts' }}</a>
+        </nav>
         @if ($posts->isEmpty())
-            <p class="text-muted">{{ $sw ? 'Makala zinakuja hivi karibuni.' : 'Articles are coming soon.' }}</p>
+            <p class="text-muted">{{ $tab === 'posts' ? ($sw ? 'Machapisho yanakuja hivi karibuni.' : 'Posts are coming soon.') : ($sw ? 'Makala zinakuja hivi karibuni.' : 'Articles are coming soon.') }}</p>
         @else
             <div class="row g-4">
                 @foreach ($posts as $p)
                     <div class="col-md-6 col-lg-4">
-                        <a class="hub-card" href="{{ ($p->lang === 'sw' ? '/sw' : '').'/blog/'.$p->slug }}">
+                        <a class="hub-card" href="{{ $p->type === 'social' ? '/p/'.$p->code : ($p->lang === 'sw' ? '/sw' : '').'/blog/'.$p->slug }}">
                             @if ($p->cover)<img src="/media/{{ $p->cover }}" alt="" loading="lazy">@endif
                             <div class="hub-card-body">
                                 @if ($p->productName())<span class="hub-tag">{{ $p->productName() }}</span>@endif
                                 <h2>{{ $p->title }}</h2>
-                                @if ($p->summary)<p>{{ $p->summary }}</p>@endif
-                                <small>{{ optional($p->publish_at ?? $p->created_at)->format('d M Y') }}</small>
+                                @if ($p->summary)<p>{{ $p->summary }}</p>@elseif ($p->type === 'social' && $p->caption)<p>{{ \Illuminate\Support\Str::limit(strip_tags($p->caption), 140) }}</p>@endif
+                                <small>{{ optional($p->publish_at ?? $p->created_at)->timezone('Africa/Dar_es_Salaam')->format('d M Y') }}</small>
                             </div>
                         </a>
                     </div>

@@ -30,16 +30,25 @@
         });
     }
 
-    // Highlight the current page in the navigation
-    // Works for both local files (about.html) and Cloudflare clean URLs (/about)
+    // Highlight the current page in the navigation (a page inside a dropdown lights up its parent too).
+    // Works for both local files (about.html) and clean URLs (/about, /blog, /download)
     var path = (window.location.pathname.split("/").pop() || "index").toLowerCase().replace(/\.html$/, "");
-    document.querySelectorAll(".navbar .nav-link").forEach(function (link) {
-        var href = ((link.getAttribute("href") || "").split("#")[0].split("/").pop() || "index").toLowerCase().replace(/\.html$/, "");
-        if (href === path) { link.classList.add("active"); }
+    document.querySelectorAll(".navbar .nav-link:not(.dropdown-toggle), .navbar .dropdown-item").forEach(function (link) {
+        var raw = link.getAttribute("href") || "";
+        if (raw.indexOf("#") !== -1) { return; } // product anchors: the parent is enough
+        var href = (raw.split("/").pop() || "index").toLowerCase().replace(/\.html$/, "");
+        if (href === path) {
+            link.classList.add("active");
+            var drop = link.closest(".dropdown");
+            if (drop) { drop.querySelector(".dropdown-toggle").classList.add("active"); }
+        }
     });
+    if (/\/blog(\/|$)/.test(window.location.pathname)) {
+        document.querySelectorAll('.navbar a[href$="/blog"]').forEach(function (a) { a.classList.add("active"); });
+    }
 
     // Collapse the mobile menu after clicking a link
-    document.querySelectorAll(".navbar-collapse .nav-link").forEach(function (link) {
+    document.querySelectorAll(".navbar-collapse .nav-link:not(.dropdown-toggle), .navbar-collapse .dropdown-item").forEach(function (link) {
         link.addEventListener("click", function () {
             var collapse = document.getElementById("mainNav");
             if (collapse && collapse.classList.contains("show") && window.bootstrap) {

@@ -538,3 +538,27 @@ a.mini-tile:hover { border-color: var(--rs-violet); color: var(--rs-ink); transf
 .legal ul { padding-left: 1.2rem; }
 .legal li { margin-bottom: .45rem; }
 .copyright a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ===========================================================
+   Menu dropdowns (Products, Company)
+   =========================================================== */
+.navbar .dropdown-toggle::after { border: 0; content: "\f107"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: .75rem; vertical-align: middle; margin-left: .35rem; }
+.navbar .dropdown-menu { border: 0; border-radius: 14px; padding: .5rem; box-shadow: 0 12px 32px rgba(59, 29, 110, .14); min-width: 250px; }
+.navbar .dropdown-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .65rem; border-radius: 10px; padding: .55rem .75rem; font-family: "Poppins", sans-serif; font-weight: 500; color: var(--rs-ink); white-space: normal; }
+.navbar .dropdown-item i { width: 1.25rem; text-align: center; color: var(--rs-violet); }
+.navbar .dropdown-item small { flex-basis: 100%; padding-left: 1.9rem; font-family: "Inter", sans-serif; font-weight: 400; font-size: .78rem; color: var(--rs-muted); }
+.navbar .dropdown-item:hover, .navbar .dropdown-item:focus, .navbar .dropdown-item.active { background: var(--rs-lilac); color: var(--rs-purple); }
+.navbar .dropdown-divider { margin: .35rem .5rem; border-color: var(--rs-lilac-2); }
+@media (min-width: 992px) {
+    /* Desktop: open on hover as well as on click. */
+    .navbar .dropdown:hover > .dropdown-menu { display: block; margin-top: 0; }
+    .navbar .dropdown-menu { margin-top: 0; }
+}
+@media (max-width: 991.98px) {
+    /* Phone: groups open in place, big tap areas. */
+    .navbar .dropdown-menu { box-shadow: none; background: var(--rs-lilac); margin: 0 0 .5rem; }
+    .navbar .dropdown-item { padding: .75rem .9rem; }
+    .navbar .nav-cta { flex-direction: column; align-items: stretch; }
+    .navbar .nav-cta .btn { padding: .8rem 1rem; }
+    .navbar .nav-cta .lang-switch { align-self: flex-start; }
+}

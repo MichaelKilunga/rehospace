@@ -74,7 +74,7 @@
         <div class="container d-flex justify-content-between align-items-center">
             <div class="d-flex gap-4">
                 <span><i class="fas fa-location-dot me-2"></i>Kihonda Mizani, Morogoro, Tanzania</span>
-                <a href="mailto:info@rehospace.com"><i class="fas fa-envelope me-2"></i>info@rehospace.com</a>
+                <a href="tel:+255745814072"><i class="fas fa-phone me-2"></i>+255 745 814 072</a>                <a href="mailto:info@rehospace.com"><i class="fas fa-envelope me-2"></i>info@rehospace.com</a>
                 <span class="d-none d-xl-inline"><i class="fas fa-clock me-2"></i>Jumatatu – Jumamosi: 8:00 asubuhi – 6:00 jioni</span>
             </div>
             <div class="social">
@@ -100,22 +100,33 @@
                 </button>
                 <div class="collapse navbar-collapse" id="mainNav">
                     <div class="navbar-nav mx-auto">
-                        <a href="index.html" class="nav-item nav-link">Nyumbani</a>
-                        <a href="about.html" class="nav-item nav-link">Kuhusu</a>
-                        <a href="products.html" class="nav-item nav-link">Bidhaa</a>
+                        <div class="nav-item dropdown">
+                            <a href="products.html" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">Bidhaa</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="products.html"><i class="fas fa-layer-group"></i>Bidhaa zote</a></li>
+                                <li><a class="dropdown-item" href="products.html#pillpointone"><i class="fas fa-prescription-bottle-medical"></i>PillPointOne<small>Mfumo wa duka la dawa</small></a></li>
+                                <li><a class="dropdown-item" href="products.html#rehopos"><i class="fas fa-cash-register"></i>RehoPOS<small>Mauzo na stoo ya duka</small></a></li>
+                                <li><a class="dropdown-item" href="products.html#daycaremis"><i class="fas fa-children"></i>DaycareMIS<small>Daycare na shule</small></a></li>
+                                <li><a class="dropdown-item" href="products.html#pushsms"><i class="fas fa-comment-sms"></i>PushSMS<small>SMS kwa wingi na fomu</small></a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="/sw/download"><i class="fas fa-download"></i>Pakua mifumo bure</a></li>
+                            </ul>
+                        </div>
                         <a href="services.html" class="nav-item nav-link">Huduma</a>
-                        <a href="careers.html" class="nav-item nav-link">Ajira</a>
-                        <a href="/sw/download" class="nav-item nav-link">Pakua</a>
-                        <a href="agents.html" class="nav-item nav-link">Mawakala</a>
-                        <a href="contact.html" class="nav-item nav-link">Wasiliana</a>
+                        {{NAV_BLOG}}
+                        <div class="nav-item dropdown">
+                            <a href="about.html" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">Kampuni</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="about.html"><i class="fas fa-mountain"></i>Kuhusu sisi</a></li>
+                                <li><a class="dropdown-item" href="careers.html"><i class="fas fa-graduation-cap"></i>Mafunzo na ajira</a></li>
+                                <li><a class="dropdown-item" href="agents.html"><i class="fas fa-handshake"></i>Kuwa wakala</a></li>
+                                <li><a class="dropdown-item" href="contact.html"><i class="fas fa-phone"></i>Wasiliana nasi</a></li>
+                            </ul>
+                        </div>
                     </div>
                     <div class="nav-cta mt-3 mt-lg-0">
-                        <a href="{{ALT_URL}}" hreflang="en" lang="en" class="lang-switch" title="Read in English"><i class="fas fa-globe"></i>English</a>
-                        <div class="nav-phone d-none d-xxl-block">
-                            <small>Piga au WhatsApp</small>
-                            <a href="tel:+255745814072">+255 745 814 072</a>
-                        </div>
-                        <a href="https://wa.me/255745814072?text=Habari%20RehoSpace%2C%20ningependa%20kupata%20demo%20ya%20bure." target="_blank" rel="noopener" class="btn btn-brand btn-sm"><i class="fab fa-whatsapp me-2"></i>Omba Demo Bure</a>
+                        <a href="{{ALT_URL}}" hreflang="en" lang="en" class="lang-switch" title="Read in English"><i class="fas fa-globe"></i>EN</a>
+                        <a href="https://wa.me/255745814072?text=Habari%20RehoSpace%2C%20ningependa%20kupata%20demo%20ya%20bure." target="_blank" rel="noopener" class="btn btn-brand btn-sm"><i class="fab fa-whatsapp me-2"></i>Demo bure</a>
                     </div>
                 </div>
             </nav>
