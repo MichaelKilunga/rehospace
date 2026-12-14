@@ -7,7 +7,7 @@
 @endphp
 <div class="a-head"><h1>Reho Academy</h1>@if ($on)<a class="a-link small" href="/academy" target="_blank" rel="noopener">Open the page</a>@endif</div>
 @if (! $on)<div class="a-alert warn">Reho Academy is switched off: its pages show "not found". Set the prices and the live class for each track, open the tracks, then turn on "Reho Academy" on the Home page.</div>@endif
-@if (! $payReady)<div class="a-alert warn">Payments are not set up (SNIPPE_API_KEY). Parents see a WhatsApp button instead of "Pay"; you can still open access by hand on a learner's page.</div>@endif
+@if (! $payReady)<div class="a-alert warn">Payments are not set up: add the Snippe key on the <a href="/admin/payments">Payments</a> page. Parents see a WhatsApp button instead of "Pay"; you can still open access by hand on a learner's page.</div>@endif
 
 <div class="a-stats">
     <div class="a-stat"><strong>{{ \App\Models\StoreProduct::money((int) $total) }}</strong><span>Paid, last 30 days</span></div>

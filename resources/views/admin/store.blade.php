@@ -7,7 +7,7 @@
 @endphp
 <div class="a-head"><h1>Learning store</h1>@if ($canEdit)<a class="a-btn sm" href="/admin/store/products/new"><i class="fas fa-plus"></i> New product</a>@endif</div>
 @if (! $on)<div class="a-alert warn">The store is switched off: its pages show "not found". Turn on "Learning store" on the Home page when the first product is ready.</div>@endif
-@if (! $payReady)<div class="a-alert warn">Payments are not set up: add RehoSpace's own Snippe key to the server settings (SNIPPE_API_KEY). Until then, product pages show a WhatsApp button instead of "Pay".</div>@endif
+@if (! $payReady)<div class="a-alert warn">Payments are not set up: add RehoSpace's own Snippe key on the <a href="/admin/payments">Payments</a> page. Until then, product pages show a WhatsApp button instead of "Pay".</div>@endif
 @if (! $stampReady)<p class="small muted">E-books download without the buyer's name stamped on them (qpdf is not installed on the server).</p>@endif
 
 <div class="a-stats">

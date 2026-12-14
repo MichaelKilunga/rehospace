@@ -280,6 +280,11 @@ Route::prefix('admin')->group(function () {
         Route::post('/connect/pinterest/disconnect', [Admin\PinterestController::class, 'disconnect']);
         Route::post('/connect/pinterest/test', [Admin\PinterestController::class, 'test'])->middleware('throttle:5,10');
 
+        Route::get('/payments', [Admin\PaymentsController::class, 'index']);
+        Route::post('/payments/snippe', [Admin\PaymentsController::class, 'save'])->middleware('throttle:10,10');
+        Route::post('/payments/snippe/test', [Admin\PaymentsController::class, 'test'])->middleware('throttle:10,10');
+        Route::post('/payments/snippe/remove', [Admin\PaymentsController::class, 'remove']);
+
         Route::get('/security', [Admin\SecurityController::class, 'index']);
         Route::post('/security/totp/start', [Admin\SecurityController::class, 'start']);
         Route::post('/security/totp/on', [Admin\SecurityController::class, 'enable'])->middleware('throttle:10,10');
