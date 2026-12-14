@@ -19,6 +19,9 @@ class SeoController extends Controller
 
         // The original pages, each with its English and Swahili twin.
         foreach (self::PAGES as $p) {
+            if (\App\Support\SitePage::hidden('en', $p) && \App\Support\SitePage::hidden('sw', $p)) {
+                continue;
+            }
             $clean = $p === 'index' ? '' : $p;
             $urls[] = ['loc' => "$site/$clean", 'alt' => ['en' => "$site/$clean", 'sw' => "$site/sw/$clean"], 'freq' => 'monthly', 'prio' => $p === 'index' ? '1.0' : '0.8'];
             $urls[] = ['loc' => "$site/sw/$clean", 'alt' => ['en' => "$site/$clean", 'sw' => "$site/sw/$clean"], 'freq' => 'monthly', 'prio' => $p === 'index' ? '1.0' : '0.8'];

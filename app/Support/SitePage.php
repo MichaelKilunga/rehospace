@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use App\Models\SitePageVersion;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -13,6 +14,12 @@ use Illuminate\Support\Facades\Cache;
  */
 class SitePage
 {
+    /** Draft copies used by the admin preview: "pages/en/about.html" => html (never set on public requests). */
+    public static array $overrides = [];
+
+    /** Title/description of a draft being previewed: [title, description]. */
+    public static ?array $metaOverride = null;
+
     public static function exists(string $lang, string $page): bool
     {
         return isset(config('site.pages')[$lang][$page]);
@@ -22,6 +29,14 @@ class SitePage
     public static function render(string $lang, string $page): string
     {
         [$title, $desc] = config("site.pages.$lang.$page");
+        $live = self::live($lang, $page);
+        $meta = self::$metaOverride ?? [$live['title'] ?? null, $live['description'] ?? null];
+        if ((string) $meta[0] !== '') {
+            $title = e($meta[0]);
+        }
+        if ((string) $meta[1] !== '') {
+            $desc = e($meta[1]);
+        }
         $body = self::read("pages/$lang/$page.html");
 
         $html = self::assemble($lang, $page, $title, $desc, $body);
@@ -155,8 +170,56 @@ class SitePage
         return $html;
     }
 
+    /** A page switched off in the website editor answers 404. The home and 404 pages can't be hidden. */
+    public static function hidden(string $lang, string $page): bool
+    {
+        return ! in_array($page, ['index', '404'], true) && rescue(fn () => (bool) Setting::get("site.hidden.$lang.$page"), false, false);
+    }
+
+    /** The original file of a page ("about") or partial ("_head", "_footer"). */
+    public static function file(string $lang, string $page): string
+    {
+        return file_get_contents(resource_path('site/'.self::path($lang, $page)));
+    }
+
+    public static function path(string $lang, string $page): string
+    {
+        return str_starts_with($page, '_') ? 'partials/'.$lang.'/'.substr($page, 1).'.html' : "pages/$lang/$page.html";
+    }
+
+    /** What visitors see now: the published version, or the original file. */
+    public static function current(string $lang, string $page): string
+    {
+        return self::live($lang, $page)['html'] ?? self::file($lang, $page);
+    }
+
+    public static function forget(string $lang, string $page): void
+    {
+        Cache::forget("site.live.$lang.$page");
+    }
+
+    /** The published version from the website editor, cached until the next publish. Empty when none (or the database is down). */
+    private static function live(string $lang, string $page): array
+    {
+        return rescue(fn () => Cache::rememberForever("site.live.$lang.$page", function () use ($lang, $page) {
+            $v = SitePageVersion::live($lang, $page);
+
+            return $v ? ['html' => $v->html, 'title' => $v->title, 'description' => $v->description] : [];
+        }), [], false);
+    }
+
     private static function read(string $file): string
     {
+        if (isset(self::$overrides[$file])) {
+            return self::$overrides[$file];
+        }
+        if (preg_match('#^(pages|partials)/(en|sw)/([a-z0-9-]+)\.html$#', $file, $m)) {
+            $live = self::live($m[2], ($m[1] === 'partials' ? '_' : '').$m[3]);
+            if (isset($live['html'])) {
+                return $live['html'];
+            }
+        }
+
         return file_get_contents(resource_path("site/$file"));
     }
 

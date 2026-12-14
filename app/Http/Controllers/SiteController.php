@@ -42,6 +42,9 @@ class SiteController extends Controller
     private function show(string $lang, string $page, int $status = 200): Response
     {
         abort_unless(SitePage::exists($lang, $page), 404);
+        if (SitePage::hidden($lang, $page)) {
+            return $this->show('en', '404', 404);
+        }
 
         return response(SitePage::render($lang, $page), $status)
             ->header('Content-Type', 'text/html; charset=utf-8');

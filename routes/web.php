@@ -199,6 +199,18 @@ Route::prefix('admin')->group(function () {
         Route::post('/store/coupons', [Admin\StoreAdminController::class, 'coupon']);
         Route::post('/store/coupons/{coupon}/toggle', [Admin\StoreAdminController::class, 'toggleCoupon'])->whereNumber('coupon');
     });
+    Route::middleware('admin:website,view')->group(function () {
+        Route::get('/website', [Admin\WebsiteController::class, 'index']);
+        Route::get('/website/preview/{version}', [Admin\WebsiteController::class, 'preview'])->whereNumber('version');
+        Route::get('/website/diff/{version}', [Admin\WebsiteController::class, 'diff'])->whereNumber('version');
+        Route::get('/website/{lang}/{page}', [Admin\WebsiteController::class, 'edit'])->where(['lang' => 'en|sw', 'page' => '_head|_footer|[a-z0-9-]+']);
+    });
+    Route::middleware('admin:website,edit')->group(function () {
+        Route::post('/website/{lang}/{page}', [Admin\WebsiteController::class, 'save'])->where(['lang' => 'en|sw', 'page' => '_head|_footer|[a-z0-9-]+'])->middleware('throttle:30,1');
+        Route::post('/website/{lang}/{page}/restore', [Admin\WebsiteController::class, 'restore'])->where(['lang' => 'en|sw', 'page' => '_head|_footer|[a-z0-9-]+']);
+        Route::post('/website/{lang}/{page}/discard', [Admin\WebsiteController::class, 'discard'])->where(['lang' => 'en|sw', 'page' => '_head|_footer|[a-z0-9-]+']);
+        Route::post('/website/{lang}/{page}/hide', [Admin\WebsiteController::class, 'hide'])->where(['lang' => 'en|sw', 'page' => '_head|_footer|[a-z0-9-]+']);
+    });
     Route::middleware('admin:programmes,view')->group(function () {
         Route::get('/programmes', [Admin\ProgrammesAdminController::class, 'index']);
         Route::get('/programmes/{programme}', [Admin\ProgrammesAdminController::class, 'show'])->whereNumber('programme');

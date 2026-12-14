@@ -24,7 +24,9 @@ class SecurityHeaders
         $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 
         if ($request->is('admin', 'admin/*')) {
-            $response->headers->set('Content-Security-Policy', self::ADMIN_CSP);
+            if (! $response->headers->has('Content-Security-Policy')) {   // the website preview sets its own sandbox
+                $response->headers->set('Content-Security-Policy', self::ADMIN_CSP);
+            }
             $response->headers->set('X-Frame-Options', 'DENY');
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
             $response->headers->set('Cache-Control', 'no-store');
