@@ -26,7 +26,7 @@ return new class extends Migration
             $t->timestamp('unsubscribed_at')->nullable();
             $t->foreignId('member_user_id')->nullable(); // later: member sign-in
             $t->timestamps();
-            $t->index(['confirmed_at', 'unsubscribed_at']);
+            $t->index(['confirmed_at', 'unsubscribed_at'], 'subscribers_active');
         });
 
         Schema::create('campaign_messages', function (Blueprint $t) {
@@ -56,8 +56,8 @@ return new class extends Migration
             $t->string('error', 190)->nullable();
             $t->timestamp('sent_at')->nullable();
             $t->timestamps();
-            $t->unique(['campaign_message_id', 'subscriber_id', 'channel']);
-            $t->index(['status', 'id']);
+            $t->unique(['campaign_message_id', 'subscriber_id', 'channel'], 'campaign_deliveries_once');
+            $t->index(['status', 'id'], 'campaign_deliveries_status');
         });
     }
 
