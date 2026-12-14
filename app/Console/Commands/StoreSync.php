@@ -22,6 +22,13 @@ class StoreSync extends Command
         // Over two hours and still not paid: the phone prompt is long gone.
         StoreOrder::where('status', 'pending')->where('created_at', '<', now()->subHours(2))->update(['status' => 'expired']);
 
+        // Reho Academy payments: the same rules.
+        $billing = app(\App\Services\AcademyBilling::class);
+        \App\Models\AcademyOrder::where('status', 'pending')->where('created_at', '>=', now()->subHours(2))
+            ->where('created_at', '<=', now()->subMinute())->orderBy('id')->limit(50)->get()
+            ->each(fn ($o) => $billing->sync($o));
+        \App\Models\AcademyOrder::where('status', 'pending')->where('created_at', '<', now()->subHours(2))->update(['status' => 'expired']);
+
         return self::SUCCESS;
     }
 }

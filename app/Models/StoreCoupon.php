@@ -11,7 +11,8 @@ class StoreCoupon extends Model
 
     protected $casts = ['active' => 'boolean', 'expires_at' => 'datetime'];
 
-    public static function findUsable(?string $code, StoreProduct $product): ?self
+    /** A coupon tied to a product works only for it; a coupon with no product also works for Reho Academy ($product null). */
+    public static function findUsable(?string $code, ?StoreProduct $product): ?self
     {
         $code = strtoupper(trim((string) $code));
         if ($code === '') {
@@ -19,7 +20,7 @@ class StoreCoupon extends Model
         }
         $c = static::where('code', $code)->where('active', true)->first();
         if (! $c || ($c->expires_at && $c->expires_at->isPast()) || ($c->max_uses !== null && $c->used >= $c->max_uses)
-            || ($c->store_product_id && $c->store_product_id !== $product->id)) {
+            || ($c->store_product_id && $c->store_product_id !== $product?->id)) {
             return null;
         }
 

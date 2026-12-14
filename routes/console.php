@@ -27,3 +27,7 @@ Schedule::command('hub:send-messages')->everyMinute()->withoutOverlapping(10);
 
 // Learning store: check pending payments with Snippe, close the stale ones.
 Schedule::command('hub:store-sync')->everyMinute()->withoutOverlapping(10);
+
+// Reho Academy: live class reminders (about an hour before) and renewal reminders (09:00, Dar es Salaam).
+Schedule::command('hub:academy-remind')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('hub:academy-remind --renewals')->dailyAt('06:00');   // 09:00 EAT (server runs UTC)

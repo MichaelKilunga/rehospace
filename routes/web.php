@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\AcademyController;
 use App\Http\Controllers\Admin;
+use App\Models\AcademyLearner;
+use App\Models\AcademyLesson;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\GoController;
 use App\Http\Controllers\JoinController;
@@ -48,6 +51,9 @@ Route::get('/duka', fn () => redirect('/sw/store', 301));
 Route::get('/store/order/{reference}/status', [StoreController::class, 'status'])->where('reference', 'RS[A-F0-9]{14}')->middleware('throttle:40,1');
 Route::get('/store/{slug}/read/file', [StoreController::class, 'readFile'])->where('slug', '[a-z0-9-]+')->middleware('throttle:30,10');
 Route::get('/store/{slug}/sample', [StoreController::class, 'sample'])->where('slug', '[a-z0-9-]+')->middleware('throttle:20,10');
+Route::get('/shule', fn () => redirect('/sw/academy', 301));
+Route::get('/academy/order/{reference}/status', [AcademyController::class, 'status'])->where('reference', 'RA[A-F0-9]{14}')->middleware('throttle:40,1');
+Route::get('/academy/lesson/{lesson}/file', [AcademyController::class, 'file'])->whereNumber('lesson')->middleware('throttle:30,10');
 Route::post('/webhooks/snippe', [StoreController::class, 'webhook'])->middleware('throttle:60,1');
 foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
     Route::get("$pre/familia", fn (Request $r) => app(JoinController::class)->familia($r, $lang));
@@ -63,6 +69,21 @@ foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
     Route::post("$pre/store/{slug}/buy", fn (Request $r, string $slug) => app()->call([app(StoreController::class), 'buy'], ['request' => $r, 'lang' => $lang, 'slug' => $slug]))->where('slug', '[a-z0-9-]+')->middleware('throttle:10,10');
     Route::get("$pre/store/{slug}/download", fn (Request $r, string $slug) => app()->call([app(StoreController::class), 'download'], ['request' => $r, 'lang' => $lang, 'slug' => $slug]))->where('slug', '[a-z0-9-]+')->middleware('throttle:20,10');
     Route::get("$pre/store/{slug}/read", fn (Request $r, string $slug) => app(StoreController::class)->read($r, $lang, $slug))->where('slug', '[a-z0-9-]+');
+
+    // Reho Academy (switch "academy")
+    Route::get("$pre/academy", fn (Request $r) => app(AcademyController::class)->index($r, $lang));
+    Route::get("$pre/academy/account", fn (Request $r) => app(AcademyController::class)->account($r, $lang));
+    Route::post("$pre/academy/children", fn (Request $r) => app(AcademyController::class)->addChild($r, $lang))->middleware('throttle:10,10');
+    Route::post("$pre/academy/enrol", fn (Request $r) => app(AcademyController::class)->enrolSelf($r, $lang))->middleware('throttle:10,10');
+    Route::post("$pre/academy/learners/{learner}/pin", fn (Request $r, AcademyLearner $learner) => app(AcademyController::class)->changePin($r, $lang, $learner))->whereNumber('learner')->middleware('throttle:10,10');
+    Route::post("$pre/academy/pay", fn (Request $r) => app()->call([app(AcademyController::class), 'pay'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:10,10');
+    Route::get("$pre/academy/order/{reference}", fn (Request $r, string $reference) => app(AcademyController::class)->order($r, $lang, $reference))->where('reference', 'RA[A-F0-9]{14}');
+    Route::get("$pre/academy/kids", fn (Request $r) => app(AcademyController::class)->kidsForm($r, $lang));
+    Route::post("$pre/academy/kids", fn (Request $r) => app(AcademyController::class)->kidsSignin($r, $lang))->middleware('throttle:20,10');
+    Route::post("$pre/academy/kids/signout", fn (Request $r) => app(AcademyController::class)->kidsSignout($r, $lang));
+    Route::get("$pre/academy/learn", fn (Request $r) => app(AcademyController::class)->learn($r, $lang));
+    Route::get("$pre/academy/lesson/{lesson}", fn (Request $r, AcademyLesson $lesson) => app(AcademyController::class)->lesson($r, $lang, $lesson))->whereNumber('lesson');
+    Route::post("$pre/academy/lesson/{lesson}/done", fn (Request $r, AcademyLesson $lesson) => app(AcademyController::class)->done($r, $lang, $lesson))->whereNumber('lesson');
     Route::get("$pre/join", fn (Request $r) => app(JoinController::class)->form($r, $lang));
     Route::post("$pre/join", fn (Request $r) => app()->call([app(JoinController::class), 'store'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:6,10');
     Route::get("$pre/join/confirm", fn (Request $r) => app(JoinController::class)->confirmForm($r, $lang));
@@ -169,6 +190,28 @@ Route::prefix('admin')->group(function () {
         Route::post('/store/coupons', [Admin\StoreAdminController::class, 'coupon']);
         Route::post('/store/coupons/{coupon}/toggle', [Admin\StoreAdminController::class, 'toggleCoupon'])->whereNumber('coupon');
     });
+    Route::middleware('admin:academy,view')->group(function () {
+        Route::get('/academy', [Admin\AcademyAdminController::class, 'index']);
+        Route::get('/academy/tracks/{track}', [Admin\AcademyAdminController::class, 'track'])->whereNumber('track');
+        Route::get('/academy/courses/{course}', [Admin\AcademyAdminController::class, 'course'])->whereNumber('course');
+        Route::get('/academy/learners/{learner}', [Admin\AcademyAdminController::class, 'learner'])->whereNumber('learner');
+        Route::get('/academy/orders/{order}', [Admin\AcademyAdminController::class, 'order'])->whereNumber('order');
+        Route::post('/academy/orders/{order}/check', [Admin\AcademyAdminController::class, 'sync'])->whereNumber('order')->middleware('throttle:20,1');
+    });
+    Route::middleware('admin:academy,edit')->group(function () {
+        Route::post('/academy/tracks/{track}', [Admin\AcademyAdminController::class, 'updateTrack'])->whereNumber('track');
+        Route::post('/academy/tracks/{track}/courses', [Admin\AcademyAdminController::class, 'addCourse'])->whereNumber('track');
+        Route::post('/academy/terms', [Admin\AcademyAdminController::class, 'addTerm']);
+        Route::post('/academy/terms/{term}/delete', [Admin\AcademyAdminController::class, 'deleteTerm'])->whereNumber('term');
+        Route::post('/academy/courses/{course}', [Admin\AcademyAdminController::class, 'updateCourse'])->whereNumber('course');
+        Route::get('/academy/courses/{course}/lessons/new', [Admin\AcademyAdminController::class, 'newLesson'])->whereNumber('course');
+        Route::post('/academy/courses/{course}/lessons', [Admin\AcademyAdminController::class, 'storeLesson'])->whereNumber('course');
+        Route::get('/academy/lessons/{lesson}', [Admin\AcademyAdminController::class, 'lesson'])->whereNumber('lesson');
+        Route::post('/academy/lessons/{lesson}', [Admin\AcademyAdminController::class, 'updateLesson'])->whereNumber('lesson');
+        Route::post('/academy/learners/{learner}/access', [Admin\AcademyAdminController::class, 'giveAccess'])->whereNumber('learner');
+        Route::post('/academy/learners/{learner}/toggle', [Admin\AcademyAdminController::class, 'toggleLearner'])->whereNumber('learner');
+        Route::post('/academy/orders/{order}/refund', [Admin\AcademyAdminController::class, 'refund'])->whereNumber('order');
+    });
     Route::middleware('admin:stats,view')->get('/stats', [Admin\StatsController::class, 'index']);
     Route::middleware('admin:audit,view')->get('/audit', [Admin\AuditController::class, 'index']);
     Route::middleware('admin:server,view')->get('/server', [Admin\ServerController::class, 'index']);
@@ -189,6 +232,7 @@ Route::prefix('admin')->group(function () {
         Route::post('/staff/{user}/invite', [Admin\StaffController::class, 'invite'])->whereNumber('user')->middleware('throttle:10,10');
         Route::post('/staff/{user}/view-as', [Admin\ViewAsController::class, 'staff'])->whereNumber('user');
         Route::post('/subscribers/{subscriber}/view-as', [Admin\ViewAsController::class, 'member'])->whereNumber('subscriber');
+        Route::post('/academy/learners/{learner}/view-as', [Admin\AcademyAdminController::class, 'viewAs'])->whereNumber('learner');
         Route::get('/roles', [Admin\RolesController::class, 'index']);
         Route::post('/roles', [Admin\RolesController::class, 'store']);
         Route::post('/roles/{role}', [Admin\RolesController::class, 'update'])->whereNumber('role');

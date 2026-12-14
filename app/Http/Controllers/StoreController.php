@@ -206,6 +206,12 @@ class StoreController extends Controller
         if ($order) {
             $store->sync($order);
         }
+        // Reho Academy payments use the same webhook.
+        $academy = \App\Models\AcademyOrder::where('status', 'pending')
+            ->where(fn ($q) => $q->where('reference', (string) $ref)->orWhere('gateway_reference', (string) $gateway))->first();
+        if ($academy) {
+            app(\App\Services\AcademyBilling::class)->sync($academy);
+        }
 
         return response()->json(['ok' => true]);
     }

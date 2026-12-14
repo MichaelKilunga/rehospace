@@ -38,6 +38,11 @@ class SeoController extends Controller
             }
         }
 
+        if (Setting::enabled('academy')) {
+            $urls[] = ['loc' => "$site/academy", 'alt' => ['en' => "$site/academy", 'sw' => "$site/sw/academy"], 'freq' => 'weekly', 'prio' => '0.9'];
+            $urls[] = ['loc' => "$site/sw/academy", 'alt' => ['en' => "$site/academy", 'sw' => "$site/sw/academy"], 'freq' => 'weekly', 'prio' => '0.9'];
+        }
+
         if (Setting::enabled('store')) {
             $paths = ['store'];
             foreach (\App\Models\StoreProduct::onSale()->pluck('slug') as $slug) {
