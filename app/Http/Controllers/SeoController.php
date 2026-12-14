@@ -31,6 +31,13 @@ class SeoController extends Controller
             }
         }
 
+        if (Setting::enabled('subscribers')) {
+            foreach (['familia', 'join'] as $p) {
+                $urls[] = ['loc' => "$site/$p", 'alt' => ['en' => "$site/$p", 'sw' => "$site/sw/$p"], 'freq' => 'monthly', 'prio' => '0.7'];
+                $urls[] = ['loc' => "$site/sw/$p", 'alt' => ['en' => "$site/$p", 'sw' => "$site/sw/$p"], 'freq' => 'monthly', 'prio' => '0.7'];
+            }
+        }
+
         if (Setting::enabled('blog')) {
             $latest = Post::live()->max('publish_at');
             foreach (['blog', 'sw/blog'] as $p) {

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\GoController;
+use App\Http\Controllers\JoinController;
 use App\Http\Controllers\LeadController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\PostController;
@@ -38,6 +39,22 @@ Route::get('/p/{code}', [PostController::class, 'share'])->where('code', '[A-Za-
 Route::get('/go/{code}', GoController::class)->where('code', '[A-Za-z0-9]{2,16}')->middleware('throttle:60,1');
 
 Route::post('/lead', [LeadController::class, 'store'])->middleware('throttle:10,1');
+
+// ---------------------------------------------------------------- Familia ya RehoSpace (subscribers): join and stop, by SMS code
+Route::get('/jiunge', fn () => redirect('/sw/join', 301));
+Route::get('/acha', fn () => redirect('/sw/stop', 301));
+foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
+    Route::get("$pre/familia", fn () => app(JoinController::class)->familia($lang));
+    Route::get("$pre/join", fn (Request $r) => app(JoinController::class)->form($r, $lang));
+    Route::post("$pre/join", fn (Request $r) => app()->call([app(JoinController::class), 'store'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:6,10');
+    Route::get("$pre/join/confirm", fn (Request $r) => app(JoinController::class)->confirmForm($r, $lang));
+    Route::post("$pre/join/confirm", fn (Request $r) => app(JoinController::class)->confirm($r, $lang))->middleware('throttle:15,10');
+    Route::post("$pre/join/resend", fn (Request $r) => app()->call([app(JoinController::class), 'resend'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:4,10');
+    Route::get("$pre/stop", fn () => app(JoinController::class)->stopForm($lang));
+    Route::post("$pre/stop", fn (Request $r) => app()->call([app(JoinController::class), 'stop'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:6,10');
+    Route::get("$pre/stop/confirm", fn (Request $r) => app(JoinController::class)->stopConfirmForm($r, $lang));
+    Route::post("$pre/stop/confirm", fn (Request $r) => app(JoinController::class)->stopConfirm($r, $lang))->middleware('throttle:15,10');
+}
 
 // ---------------------------------------------------------------- Free downloads of the offline apps
 $apps = 'rehopos|pillpointone';
@@ -102,6 +119,23 @@ Route::prefix('admin')->group(function () {
         Route::get('/leads.csv', [Admin\LeadsController::class, 'export']);
         Route::post('/leads/{lead}', [Admin\LeadsController::class, 'update']);
     });
+    Route::middleware('admin:subscribers,view')->get('/subscribers', [Admin\SubscribersController::class, 'index']);
+    Route::middleware('admin:subscribers,edit')->group(function () {
+        Route::get('/subscribers.csv', [Admin\SubscribersController::class, 'export']);
+        Route::post('/subscribers/{subscriber}/delete', [Admin\SubscribersController::class, 'destroy'])->whereNumber('subscriber');
+    });
+    Route::middleware('admin:messages,view')->group(function () {
+        Route::get('/messages', [Admin\MessagesController::class, 'index']);
+        Route::get('/messages/{message}', [Admin\MessagesController::class, 'show'])->whereNumber('message');
+    });
+    Route::middleware('admin:messages,edit')->group(function () {
+        Route::get('/messages/new', [Admin\MessagesController::class, 'create']);
+        Route::post('/messages', [Admin\MessagesController::class, 'store']);
+        Route::get('/messages/{message}/edit', [Admin\MessagesController::class, 'edit'])->whereNumber('message');
+        Route::post('/messages/{message}', [Admin\MessagesController::class, 'update'])->whereNumber('message');
+        Route::post('/messages/{message}/delete', [Admin\MessagesController::class, 'destroy'])->whereNumber('message');
+        Route::post('/messages/{message}/send', [Admin\MessagesController::class, 'send'])->whereNumber('message')->middleware('throttle:10,10');
+    });
     Route::middleware('admin:stats,view')->get('/stats', [Admin\StatsController::class, 'index']);
     Route::middleware('admin:audit,view')->get('/audit', [Admin\AuditController::class, 'index']);
     Route::middleware('admin:server,view')->get('/server', [Admin\ServerController::class, 'index']);
@@ -124,6 +158,7 @@ Route::prefix('admin')->group(function () {
         Route::post('/roles', [Admin\RolesController::class, 'store']);
         Route::post('/roles/{role}', [Admin\RolesController::class, 'update'])->whereNumber('role');
         Route::post('/roles/{role}/delete', [Admin\RolesController::class, 'destroy'])->whereNumber('role');
+        Route::post('/messages/daily-limit', [Admin\MessagesController::class, 'limit']);
 
         Route::get('/connect/meta', [Admin\MetaController::class, 'connect']);
         Route::get('/connect/meta/callback', [Admin\MetaController::class, 'callback']);

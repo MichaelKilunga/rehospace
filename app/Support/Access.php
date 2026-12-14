@@ -23,6 +23,8 @@ class Access
         'website' => ['Website', 'See pages and history', 'Edit, preview, publish, restore'],
         'audit' => ['Audit log', 'See the log', '—'],
         'server' => ['Server', 'See the server page', '—'],
+        'subscribers' => ['Subscribers (Familia)', 'See the list', 'Remove people, CSV download'],
+        'messages' => ['Messages to subscribers', 'See messages and results', 'Write and send messages'],
     ];
 
     /** Areas that have nothing to change: "edit" means the same as "view". */
@@ -59,7 +61,7 @@ class Access
     /** First page a staff member may open (their home in the admin). */
     public static function home(): string
     {
-        foreach (['today' => '/admin/today', 'posts' => '/admin/posts', 'leads' => '/admin/leads', 'stats' => '/admin/stats', 'audit' => '/admin/audit', 'server' => '/admin/server'] as $area => $url) {
+        foreach (['today' => '/admin/today', 'posts' => '/admin/posts', 'leads' => '/admin/leads', 'subscribers' => '/admin/subscribers', 'messages' => '/admin/messages', 'stats' => '/admin/stats', 'audit' => '/admin/audit', 'server' => '/admin/server'] as $area => $url) {
             if (self::can($area)) {
                 return $url;
             }

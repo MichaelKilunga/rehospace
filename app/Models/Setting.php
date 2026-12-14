@@ -26,6 +26,7 @@ class Setting extends Model
         'admin_signin_sms' => 'SMS to the owner on an admin sign-in from a new network',
         'indexnow' => 'Tell search engines (IndexNow) the moment a post goes live',
         'staff_access' => 'Staff sign-in (people you add under Staff)',
+        'subscribers' => 'Familia ya RehoSpace: sign-up pages, menu entry and messages',
     ];
 
     public static function get(string $key, $default = null)

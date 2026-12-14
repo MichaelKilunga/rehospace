@@ -25,6 +25,15 @@ return [
         'session_hours' => 12,           // a sign-in lasts at most this long
     ],
 
+    // Familia ya RehoSpace (subscribers): limits for confirmation codes and messages.
+    'subscribers' => [
+        'codes_per_hour' => 60,      // join/stop codes from everyone together (protects SMS credit)
+        'send_per_minute' => 60,     // message SMS sent per minute by hub:send-messages
+        'daily_limit' => 1000,       // default most message SMS per day; the owner can change it in the admin
+        'staff_alert_over' => 50,    // SMS the owner when staff send a message to more people than this
+        'max_parts' => 3,             // longest message, in SMS parts, stop line included
+    ],
+
     // TikTok (Login Kit + Content Posting API). "sandbox" until TikTok approves the app.
     'tiktok' => [
         'mode' => env('TIKTOK_MODE', 'sandbox'),

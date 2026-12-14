@@ -77,7 +77,26 @@ class SitePage
             $alt = '/sw/';
         }
 
+        $sw = $lang === 'sw';
+        $b = $sw ? '/sw' : '';
+        $familia = rescue(fn () => Setting::enabled('subscribers'), false, false);
+
         $vars = [
+            // Familia ya RehoSpace (switch "subscribers"): the menu entry for members, a band above the footer, and the learner sign-up on Careers.
+            '{{NAV_FAMILIA}}' => $familia
+                ? '<a href="'.$b.'/familia" class="nav-item nav-link"><i class="fas fa-user-circle me-1"></i>Familia</a>'
+                : '',
+            '{{JOIN_BAND}}' => $familia
+                ? '<div class="join-band"><p><strong>'.($sw ? 'Jiunge na Familia ya RehoSpace' : 'Join the RehoSpace Family').'</strong>'
+                    .($sw ? 'Habari, ofa na mafunzo kwa SMS. Acha wakati wowote.' : 'News, offers and learning by SMS. Stop any time.').'</p>'
+                    .'<a href="'.$b.'/join" class="btn btn-brand"><i class="fas fa-user-plus me-2"></i>'.($sw ? 'Jiunge bure' : 'Join free').'</a></div>'
+                : '',
+            '{{LEARNER_BAND}}' => $familia
+                ? '    <section class="section pb-0"><div class="container"><div class="join-band" style="background:var(--rs-lilac,#F3EEFB);border-color:var(--rs-lilac-2,#E4DAF7)"><p style="color:var(--rs-text,#3d3550)"><strong style="color:var(--rs-purple,#3B1D6E)">'
+                    .($sw ? 'Jifunze nasi bure kwa SMS' : 'Learn with us by SMS, free').'</strong>'
+                    .($sw ? 'Pokea masomo mafupi na taarifa za nafasi za field na internship zinapofunguliwa.' : 'Get short lessons and news of field and internship openings as they open.').'</p>'
+                    .'<a href="'.$b.'/join?learner=1" class="btn btn-brand"><i class="fas fa-graduation-cap me-2"></i>'.($sw ? 'Jiunge kama mwanafunzi' : 'Join as a learner').'</a></div></div></section>'
+                : '',
             '{{TITLE}}' => $title,
             '{{DESC}}' => $desc,
             '{{PAGE}}' => "$page.html",

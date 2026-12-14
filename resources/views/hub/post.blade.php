@@ -102,6 +102,9 @@
                         </div>
                     @endif
                     @include('hub.follow')
+                    @if (\App\Models\Setting::enabled('subscribers'))
+                        <p class="mt-3 mb-0"><a class="btn btn-outline-brand w-100" href="{{ $sw ? '/sw' : '' }}/join?ref={{ $post->code }}"><i class="fas fa-user-plus me-2"></i>{{ $sw ? 'Jiunge na Familia ya RehoSpace' : 'Join the RehoSpace Family' }}</a></p>
+                    @endif
                 </div>
             </div>
         </div>

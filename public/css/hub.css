@@ -41,3 +41,6 @@
 .hub-follow-links a:hover, .hub-elsewhere a:hover { background: var(--rs-purple, #3B1D6E); color: #fff; }
 .hub-card-sm img { aspect-ratio: 4 / 5; object-fit: cover; }
 .hub-card-sm h3 { font-size: .95rem; margin: 0; }
+.hub-choice{display:flex;gap:.6rem;align-items:center;padding:.7rem .9rem;margin:0 0 .5rem;border:1px solid var(--rs-lilac-2,#E4DAF7);border-radius:12px;background:#FBFAFE;cursor:pointer;font-weight:500}
+.hub-choice input{width:1.15rem;height:1.15rem;flex:0 0 auto;accent-color:var(--rs-violet,#6D3BD1)}
+.hub-choice:has(input:checked){border-color:var(--rs-violet,#6D3BD1);background:#F3EEFB}

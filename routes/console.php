@@ -21,3 +21,6 @@ Schedule::call(function () {
         app(\App\Services\Sms::class)->owner('RehoSpace: the Pinterest connection could not renew. Open /admin and press Connect Pinterest.', 'pin-refresh-'.now()->format('Ymd'));
     }
 })->name('pinterest-refresh')->dailyAt('05:10');
+
+// Familia ya RehoSpace: send waiting message SMS in batches.
+Schedule::command('hub:send-messages')->everyMinute()->withoutOverlapping(10);
