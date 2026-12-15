@@ -21,6 +21,8 @@
     <p class="muted small">Two weeks before it ends, the client gets the next payment link by SMS.</p>
     <label for="o-ag">Agent who brought the client</label>
     <select id="o-ag" name="hub_agent_id"><option value="">No agent</option>@foreach ($agents as $a)<option value="{{ $a->id }}" @selected((int) old('hub_agent_id', $o->hub_agent_id) === $a->id)>{{ $a->code }} {{ $a->name() }}</option>@endforeach</select>
+    <label for="o-pa">Partner who does the work (their share is owed once the client has paid and you mark it delivered)</label>
+    <select id="o-pa" name="partner_id"><option value="">Our own team</option>@foreach ($partners as $p)<option value="{{ $p->id }}" @selected((int) old('partner_id', $o->partner_id) === $p->id)>{{ $p->name }} ({{ $p->share_percent }}%)</option>@endforeach</select>
     <label for="o-no">Our note (the client never sees it)</label><input id="o-no" name="note" maxlength="500" value="{{ old('note', $o->note) }}">
     <button class="a-btn mt">Save draft</button>
 </form>

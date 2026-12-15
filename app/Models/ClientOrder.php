@@ -28,6 +28,11 @@ class ClientOrder extends Model
         return $this->belongsTo(HubAgent::class, 'hub_agent_id');
     }
 
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Professional::class, 'partner_id');
+    }
+
     public function kit(): BelongsTo
     {
         return $this->belongsTo(Kit::class);

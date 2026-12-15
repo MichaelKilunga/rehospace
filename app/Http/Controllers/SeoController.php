@@ -41,9 +41,11 @@ class SeoController extends Controller
             }
         }
 
-        if (Setting::enabled('kits')) {
-            foreach (['kits', 'sw/kits'] as $p) {
-                $urls[] = ['loc' => "$site/$p", 'alt' => ['en' => "$site/kits", 'sw' => "$site/sw/kits"], 'freq' => 'weekly', 'prio' => '0.8'];
+        foreach (['kits', 'partners', 'talent'] as $x) {
+            if (Setting::enabled($x)) {
+                foreach ([$x, "sw/$x"] as $p) {
+                    $urls[] = ['loc' => "$site/$p", 'alt' => ['en' => "$site/$x", 'sw' => "$site/sw/$x"], 'freq' => 'weekly', 'prio' => '0.8'];
+                }
             }
         }
 

@@ -392,7 +392,7 @@ class JoinController extends Controller
             return;
         }
         if ($purpose === 'signin') {
-            abort_unless(Setting::enabled('subscribers') || Setting::enabled('store') || Setting::enabled('learning') || Setting::enabled('agents'), 404);
+            abort_unless(Setting::enabled('subscribers') || Setting::enabled('store') || Setting::enabled('learning') || Setting::enabled('agents') || Setting::enabled('partners') || Setting::enabled('talent'), 404);
 
             return;
         }

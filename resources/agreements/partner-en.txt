@@ -1,0 +1,36 @@
+PARTNERSHIP AGREEMENT: REHOSPACE PARTNER
+
+Between RehoSpace Enterprise, Morogoro, Tanzania ("RehoSpace") and {NAME}, phone {PHONE} ("the Partner").
+Date: {DATE}
+
+1. Our relationship
+The Partner is an independent professional. The Partner is not an employee of RehoSpace and may not sign contracts, borrow or make promises on behalf of RehoSpace.
+
+2. Jobs
+RehoSpace and the Partner agree each job in writing before it starts: what will be done, by when, and what the client will pay. The Partner is free to refuse a job before accepting it.
+
+3. Payment by the client
+The client pays RehoSpace directly. The Partner does not receive client money in any way.
+
+4. The Partner's share
+The Partner earns {SHARE} percent of the amount the client has paid for the job. It becomes due once the client has paid and RehoSpace has confirmed that the work was delivered. If the client is refunded, that share is not due. Each side pays its own taxes.
+
+5. Quality
+RehoSpace reviews the work before it goes to the client. The Partner corrects their own faults at no extra charge within 30 days of delivery.
+
+6. The client and the work
+A client brought by RehoSpace, or served under the RehoSpace name, is a client of RehoSpace. The Partner will not work for that client directly for 12 months after the last job without written permission. Rights in paid work belong to RehoSpace, which passes them to the client as the client's contract says. Tools and code the Partner already had stay theirs, but the client may use them inside that work.
+
+7. Confidentiality and personal data
+The Partner keeps the secrets of RehoSpace and its clients, and uses personal data only for the job, following Tanzania's personal data protection law. When the job ends the Partner returns or deletes that data. This duty continues after the partnership ends.
+
+8. Conduct and the RehoSpace name
+The Partner uses the RehoSpace name and logo only for agreed jobs. Bribery, fraud or taking client money ends the partnership at once.
+
+9. Ending the partnership
+Either side may end it with 14 days' written notice. RehoSpace may suspend it at once if this agreement is broken. Work already delivered and paid for keeps its payment.
+
+10. Disagreements
+We talk first. If we cannot agree within 30 days, the laws of Tanzania apply.
+
+By entering the code sent to {PHONE}, the Partner confirms that they have read and accepted this agreement.

@@ -29,6 +29,7 @@ class Access
         'programmes' => ['Programmes (IPT, internships)', 'Applications and payments', 'Accept, decline, admit; edit intakes'],
         'orders' => ['Client orders and kits', 'Orders, payments, kits and their prices', 'Make orders, send payment links, mark paid or delivered, kits'],
         'agents' => ['Company agents', 'Agents, their clients and earnings', 'Approve or pause agents, record payouts'],
+        'partners' => ['Partners and talent', 'Profiles, jobs and earnings', 'Approve talent, decline, pause, record payouts'],
         'learning' => ['Free lessons', 'Courses, lessons and learners', 'Write courses and lessons, publish, tell learners'],
         'academy' => ['Reho Academy', 'Learners, progress, payments', 'Courses and lessons, tracks, prices, terms, give access'],
     ];
@@ -67,7 +68,7 @@ class Access
     /** First page a staff member may open (their home in the admin). */
     public static function home(): string
     {
-        foreach (['today' => '/admin/today', 'posts' => '/admin/posts', 'leads' => '/admin/leads', 'subscribers' => '/admin/subscribers', 'messages' => '/admin/messages', 'store' => '/admin/store', 'programmes' => '/admin/programmes', 'orders' => '/admin/orders', 'agents' => '/admin/agents', 'learning' => '/admin/learning', 'academy' => '/admin/academy', 'stats' => '/admin/stats', 'audit' => '/admin/audit', 'server' => '/admin/server'] as $area => $url) {
+        foreach (['today' => '/admin/today', 'posts' => '/admin/posts', 'leads' => '/admin/leads', 'subscribers' => '/admin/subscribers', 'messages' => '/admin/messages', 'store' => '/admin/store', 'programmes' => '/admin/programmes', 'orders' => '/admin/orders', 'agents' => '/admin/agents', 'partners' => '/admin/partners', 'learning' => '/admin/learning', 'academy' => '/admin/academy', 'stats' => '/admin/stats', 'audit' => '/admin/audit', 'server' => '/admin/server'] as $area => $url) {
             if (self::can($area)) {
                 return $url;
             }

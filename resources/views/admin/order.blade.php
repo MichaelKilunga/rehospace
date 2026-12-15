@@ -8,7 +8,7 @@
     <p><strong>{{ $money($o->amount_tzs) }}</strong> · {{ $o->number() }} · {{ \App\Models\ClientOrder::KINDS[$o->kind][1] }}</p>
     <p>{{ $o->client_name }} · <a href="tel:+{{ $o->phone }}">+{{ $o->phone }}</a></p>
     @if ($o->details)<p class="a-msg">{{ $o->details }}</p>@endif
-    <p class="muted small">{{ $o->kit ? 'Kit: '.$o->kit->title_en.' · ' : '' }}{{ $o->agent ? 'Agent: '.$o->agent->code.' '.$o->agent->name().' · ' : '' }}{{ $o->renew_months ? 'Renews every '.$o->renew_months.' months · ' : '' }}{{ $o->renews_on ? 'Until '.$o->renews_on->format('d M Y').' · ' : '' }}{{ $o->note }}</p>
+    <p class="muted small">{{ $o->kit ? 'Kit: '.$o->kit->title_en.' · ' : '' }}{{ $o->agent ? 'Agent: '.$o->agent->code.' '.$o->agent->name().' · ' : '' }}{{ $o->partner ? 'Partner: '.$o->partner->name.' '.(float) $o->partner_percent.'% · ' : '' }}{{ $o->renew_months ? 'Renews every '.$o->renew_months.' months · ' : '' }}{{ $o->renews_on ? 'Until '.$o->renews_on->format('d M Y').' · ' : '' }}{{ $o->note }}</p>
     @if ($next)<p class="small"><a href="/admin/orders/{{ $next->id }}">Next renewal: {{ $next->number() }}</a></p>@endif
     @if ($o->status === 'sent')<p class="small">Payment link: <code>{{ $o->payUrl() }}</code></p>@endif
 </section>

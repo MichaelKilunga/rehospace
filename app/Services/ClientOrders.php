@@ -149,6 +149,11 @@ class ClientOrders
                 throw new RuntimeException('not_paid');
             }
             $o->update(['status' => 'delivered', 'delivered_at' => now()]);
+            $share = (int) floor($o->amount_tzs * (float) $o->partner_percent / 100);
+            if ($o->partner_id && $share > 0) {
+                Earning::firstOrCreate(['person_type' => 'partner', 'person_id' => $o->partner_id, 'client_order_id' => $o->id],
+                    ['base_tzs' => $o->amount_tzs, 'mode' => 'share', 'percent' => $o->partner_percent, 'amount_tzs' => $share, 'status' => 'owed']);
+            }
         });
         AuditLog::record('order.delivered', $order->number());
     }

@@ -9,6 +9,7 @@ use App\Models\ClientPayment;
 use App\Models\HubAgent;
 use App\Models\Kit;
 use App\Models\Lead;
+use App\Models\Professional;
 use App\Models\Setting;
 use App\Services\ClientOrders;
 use App\Services\Snippe;
@@ -51,7 +52,8 @@ class OrdersAdminController extends Controller
 
     private function form(ClientOrder $o)
     {
-        return view('admin.order-form', ['o' => $o, 'kits' => Kit::orderBy('sort')->get(), 'agents' => HubAgent::with('subscriber')->where('status', 'active')->get()]);
+        return view('admin.order-form', ['o' => $o, 'kits' => Kit::orderBy('sort')->get(), 'agents' => HubAgent::with('subscriber')->where('status', 'active')->get(),
+            'partners' => Professional::where('kind', 'partner')->where('status', 'active')->whereNotNull('agreed_at')->orderBy('name')->get()]);
     }
 
     public function store(Request $request)
@@ -71,7 +73,7 @@ class OrdersAdminController extends Controller
 
     public function show(ClientOrder $order)
     {
-        return view('admin.order', ['o' => $order->load(['agent.subscriber', 'kit']), 'payments' => $order->payments()->latest('id')->get(),
+        return view('admin.order', ['o' => $order->load(['agent.subscriber', 'kit', 'partner']), 'payments' => $order->payments()->latest('id')->get(),
             'earnings' => $order->earnings()->get(), 'next' => $order->renewed_by_id ? ClientOrder::find($order->renewed_by_id) : null,
             'on' => Setting::enabled('client_orders'), 'canEdit' => Access::can('orders', 'edit'), 'owner' => Access::isOwner()]);
     }
@@ -142,7 +144,7 @@ class OrdersAdminController extends Controller
             'kind' => ['required', Rule::in(array_keys(ClientOrder::KINDS))], 'title' => 'required|string|max:160', 'details' => 'nullable|string|max:3000',
             'client_name' => 'required|string|max:120', 'phone' => 'required|string|max:20', 'lang' => 'required|in:sw,en',
             'amount_tzs' => 'required|integer|min:500|max:100000000', 'renew_months' => 'nullable|integer|min:1|max:24',
-            'kit_id' => 'nullable|exists:kits,id', 'hub_agent_id' => 'nullable|exists:hub_agents,id', 'lead_id' => 'nullable|exists:leads,id', 'note' => 'nullable|string|max:500',
+            'kit_id' => 'nullable|exists:kits,id', 'hub_agent_id' => 'nullable|exists:hub_agents,id', 'lead_id' => 'nullable|exists:leads,id', 'partner_id' => 'nullable|integer', 'note' => 'nullable|string|max:500',
         ]);
         $phone = Phone::normalise($data['phone']);
         if (! $phone) {
@@ -151,6 +153,13 @@ class OrdersAdminController extends Controller
         $data['phone'] = $phone;
         $data['kit_id'] = $data['kind'] === 'kit' ? ($data['kit_id'] ?? null) : null;
         $data['renew_months'] = $data['kind'] === 'support' ? ($data['renew_months'] ?? null) : null;
+        // Only a partner who has signed can be given a job; the share of that day stays with the order.
+        $partner = ! empty($data['partner_id']) ? Professional::where('kind', 'partner')->where('status', 'active')->whereNotNull('agreed_at')->find($data['partner_id']) : null;
+        if (! empty($data['partner_id']) && ! $partner) {
+            throw ValidationException::withMessages(['partner_id' => 'That partner is not active or has not signed the agreement.']);
+        }
+        $data['partner_id'] = $partner?->id;
+        $data['partner_percent'] = $partner?->share_percent;
         $o->fill($data)->save();
         AuditLog::record('order.saved', $o->number(), ['amount' => $o->amount_tzs]);
 
