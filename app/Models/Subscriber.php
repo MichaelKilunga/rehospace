@@ -48,6 +48,7 @@ class Subscriber extends Model
     protected $casts = [
         'topics' => 'array', 'profile' => 'array', 'sms_ok' => 'boolean', 'email_ok' => 'boolean',
         'confirmed_at' => 'datetime', 'unsubscribed_at' => 'datetime', 'pro_until' => 'datetime', 'last_login_at' => 'datetime',
+        'email_confirm_sent_at' => 'datetime', 'email_confirmed_at' => 'datetime',
     ];
 
     public function scopeActive(Builder $q): Builder

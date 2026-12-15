@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Setting;
 use App\Models\Subscriber;
+use App\Services\FamiliaMail;
 use App\Services\Sms;
 use App\Support\Member;
 use App\Support\Phone;
@@ -27,7 +28,7 @@ class JoinController extends Controller
 
     private const MAX_TRIES = 5;
 
-    /** The menu's "Jiunge Reho" entry: a signed-in member sees their library; others can sign in, join, or stop. */
+    /** The header's "Ingia / Sign in" button: a signed-in member sees their library; others can sign in, join, or stop. */
     public function familia(Request $request, string $lang)
     {
         $this->guard('signin');
@@ -38,7 +39,7 @@ class JoinController extends Controller
                     'orders' => $member->orders()->with('product')->latest('id')->limit(20)->get(), 'byOwner' => Member::viewedByOwner($request)])->render());
         }
 
-        return $this->page($lang, 'familia', $sw ? 'Familia ya RehoSpace | Jiunge au Dhibiti Ujumbe Wako' : 'The RehoSpace Family | Join or Manage Your Messages',
+        return $this->page($lang, 'familia', $sw ? 'Ingia au Jiunge | Familia ya RehoSpace' : 'Sign In or Join | The RehoSpace Family',
             $sw ? 'Jiunge na Familia ya RehoSpace upate habari, ofa na mafunzo kwa SMS, au acha kupokea ujumbe.' : 'Join the RehoSpace Family for news, offers and learning by SMS, or stop your messages.',
             view('hub.familia', ['sw' => $sw, 'joinOn' => Setting::enabled('subscribers')])->render());
     }
@@ -205,6 +206,11 @@ class JoinController extends Controller
         $d = $flow['data'];
         $sub = Subscriber::firstOrNew(['phone' => $flow['phone']]);
         $wasActive = $sub->exists && $sub->isActive();
+        // A new or unconfirmed address gets a confirm link (hub:send-messages); one already confirmed stays on.
+        $askEmail = $d['email'] && (! $sub->email_ok || $d['email'] !== $sub->email);
+        if ($askEmail) {
+            $sub->fill(['email_ok' => false, 'email_confirmed_at' => null, 'email_confirm_sent_at' => null]);
+        }
         $sub->fill([
             'name' => $d['name'],
             'email' => $d['email'] ?? $sub->email,
@@ -225,9 +231,13 @@ class JoinController extends Controller
         $request->session()->forget('familia');
         AuditLog::record($wasActive ? 'subscriber.updated' : 'subscriber.joined', 'subscriber '.$sub->id, ['source' => $sub->source, 'ref' => $sub->ref]);
 
+        $mailNote = ! $askEmail || ! FamiliaMail::enabled() ? '' : ($sw
+            ? ' Pia tunakutumia kiungo kwenye barua pepe yako. Kifungue uanze kupokea habari kwa barua pepe; usipokiona, angalia kwenye Spam.'
+            : ' We are also sending a link to your email. Open it to start getting news by email; if you do not see it, check your Spam folder.');
+
         return $this->done($lang, $sw ? 'Karibu kwenye Familia ya RehoSpace!' : 'Welcome to the RehoSpace Family!',
-            $sw ? 'Umethibitishwa. Utapokea SMS kuhusu mambo uliyochagua tu. Kuacha wakati wowote: rehospace.com/acha.'
-                : 'You are confirmed. You will only get SMS about the things you chose. To stop at any time: rehospace.com/stop.');
+            ($sw ? 'Umethibitishwa. Utapokea SMS kuhusu mambo uliyochagua tu. Kuacha wakati wowote: rehospace.com/acha.'
+                : 'You are confirmed. You will only get SMS about the things you chose. To stop at any time: rehospace.com/stop.').$mailNote);
     }
 
     public function resend(Request $request, string $lang, Sms $sms)
@@ -296,13 +306,13 @@ class JoinController extends Controller
             return $fail;
         }
         $sub = Subscriber::where('phone', $flow['phone'])->first();
-        $sub?->update(['unsubscribed_at' => now()]);
+        $sub?->update(['unsubscribed_at' => now(), 'email_ok' => false, 'email_confirm_sent_at' => $sub->email_confirm_sent_at ?? now()]);
         $request->session()->forget('familia');
         AuditLog::record('subscriber.stopped', $sub ? 'subscriber '.$sub->id : null, ['by' => 'sms_code']);
 
         return $this->done($lang, $sw ? 'Umeondolewa' : 'You are unsubscribed',
-            $sw ? 'Hutapokea tena SMS za Familia ya RehoSpace. Ukitaka kurudi, jiunge tena wakati wowote.'
-                : 'You will not get RehoSpace Family SMS again. You are welcome to join again at any time.');
+            $sw ? 'Hutapokea tena SMS wala barua pepe za Familia ya RehoSpace. Ukitaka kurudi, jiunge tena wakati wowote.'
+                : 'You will not get RehoSpace Family SMS or emails again. You are welcome to join again at any time.');
     }
 
     /** Sends a code; returns an error message for the visitor, or null when it went out (or was skipped quietly). */
@@ -392,7 +402,7 @@ class JoinController extends Controller
             return;
         }
         if ($purpose === 'signin') {
-            abort_unless(Setting::enabled('subscribers') || Setting::enabled('store') || Setting::enabled('learning') || Setting::enabled('agents') || Setting::enabled('partners') || Setting::enabled('talent'), 404);
+            abort_unless(SitePage::signinOn(), 404);
 
             return;
         }

@@ -25,10 +25,20 @@ class CampaignMessage extends Model
         return $this->belongsTo(User::class, 'sent_by');
     }
 
-    /** Confirmed, not-stopped subscribers this message is for. */
-    public function audience(): Builder
+    public function hasSms(): bool
     {
-        $q = Subscriber::active()->where('sms_ok', true);
+        return trim((string) $this->sms_text) !== '';
+    }
+
+    public function hasEmail(): bool
+    {
+        return trim((string) $this->email_subject) !== '' && trim((string) $this->email_body) !== '';
+    }
+
+    /** Confirmed, not-stopped subscribers this message is for, on one channel (sms or email). */
+    public function audience(string $channel = 'sms'): Builder
+    {
+        $q = $channel === 'email' ? Subscriber::active()->where('email_ok', true)->whereNotNull('email') : Subscriber::active()->where('sms_ok', true);
         if ($this->lang !== 'all') {
             $q->where('lang', $this->lang);
         }
@@ -55,12 +65,16 @@ class CampaignMessage extends Model
     /** The exact SMS a subscriber gets. */
     public function smsFor(string $lang): string
     {
-        return rtrim($this->sms_text)."\n".SmsText::stopLine($lang);
+        return rtrim((string) $this->sms_text)."\n".SmsText::stopLine($lang);
     }
 
     /** The longest version (by parts) across both languages. */
     public function parts(): int
     {
+        if (! $this->hasSms()) {
+            return 0;
+        }
+
         return max(SmsText::parts($this->smsFor('sw')), SmsText::parts($this->smsFor('en')));
     }
 }

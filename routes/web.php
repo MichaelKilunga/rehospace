@@ -8,6 +8,7 @@ use App\Models\AcademyLearner;
 use App\Models\AcademyLesson;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\GoController;
+use App\Http\Controllers\FamiliaEmailController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\LeadController;
 use Illuminate\Http\Request;
@@ -131,6 +132,11 @@ foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
     Route::get("$pre/join/confirm", fn (Request $r) => app(JoinController::class)->confirmForm($r, $lang));
     Route::post("$pre/join/confirm", fn (Request $r) => app(JoinController::class)->confirm($r, $lang))->middleware('throttle:15,10');
     Route::post("$pre/join/resend", fn (Request $r) => app()->call([app(JoinController::class), 'resend'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:4,10');
+    $signed = ['id' => '\d{1,12}', 'exp' => '\d{1,12}', 'sig' => '[a-f0-9]{64}'];
+    Route::get("$pre/familia/email/confirm/{id}/{exp}/{sig}", fn (int $id, int $exp, string $sig) => app(FamiliaEmailController::class)->confirmForm($lang, $id, $exp, $sig))->where($signed);
+    Route::post("$pre/familia/email/confirm/{id}/{exp}/{sig}", fn (int $id, int $exp, string $sig) => app(FamiliaEmailController::class)->confirm($lang, $id, $exp, $sig))->where($signed);
+    Route::get("$pre/familia/email/stop/{id}/{sig}", fn (int $id, string $sig) => app(FamiliaEmailController::class)->stopForm($lang, $id, $sig))->where($signed);
+    Route::post("$pre/familia/email/stop/{id}/{sig}", fn (int $id, string $sig) => app(FamiliaEmailController::class)->stop($lang, $id, $sig))->where($signed);
     Route::get("$pre/stop", fn () => app(JoinController::class)->stopForm($lang));
     Route::post("$pre/stop", fn (Request $r) => app()->call([app(JoinController::class), 'stop'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:6,10');
     Route::get("$pre/stop/confirm", fn (Request $r) => app(JoinController::class)->stopConfirmForm($r, $lang));
@@ -216,6 +222,7 @@ Route::prefix('admin')->group(function () {
         Route::get('/messages/{message}/edit', [Admin\MessagesController::class, 'edit'])->whereNumber('message');
         Route::post('/messages/{message}', [Admin\MessagesController::class, 'update'])->whereNumber('message');
         Route::post('/messages/{message}/delete', [Admin\MessagesController::class, 'destroy'])->whereNumber('message');
+        Route::post('/messages/{message}/test-email', [Admin\MessagesController::class, 'testEmail'])->whereNumber('message')->middleware('throttle:10,10');
         Route::post('/messages/{message}/send', [Admin\MessagesController::class, 'send'])->whereNumber('message')->middleware('throttle:10,10');
     });
     Route::middleware('admin:store,view')->group(function () {

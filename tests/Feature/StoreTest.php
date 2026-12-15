@@ -102,7 +102,7 @@ class StoreTest extends TestCase
 
     public function test_member_signs_in_with_an_sms_code_and_lands_where_they_were_going(): void
     {
-        $this->get('/sw/familia')->assertOk()->assertSee('Nitumie code')->assertSee('Jiunge Reho');
+        $this->get('/sw/familia')->assertOk()->assertSee('Nitumie code')->assertSee('nav-login', false);
         $this->withSession(['member_intended' => '/sw/store'])->post('/sw/familia/signin', ['phone' => '0712 000 009'])->assertRedirect('/sw/familia/signin/confirm');
         $this->assertSame('255712000009', $this->sms[0]['to']);
         $this->assertSame(0, Subscriber::count());

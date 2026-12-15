@@ -53,7 +53,7 @@
             @elseif ($s->source === 'learner')<span class="a-chip ok">Learner</span>@elseif (! $s->sms_ok)<span class="a-chip">Store account</span>@else<span class="a-chip">Member</span>@endif
             @if ($s->isPro())<span class="a-chip ok">Pro</span>@endif
         </div>
-        <p class="small muted mb-0">{{ \App\Support\Phone::pretty($s->phone) }}{{ $s->email ? ' · '.$s->email : '' }} · {{ strtoupper($s->lang) }} · joined {{ $s->confirmed_at?->timezone('Africa/Dar_es_Salaam')->format('d M Y') }}{{ $s->ref ? ' · from '.$s->ref : '' }}</p>
+        <p class="small muted mb-0">{{ \App\Support\Phone::pretty($s->phone) }}{{ $s->email ? ' · '.$s->email.($s->email_ok ? ' (gets email)' : ' (email not confirmed or stopped)') : '' }} · {{ strtoupper($s->lang) }} · joined {{ $s->confirmed_at?->timezone('Africa/Dar_es_Salaam')->format('d M Y') }}{{ $s->ref ? ' · from '.$s->ref : '' }}</p>
         <p class="small mb-0">{{ collect($s->topics)->map(fn ($t) => \App\Models\Subscriber::topicLabel($t))->implode(' · ') }}</p>
         @if ($s->profile)
             <p class="small muted mb-0">{{ collect([

@@ -27,6 +27,7 @@ class Setting extends Model
         'indexnow' => 'Tell search engines (IndexNow) the moment a post goes live',
         'staff_access' => 'Staff sign-in (people you add under Staff)',
         'subscribers' => 'Familia ya RehoSpace: sign-up pages, menu entry and messages',
+        'subscriber_email' => 'Familia by email: members can confirm an email address, and messages can go out by email too',
         'store' => 'Learning store: store pages and paying by mobile money',
         'store_sale_sms' => 'SMS to the owner on each store sale and Reho Academy payment',
         'programmes' => 'Programmes: IPT, internships and short courses, applications from RehoForms, payment links',

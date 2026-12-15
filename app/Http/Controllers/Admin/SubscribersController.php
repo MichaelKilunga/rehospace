@@ -36,12 +36,12 @@ class SubscribersController extends Controller
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Name', 'Phone', 'Email', 'Language', 'Topics', 'Learner level', 'Interests', 'Situation', 'Mode', 'School', 'From post', 'Joined', 'Stopped']);
+            fputcsv($out, ['Name', 'Phone', 'Email', 'Language', 'Topics', 'Learner level', 'Interests', 'Situation', 'Mode', 'School', 'From post', 'Joined', 'Stopped', 'Gets email']);
             foreach ($rows as $s) {
                 $p = $s->profile ?? [];
                 fputcsv($out, array_map([$this, 'safe'], [$s->name, $s->phone, $s->email, $s->lang, implode(' ', $s->topics ?? []),
                     $p['level'] ?? '', implode(' ', $p['interests'] ?? []), $p['situation'] ?? '', $p['mode'] ?? '', $p['school'] ?? '',
-                    $s->ref, $s->confirmed_at?->format('Y-m-d'), $s->unsubscribed_at?->format('Y-m-d')]));
+                    $s->ref, $s->confirmed_at?->format('Y-m-d'), $s->unsubscribed_at?->format('Y-m-d'), $s->isActive() && $s->email_ok ? 'yes' : 'no']));
             }
             fclose($out);
         }, 'familia-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);

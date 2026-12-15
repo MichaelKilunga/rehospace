@@ -566,3 +566,15 @@ a.mini-tile:hover { border-color: var(--rs-violet); color: var(--rs-ink); transf
 .join-band { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); border-radius: 18px; padding: 1.25rem 1.5rem; display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 2.5rem; }
 .join-band p { margin: 0; }
 .join-band strong { display: block; font-size: 1.15rem; color: #fff; }
+
+/* Sign-in button: always in the header, next to the burger on phones and last in the bar on computers */
+.nav-login { margin-left: auto; margin-right: .35rem; white-space: nowrap; font-family: "Poppins", sans-serif; font-weight: 600; color: var(--rs-purple); border: 1.5px solid var(--rs-purple); border-radius: 999px; padding: .45rem .9rem; }
+.nav-login:hover, .nav-login:focus { background: var(--rs-purple); color: #fff; }
+@media (min-width: 992px) { .nav-login { order: 3; margin: 0 0 0 .5rem; padding: .35rem .8rem; } }
+@media (max-width: 575.98px) {
+    .navbar-brand { margin-right: .4rem; }
+    .navbar-brand img { height: 34px; }
+    .navbar-brand .brand-text { font-size: 1.1rem; margin-left: .35rem; }
+    .navbar-brand .brand-text small { display: none; }
+}
+@media (max-width: 349.98px) { .navbar-brand .brand-text { display: none; } }

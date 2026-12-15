@@ -41,6 +41,9 @@
 
                         <label class="form-label fw-semibold" for="je">{{ $sw ? 'Barua pepe' : 'Email' }} <span class="text-muted fw-normal">({{ $sw ? 'si lazima' : 'optional' }})</span></label>
                         <input id="je" type="email" name="email" class="form-control mb-3 @error('email') is-invalid @enderror" value="{{ old('email') }}" maxlength="190" autocomplete="email">
+                        @if (\App\Services\FamiliaMail::enabled())
+                            <p class="small text-muted">{{ $sw ? 'Ukiiweka, utapata habari kwa barua pepe pia. Tutakutumia kiungo cha kuithibitisha.' : 'Add it to get our news by email too. We will send you a link to confirm it.' }}</p>
+                        @endif
                         @error('email')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
 
                         @if ($learner)

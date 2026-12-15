@@ -34,6 +34,17 @@ return [
         'max_parts' => 3,             // longest message, in SMS parts, stop line included
     ],
 
+    // Email to Familia members: the server's own mail program, which signs for rehospace.com.
+    'mail' => [
+        'mailer' => env('HUB_MAILER', env('APP_ENV') === 'production' ? 'sendmail' : 'log'),
+        'from' => 'noreply@rehospace.com',
+        'name' => 'RehoSpace',
+        'reply_to' => 'support@rehospace.com',
+        'send_per_minute' => 20,
+        'confirms_per_hour' => 60,   // "confirm your email" links from everyone together
+        'daily_limit' => 300,        // default most message emails per day; the owner can change it in the admin
+    ],
+
     // TikTok (Login Kit + Content Posting API). "sandbox" until TikTok approves the app.
     'tiktok' => [
         'mode' => env('TIKTOK_MODE', 'sandbox'),

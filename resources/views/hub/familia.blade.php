@@ -2,9 +2,9 @@
 @php $b = $sw ? '/sw' : ''; @endphp
 <section class="page-hero">
     <div class="container">
-        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $b }}/">{{ $sw ? 'Mwanzo' : 'Home' }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ $sw ? 'Jiunge Reho' : 'Join Reho' }}</li></ol></nav>
-        <h1>{{ $sw ? 'Familia ya RehoSpace' : 'The RehoSpace Family' }}</h1>
-        <p class="lead mt-3">{{ $sw ? 'Wateja, wanafunzi na marafiki wa RehoSpace: habari, ofa na mafunzo kwenye simu yako.' : 'Customers, learners and friends of RehoSpace: news, offers and learning on your phone.' }}</p>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $b }}/">{{ $sw ? 'Mwanzo' : 'Home' }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ $sw ? 'Ingia' : 'Sign in' }}</li></ol></nav>
+        <h1>{{ $sw ? 'Ingia au jiunge' : 'Sign in or join' }}</h1>
+        <p class="lead mt-3">{{ $sw ? 'Familia ya RehoSpace. Wateja, wanafunzi na marafiki wa RehoSpace: habari, ofa na mafunzo kwenye simu yako.' : 'The RehoSpace Family. Customers, learners and friends: news, offers and learning on your phone.' }}</p>
     </div>
     @{{MOUNTAINS}}
 </section>
@@ -43,6 +43,15 @@
                 </div>
             </div>
             @endif
+        </div>
+        <div class="hub-dl mt-4 text-center">
+            <h2 class="h5">{{ $sw ? 'Unataka kuingia kwenye mfumo wako?' : 'Looking for your system\'s login?' }}</h2>
+            <p class="text-muted">{{ $sw ? 'Kila mfumo una ukurasa wake wa kuingia. Chagua unaotumia:' : 'Each system has its own sign-in page. Choose the one you use:' }}</p>
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+                @foreach (['PillPointOne' => 'https://pillpointone.com/login', 'RehoPOS' => 'https://rehopos.com/login', 'DaycareMIS' => 'https://daycare.rehospace.com/login', 'PushSMS' => 'https://pushsms.rehospace.com/login'] as $app => $url)
+                    <a class="btn btn-outline-brand" href="{{ $url }}">{{ $app }}</a>
+                @endforeach
+            </div>
         </div>
         <p class="text-center small text-muted mt-4 mb-0"><i class="fas fa-lock me-1"></i>{{ $sw ? 'Wafanyakazi wa RehoSpace:' : 'RehoSpace staff:' }} <a href="/admin/login">{{ $sw ? 'ingia hapa' : 'sign in here' }}</a></p>
     </div>

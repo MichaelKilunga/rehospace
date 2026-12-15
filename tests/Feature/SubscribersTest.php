@@ -119,11 +119,18 @@ class SubscribersTest extends TestCase
     {
         $this->get('/')->assertSee('/familia', false)->assertSee('join-band', false);
         $this->get('/sw/')->assertSee('href="/sw/familia"', false);
-        $this->get('/sw/familia')->assertOk()->assertSee('Jiunge kama mwanafunzi');
+        $this->get('/sw/familia')->assertOk()->assertSee('Jiunge kama mwanafunzi')->assertSee('https://pillpointone.com/login', false);
+        $this->get('/sw/')->assertSee('nav-login', false)->assertSee('Ingia</a>', false);
+        $this->get('/blog')->assertDontSee('{{NAV_LOGIN}}', false);
+        $m = Subscriber::create(['phone' => '255712000099', 'topics' => [], 'confirmed_at' => now()]);
+        $this->withSession(['member_id' => $m->id, 'member_since' => time()])->get('/')->assertSee('Account</a>', false);
+        $this->flushSession();
+        $m->delete();
 
         Setting::put('switch.subscribers', '0');
         $this->get('/')->assertDontSee('/familia', false)->assertDontSee('join-band', false);
         $this->get('/careers')->assertDontSee('learner=1', false);
+        $this->get('/')->assertDontSee('nav-login', false);
         $this->get('/familia')->assertNotFound();
         $this->get('/join')->assertNotFound();
         $this->post('/join', ['name' => 'A', 'phone' => '0712345678', 'topics' => ['offers']])->assertNotFound();
