@@ -37,6 +37,10 @@
         @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
         @if (session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
+        @if (\App\Models\Setting::enabled('agents') && \App\Models\HubAgent::where('subscriber_id', $m->id)->exists())
+            <p class="mb-4"><a class="btn btn-brand" href="{{ $b }}/agent"><i class="fas fa-handshake me-2"></i>{{ $sw ? 'Eneo la wakala' : 'Agent area' }}</a></p>
+        @endif
+
         <h2 class="h4 mb-3"><i class="fas fa-book-open me-2"></i>{{ $sw ? 'Maktaba yangu' : 'My library' }}</h2>
         @if ($library->isEmpty())
             <div class="hub-dl mb-4">

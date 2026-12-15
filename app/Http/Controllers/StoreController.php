@@ -219,6 +219,12 @@ class StoreController extends Controller
             app(\App\Services\Programmes::class)->sync($prog);
         }
 
+        $client = \App\Models\ClientPayment::where('status', 'pending')
+            ->where(fn ($q) => $q->where('reference', (string) $ref)->orWhere('gateway_reference', (string) $gateway))->first();
+        if ($client) {
+            app(\App\Services\ClientOrders::class)->sync($client);
+        }
+
         return response()->json(['ok' => true]);
     }
 

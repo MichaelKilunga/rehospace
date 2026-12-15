@@ -37,3 +37,6 @@ Schedule::command('hub:programmes-tick')->hourly()->withoutOverlapping(10);
 
 // Free courses: the next lesson by SMS when it is due.
 Schedule::command('hub:learn-drip')->everyThirtyMinutes()->withoutOverlapping(10);
+
+// Support contracts ending within 14 days: next payment link by SMS.
+Schedule::command('hub:order-renewals')->dailyAt('06:15')->withoutOverlapping(10);   // 09:15 EAT

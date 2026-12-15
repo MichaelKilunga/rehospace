@@ -36,6 +36,13 @@ class StoreSync extends Command
             ->each(fn ($p) => $programmes->sync($p));
         \App\Models\ProgrammePayment::where('status', 'pending')->where('created_at', '<', now()->subHours(2))->update(['status' => 'expired']);
 
+        // Client orders.
+        $clients = app(\App\Services\ClientOrders::class);
+        \App\Models\ClientPayment::where('status', 'pending')->where('created_at', '>=', now()->subHours(2))
+            ->where('created_at', '<=', now()->subMinute())->orderBy('id')->limit(50)->get()
+            ->each(fn ($p) => $clients->sync($p));
+        \App\Models\ClientPayment::where('status', 'pending')->where('created_at', '<', now()->subHours(2))->update(['status' => 'expired']);
+
         return self::SUCCESS;
     }
 }

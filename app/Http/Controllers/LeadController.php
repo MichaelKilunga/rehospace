@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HubAgent;
 use App\Models\Lead;
 use App\Models\Setting;
 use App\Services\Sms;
@@ -34,7 +35,7 @@ class LeadController extends Controller
             'product' => ['nullable', 'string', 'max:30'],
             'message' => ['nullable', 'string', 'max:1000'],
             'ref' => ['nullable', 'string', 'max:16'],
-            'source' => ['nullable', 'in:blog,share,contact,agent'],
+            'source' => ['nullable', 'in:blog,share,contact,agent,kit,talent'],
             'area' => ['nullable', 'string', 'max:80'],
             'sells' => ['nullable', 'array', 'max:5'],
             'sells.*' => ['in:'.implode(',', array_keys(self::SELLS))],
@@ -62,6 +63,8 @@ class LeadController extends Controller
             'product' => $data['product'] ?? null,
             'message' => $data['message'] ?? null,
             'ref' => $ref,
+            // Came through an agent's link (/a/CODE): the client is theirs.
+            'hub_agent_id' => ($data['source'] ?? null) !== 'agent' && Setting::enabled('agents') ? HubAgent::active($request->cookie(HubAgent::COOKIE))?->id : null,
         ]);
 
         if (Setting::enabled('leads_sms')) {

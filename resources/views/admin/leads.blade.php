@@ -41,6 +41,7 @@
                 <a class="a-btn sm" href="tel:+{{ $l->phone }}"><i class="fas fa-phone"></i> Call</a>
                 <a class="a-btn sm ghost" href="https://wa.me/{{ $l->phone }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>
             @endif
+            @if (\App\Support\Access::can('orders', 'edit'))<a class="a-btn sm ghost" href="/admin/orders/new?lead={{ $l->id }}">Make an order</a>@endif
             @if ($canLeads)
             <form method="post" action="/admin/leads/{{ $l->id }}" class="a-actions wrap">@csrf
                 @foreach ($statuses as $k => $v)

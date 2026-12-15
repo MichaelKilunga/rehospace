@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AcademyController;
+use App\Http\Controllers\AgentController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Admin;
 use App\Models\AcademyLearner;
 use App\Models\AcademyLesson;
@@ -58,6 +60,8 @@ Route::get('/academy/order/{reference}/status', [AcademyController::class, 'stat
 Route::get('/academy/lesson/{lesson}/file', [AcademyController::class, 'file'])->whereNumber('lesson')->middleware('throttle:30,10');
 Route::get('/mafunzo', fn () => redirect('/sw/programmes', 301));
 Route::get('/jifunze', fn () => redirect('/sw/learn', 301));
+Route::get('/a/{code}', [AgentController::class, 'link'])->where('code', '[A-Za-z0-9]{4,12}')->middleware('throttle:60,1');
+Route::get('/order/{token}/status', [OrderController::class, 'status'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:40,1');
 Route::post('/api/programmes/applications', [ProgrammeController::class, 'webhook'])->middleware('throttle:120,1');
 Route::get('/programmes/pay/{token}/status', [ProgrammeController::class, 'status'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:40,1');
 Route::post('/webhooks/snippe', [StoreController::class, 'webhook'])->middleware('throttle:60,1');
@@ -77,6 +81,13 @@ foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
     Route::get("$pre/store/{slug}/read", fn (Request $r, string $slug) => app(StoreController::class)->read($r, $lang, $slug))->where('slug', '[a-z0-9-]+');
 
     // Programmes: IPT, internships, short courses (switch "programmes")
+    // Client payment links, hardware kits, the agent's own area (switches "client_orders", "kits", "agents")
+    Route::get("$pre/order/{token}", fn (string $token) => app(OrderController::class)->show($lang, $token))->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1');
+    Route::post("$pre/order/{token}", fn (Request $r, string $token) => app()->call([app(OrderController::class), 'pay'], ['request' => $r, 'lang' => $lang, 'token' => $token]))->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:10,10');
+    Route::get("$pre/kits", fn () => app(OrderController::class)->kits($lang));
+    Route::get("$pre/agent", fn (Request $r) => app(AgentController::class)->area($r, $lang));
+    Route::post("$pre/agent/client", fn (Request $r) => app()->call([app(AgentController::class), 'addClient'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:20,10');
+
     // Free lessons (switch "learning")
     Route::get("$pre/learn", fn (Request $r) => app(LearnController::class)->index($r, $lang));
     Route::get("$pre/learn/stop/{token}", fn (string $token) => app(LearnController::class)->stopForm($lang, $token))->where('token', '[A-Za-z0-9]{32}');
@@ -209,6 +220,29 @@ Route::prefix('admin')->group(function () {
         Route::post('/store/coupons', [Admin\StoreAdminController::class, 'coupon']);
         Route::post('/store/coupons/{coupon}/toggle', [Admin\StoreAdminController::class, 'toggleCoupon'])->whereNumber('coupon');
     });
+    Route::middleware('admin:orders,view')->group(function () {
+        Route::get('/orders', [Admin\OrdersAdminController::class, 'index']);
+        Route::get('/orders/{order}', [Admin\OrdersAdminController::class, 'show'])->whereNumber('order');
+        Route::post('/orders/payments/{payment}/check', [Admin\OrdersAdminController::class, 'check'])->whereNumber('payment')->middleware('throttle:20,1');
+    });
+    Route::middleware('admin:orders,edit')->group(function () {
+        Route::get('/orders/new', [Admin\OrdersAdminController::class, 'create']);
+        Route::post('/orders', [Admin\OrdersAdminController::class, 'store']);
+        Route::get('/orders/{order}/edit', [Admin\OrdersAdminController::class, 'edit'])->whereNumber('order');
+        Route::post('/orders/{order}/edit', [Admin\OrdersAdminController::class, 'update'])->whereNumber('order');
+        Route::post('/orders/{order}/act', [Admin\OrdersAdminController::class, 'act'])->whereNumber('order')->middleware('throttle:20,1');
+        Route::post('/orders/kits', [Admin\OrdersAdminController::class, 'saveKit']);
+        Route::post('/orders/kits/{kit}', [Admin\OrdersAdminController::class, 'saveKit'])->whereNumber('kit');
+    });
+    Route::middleware('admin:agents,view')->group(function () {
+        Route::get('/agents', [Admin\AgentsAdminController::class, 'index']);
+        Route::get('/agents/{agent}', [Admin\AgentsAdminController::class, 'show'])->whereNumber('agent');
+    });
+    Route::middleware('admin:agents,edit')->group(function () {
+        Route::post('/agents', [Admin\AgentsAdminController::class, 'store'])->middleware('throttle:20,10');
+        Route::post('/agents/{agent}/toggle', [Admin\AgentsAdminController::class, 'toggle'])->whereNumber('agent');
+        Route::post('/payouts/{type}/{id}', [Admin\AgentsAdminController::class, 'payout'])->where(['type' => 'agent', 'id' => '[0-9]+']);
+    });
     Route::middleware('admin:learning,view')->group(function () {
         Route::get('/learning', [Admin\LearningAdminController::class, 'index']);
         Route::get('/learning/courses/{course}', [Admin\LearningAdminController::class, 'course'])->whereNumber('course');
@@ -291,6 +325,7 @@ Route::prefix('admin')->group(function () {
         Route::post('/staff/{user}/invite', [Admin\StaffController::class, 'invite'])->whereNumber('user')->middleware('throttle:10,10');
         Route::post('/staff/{user}/view-as', [Admin\ViewAsController::class, 'staff'])->whereNumber('user');
         Route::post('/subscribers/{subscriber}/view-as', [Admin\ViewAsController::class, 'member'])->whereNumber('subscriber');
+        Route::post('/agents/rates', [Admin\AgentsAdminController::class, 'rates']);
         Route::post('/programmes/secret', [Admin\ProgrammesAdminController::class, 'secret']);
         Route::post('/academy/learners/{learner}/view-as', [Admin\AcademyAdminController::class, 'viewAs'])->whereNumber('learner');
         Route::get('/roles', [Admin\RolesController::class, 'index']);

@@ -41,6 +41,12 @@ class SeoController extends Controller
             }
         }
 
+        if (Setting::enabled('kits')) {
+            foreach (['kits', 'sw/kits'] as $p) {
+                $urls[] = ['loc' => "$site/$p", 'alt' => ['en' => "$site/kits", 'sw' => "$site/sw/kits"], 'freq' => 'weekly', 'prio' => '0.8'];
+            }
+        }
+
         // Free lessons: each course is in one language, so there is no twin to point at.
         if (Setting::enabled('learning')) {
             foreach (['learn', 'sw/learn'] as $p) {
