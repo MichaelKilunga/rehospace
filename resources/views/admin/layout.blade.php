@@ -28,7 +28,7 @@
     @php
         $nav = array_filter([
             '/admin' => ['fas fa-house', 'Home', 'owner'], '/admin/posts' => ['fas fa-calendar-days', 'Posts', 'posts'], '/admin/today' => ['fas fa-hand-pointer', 'Today', 'today'],
-            '/admin/leads' => ['fas fa-user-group', 'Leads', 'leads'], '/admin/subscribers' => ['fas fa-people-roof', 'Familia', 'subscribers'], '/admin/messages' => ['fas fa-comment-sms', 'Messages', 'messages'], '/admin/store' => ['fas fa-store', 'Store', 'store'], '/admin/programmes' => ['fas fa-user-graduate', 'Programmes', 'programmes'], '/admin/academy' => ['fas fa-graduation-cap', 'Academy', 'academy'],
+            '/admin/leads' => ['fas fa-user-group', 'Leads', 'leads'], '/admin/subscribers' => ['fas fa-people-roof', 'Familia', 'subscribers'], '/admin/messages' => ['fas fa-comment-sms', 'Messages', 'messages'], '/admin/store' => ['fas fa-store', 'Store', 'store'], '/admin/programmes' => ['fas fa-user-graduate', 'Programmes', 'programmes'], '/admin/learning' => ['fas fa-book-open-reader', 'Lessons', 'learning'], '/admin/academy' => ['fas fa-graduation-cap', 'Academy', 'academy'],
             '/admin/website' => ['fas fa-pen-ruler', 'Website', 'website'], '/admin/stats' => ['fas fa-chart-simple', 'Stats', 'stats'], '/admin/audit' => ['fas fa-clock-rotate-left', 'Audit log', 'audit'],
             '/admin/server' => ['fas fa-server', 'Server', 'server'], '/admin/staff' => ['fas fa-id-badge', 'Staff', 'owner'], '/admin/payments' => ['fas fa-money-bill-wave', 'Payments', 'owner'], '/admin/security' => ['fas fa-shield-halved', 'Security', 'owner'],
             '/admin/me' => ['fas fa-user', 'My account', 'staff'],

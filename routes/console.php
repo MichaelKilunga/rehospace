@@ -34,3 +34,6 @@ Schedule::command('hub:academy-remind --renewals')->dailyAt('06:00');   // 09:00
 
 // Programmes: pay reminders and releasing unpaid places.
 Schedule::command('hub:programmes-tick')->hourly()->withoutOverlapping(10);
+
+// Free courses: the next lesson by SMS when it is due.
+Schedule::command('hub:learn-drip')->everyThirtyMinutes()->withoutOverlapping(10);

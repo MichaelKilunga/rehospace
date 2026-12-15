@@ -13,7 +13,7 @@ class CampaignMessage extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['topics' => 'array', 'learners_only' => 'boolean', 'sent_at' => 'datetime'];
+    protected $casts = ['profile' => 'array', 'topics' => 'array', 'learners_only' => 'boolean', 'sent_at' => 'datetime'];
 
     public function deliveries(): HasMany
     {
@@ -34,6 +34,12 @@ class CampaignMessage extends Model
         }
         if ($this->learners_only) {
             $q->where('source', 'learner');
+        }
+        if (! empty($this->profile['level'])) {
+            $q->where('profile->level', $this->profile['level']);
+        }
+        if (! empty($this->profile['interest'])) {
+            $q->whereJsonContains('profile->interests', $this->profile['interest']);
         }
         if ($this->topics) {
             $q->where(function (Builder $w) {

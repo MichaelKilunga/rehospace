@@ -8,7 +8,7 @@
     <h2>What they get</h2>
     <pre class="a-sms">{{ $m->smsFor('sw') }}</pre>
     <p class="small muted">{{ $parts }} SMS each · English members get the same text with "{{ \App\Support\SmsText::stopLine('en') }}".</p>
-    <p class="small">For: {{ $m->topics ? collect($m->topics)->map(fn ($t) => \App\Models\Subscriber::topicLabel($t))->implode(', ') : 'everyone' }}{{ $m->learners_only ? ' · learners only' : '' }}{{ $m->lang !== 'all' ? ' · '.strtoupper($m->lang).' members' : '' }}</p>
+    <p class="small">For: {{ $m->topics ? collect($m->topics)->map(fn ($t) => \App\Models\Subscriber::topicLabel($t))->implode(', ') : 'everyone' }}{{ $m->learners_only ? ' · learners only' : '' }}{{ $m->lang !== 'all' ? ' · '.strtoupper($m->lang).' members' : '' }}@if ($m->profile) · level/interest: {{ collect($m->profile)->map(fn ($v, $k) => \App\Models\Subscriber::PROFILE[$k === 'interest' ? 'interests' : $k][$v][1] ?? $v)->implode(', ') }}@endif</p>
 </section>
 
 @if ($m->status === 'draft')

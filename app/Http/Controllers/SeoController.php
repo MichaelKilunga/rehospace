@@ -41,6 +41,20 @@ class SeoController extends Controller
             }
         }
 
+        // Free lessons: each course is in one language, so there is no twin to point at.
+        if (Setting::enabled('learning')) {
+            foreach (['learn', 'sw/learn'] as $p) {
+                $urls[] = ['loc' => "$site/$p", 'alt' => ['en' => "$site/learn", 'sw' => "$site/sw/learn"], 'freq' => 'weekly', 'prio' => '0.8'];
+            }
+            foreach (\App\Models\LearnCourse::where('status', 'published')->get() as $c) {
+                $urls[] = ['loc' => $site.$c->url(), 'alt' => [$c->lang => $site.$c->url()], 'freq' => 'weekly', 'prio' => '0.7'];
+                foreach ($c->liveLessons() as $l) {
+                    $u = $site.$c->url().'/'.$l->slug;
+                    $urls[] = ['loc' => $u, 'alt' => [$c->lang => $u], 'freq' => 'monthly', 'prio' => '0.6'];
+                }
+            }
+        }
+
         if (Setting::enabled('programmes')) {
             $urls[] = ['loc' => "$site/programmes", 'alt' => ['en' => "$site/programmes", 'sw' => "$site/sw/programmes"], 'freq' => 'weekly', 'prio' => '0.8'];
             $urls[] = ['loc' => "$site/sw/programmes", 'alt' => ['en' => "$site/programmes", 'sw' => "$site/sw/programmes"], 'freq' => 'weekly', 'prio' => '0.8'];

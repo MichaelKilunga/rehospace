@@ -9,6 +9,7 @@ use App\Http\Controllers\GoController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\LeadController;
 use Illuminate\Http\Request;
+use App\Http\Controllers\LearnController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProgrammeController;
 use App\Http\Controllers\SeoController;
@@ -56,6 +57,7 @@ Route::get('/shule', fn () => redirect('/sw/academy', 301));
 Route::get('/academy/order/{reference}/status', [AcademyController::class, 'status'])->where('reference', 'RA[A-F0-9]{14}')->middleware('throttle:40,1');
 Route::get('/academy/lesson/{lesson}/file', [AcademyController::class, 'file'])->whereNumber('lesson')->middleware('throttle:30,10');
 Route::get('/mafunzo', fn () => redirect('/sw/programmes', 301));
+Route::get('/jifunze', fn () => redirect('/sw/learn', 301));
 Route::post('/api/programmes/applications', [ProgrammeController::class, 'webhook'])->middleware('throttle:120,1');
 Route::get('/programmes/pay/{token}/status', [ProgrammeController::class, 'status'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:40,1');
 Route::post('/webhooks/snippe', [StoreController::class, 'webhook'])->middleware('throttle:60,1');
@@ -75,6 +77,14 @@ foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
     Route::get("$pre/store/{slug}/read", fn (Request $r, string $slug) => app(StoreController::class)->read($r, $lang, $slug))->where('slug', '[a-z0-9-]+');
 
     // Programmes: IPT, internships, short courses (switch "programmes")
+    // Free lessons (switch "learning")
+    Route::get("$pre/learn", fn (Request $r) => app(LearnController::class)->index($r, $lang));
+    Route::get("$pre/learn/stop/{token}", fn (string $token) => app(LearnController::class)->stopForm($lang, $token))->where('token', '[A-Za-z0-9]{32}');
+    Route::post("$pre/learn/stop/{token}", fn (string $token) => app()->call([app(LearnController::class), 'stop'], ['lang' => $lang, 'token' => $token]))->where('token', '[A-Za-z0-9]{32}');
+    Route::get("$pre/learn/{course}", fn (Request $r, string $course) => app(LearnController::class)->course($r, $lang, $course))->where('course', '[a-z0-9-]{1,80}');
+    Route::post("$pre/learn/{course}/sms", fn (Request $r, string $course) => app()->call([app(LearnController::class), 'enrol'], ['request' => $r, 'lang' => $lang, 'slug' => $course]))->where('course', '[a-z0-9-]{1,80}')->middleware('throttle:10,10');
+    Route::get("$pre/learn/{course}/{lesson}", fn (Request $r, string $course, string $lesson) => app(LearnController::class)->lesson($r, $lang, $course, $lesson))->where(['course' => '[a-z0-9-]{1,80}', 'lesson' => '[a-z0-9-]{1,80}']);
+
     Route::get("$pre/programmes", fn () => app(ProgrammeController::class)->index($lang));
     Route::get("$pre/programmes/pay/{token}", fn (Request $r, string $token) => app(ProgrammeController::class)->payPage($r, $lang, $token))->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:30,1');
     Route::post("$pre/programmes/pay/{token}", fn (Request $r, string $token) => app()->call([app(ProgrammeController::class), 'pay'], ['request' => $r, 'lang' => $lang, 'token' => $token]))->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:10,10');
@@ -198,6 +208,19 @@ Route::prefix('admin')->group(function () {
         Route::post('/store/products/{product}', [Admin\StoreAdminController::class, 'update'])->whereNumber('product');
         Route::post('/store/coupons', [Admin\StoreAdminController::class, 'coupon']);
         Route::post('/store/coupons/{coupon}/toggle', [Admin\StoreAdminController::class, 'toggleCoupon'])->whereNumber('coupon');
+    });
+    Route::middleware('admin:learning,view')->group(function () {
+        Route::get('/learning', [Admin\LearningAdminController::class, 'index']);
+        Route::get('/learning/courses/{course}', [Admin\LearningAdminController::class, 'course'])->whereNumber('course');
+    });
+    Route::middleware('admin:learning,edit')->group(function () {
+        Route::post('/learning/courses', [Admin\LearningAdminController::class, 'createCourse']);
+        Route::post('/learning/courses/{course}', [Admin\LearningAdminController::class, 'updateCourse'])->whereNumber('course');
+        Route::get('/learning/courses/{course}/lessons/new', [Admin\LearningAdminController::class, 'newLesson'])->whereNumber('course');
+        Route::get('/learning/lessons/{lesson}', [Admin\LearningAdminController::class, 'editLesson'])->whereNumber('lesson');
+        Route::post('/learning/courses/{course}/lessons', [Admin\LearningAdminController::class, 'createLesson'])->whereNumber('course');
+        Route::post('/learning/lessons/{lesson}', [Admin\LearningAdminController::class, 'updateLesson'])->whereNumber('lesson');
+        Route::post('/learning/lessons/{lesson}/announce', [Admin\LearningAdminController::class, 'announce'])->whereNumber('lesson');
     });
     Route::middleware('admin:website,view')->group(function () {
         Route::get('/website', [Admin\WebsiteController::class, 'index']);

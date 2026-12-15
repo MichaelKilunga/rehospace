@@ -31,6 +31,7 @@ class Setting extends Model
         'store_sale_sms' => 'SMS to the owner on each store sale and Reho Academy payment',
         'programmes' => 'Programmes: IPT, internships and short courses, applications from RehoForms, payment links',
         'programme_sms' => 'SMS to the owner on each new programme application',
+        'learning' => 'Free lessons: /learn and /sw/learn course pages, and lessons by SMS at each learner\'s pace',
         'academy' => 'Reho Academy: academy pages, sign-ups, payments and reminders',
     ];
 
