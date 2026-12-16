@@ -90,6 +90,9 @@ return [
         'manual' => ['tiktok', 'whatsapp', 'threads'],
     ],
 
+    // Puts music into videos before they are posted (App\Services\Music).
+    'ffmpeg' => env('FFMPEG_PATH', 'ffmpeg'),
+
     // Installer files on Cloudflare R2 (S3 API). Signed links expire after this many minutes.
     'downloads_link_minutes' => (int) env('DOWNLOADS_LINK_MINUTES', 30),
     'r2' => [

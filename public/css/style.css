@@ -607,3 +607,8 @@ a.mini-tile:hover { border-color: var(--rs-violet); color: var(--rs-ink); transf
     .wa-float,.wa-hint{display:none!important}
     .back-to-top{bottom:calc(78px + env(safe-area-inset-bottom))!important}
 }
+
+/* Phones: wide gutters must not make the page wider than the screen */
+@media (max-width:991.98px){
+    .row.g-5,.row.gx-5{--bs-gutter-x:1.5rem}
+}

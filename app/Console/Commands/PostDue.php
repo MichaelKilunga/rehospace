@@ -18,7 +18,7 @@ class PostDue extends Command
 
     protected $description = 'Publish due social posts and queue the hand-posted ones';
 
-    public function handle(Poster $poster, Sms $sms): int
+    public function handle(Poster $poster, Sms $sms, \App\Services\Music $music): int
     {
         if (! Setting::enabled('poster')) {
             return self::SUCCESS;
@@ -26,6 +26,7 @@ class PostDue extends Command
 
         $due = Post::where('type', 'social')->where('status', 'scheduled')->where('publish_at', '<=', now())->get();
         foreach ($due as $post) {
+            rescue(fn () => $music->prepare($post));   // usually done hours ago; never stops a post
             $post->update(['status' => 'published', 'published_at' => $post->publish_at]);
         }
         if ($due->isNotEmpty() && Setting::enabled('blog')) {

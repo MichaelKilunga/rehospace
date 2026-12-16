@@ -223,9 +223,15 @@ Route::prefix('admin')->group(function () {
         Route::get('/posts', [Admin\PostsController::class, 'index']);
         Route::get('/posts/{post}', [Admin\PostsController::class, 'show'])->whereNumber('post');
         Route::get('/videos', [Admin\VideosAdminController::class, 'index']);
+        Route::get('/music', [Admin\MusicController::class, 'index']);
+        Route::get('/music/{track}/listen', [Admin\MusicController::class, 'listen'])->whereNumber('track');
     });
     Route::middleware('admin:posts,edit')->group(function () {
         Route::post('/videos', [Admin\VideosAdminController::class, 'store']);
+        Route::post('/music', [Admin\MusicController::class, 'store']);
+        Route::post('/music/{track}', [Admin\MusicController::class, 'update'])->whereNumber('track');
+        Route::post('/music/{track}/delete', [Admin\MusicController::class, 'destroy'])->whereNumber('track');
+        Route::post('/posts/{post}/music', [Admin\MusicController::class, 'choose'])->whereNumber('post');
         Route::post('/videos/{video}', [Admin\VideosAdminController::class, 'update'])->whereNumber('video');
         Route::post('/videos/{video}/delete', [Admin\VideosAdminController::class, 'destroy'])->whereNumber('video');
         Route::post('/posts/{post}/youtube', [Admin\PostsController::class, 'youtube'])->whereNumber('post');

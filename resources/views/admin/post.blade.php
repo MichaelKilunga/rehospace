@@ -10,6 +10,8 @@
         'held' => 'Held', 'failed' => 'Failed', 'skipped' => 'Skipped'];
     $items = collect($post->media ?? []);
     $video = $items->firstWhere('kind', 'video');
+    $shown = $post->mediaFor('instagram');
+    $video = ($shown['kind'] ?? '') === 'video' ? $shown : $video;
     $editable = $post->status !== 'published';
 @endphp
 <p><a class="a-link small" href="/admin/posts"><i class="fas fa-arrow-left"></i> All posts</a></p>
@@ -97,6 +99,17 @@
     @endforeach
 </section>
 
+@if ($editable && $canPosts && ($songs = \App\Models\MusicTrack::where('active', true)->get())->isNotEmpty())
+    <form class="a-card" method="post" action="/admin/posts/{{ $post->id }}/music">@csrf
+        <label for="music">Music</label>
+        <select id="music" name="music">
+            <option value="">Choose for me</option>
+            <option value="none" @selected($post->music === 'none')>No music</option>
+            @foreach ($songs as $s)<option value="{{ $s->id }}" @selected($post->music === (string) $s->id)>{{ $s->name() }}</option>@endforeach
+        </select>
+        <button class="a-btn sm">Save</button>
+    </form>
+@endif
 @if ($yt = \App\Support\YouTube::id($post->youtube_url))
     <section class="a-card"><h2>YouTube</h2><a href="{{ \App\Support\YouTube::watch($yt) }}" target="_blank" rel="noopener"><img src="{{ \App\Support\YouTube::picture($yt) }}" width="320" height="240" alt="" style="max-width:100%;height:auto;border-radius:12px"></a></section>
 @endif
