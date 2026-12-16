@@ -11,6 +11,7 @@
         'Every day' => [
             '/admin' => ['fas fa-house', 'Home', 'owner'], '/admin/today' => ['fas fa-hand-pointer', 'Today', 'today'],
             '/admin/posts' => ['fas fa-calendar-days', 'Posts', 'posts'], '/admin/leads' => ['fas fa-user-group', 'Leads', 'leads'],
+            '/admin/videos' => ['fas fa-video', 'Videos', 'posts'],
         ],
         'People' => [
             '/admin/subscribers' => ['fas fa-people-roof', 'Familia', 'subscribers'], '/admin/messages' => ['fas fa-comment-sms', 'Messages', 'messages'],

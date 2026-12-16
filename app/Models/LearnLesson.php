@@ -28,14 +28,6 @@ class LearnLesson extends Model
 
     public function embedUrl(): ?string
     {
-        $u = (string) $this->video_url;
-        if (preg_match('~(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})~', $u, $m)) {
-            return 'https://www.youtube-nocookie.com/embed/'.$m[1];
-        }
-        if (preg_match('~vimeo\.com/(?:video/)?(\d+)~', $u, $m)) {
-            return 'https://player.vimeo.com/video/'.$m[1];
-        }
-
-        return null;
+        return \App\Support\YouTube::embedAny($this->video_url);
     }
 }

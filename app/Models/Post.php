@@ -102,6 +102,14 @@ class Post extends Model
         ];
     }
 
+    /** The YouTube link to post instead of a picture: only when the post has no video file of its own. */
+    public function youtubeToPost(): ?string
+    {
+        $id = \App\Support\YouTube::id($this->youtube_url);
+
+        return $id && ! collect($this->media ?? [])->contains('kind', 'video') ? \App\Support\YouTube::watch($id) : null;
+    }
+
     public function productName(): ?string
     {
         return self::PRODUCTS[$this->product] ?? null;

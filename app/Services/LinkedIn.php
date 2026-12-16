@@ -121,7 +121,7 @@ class LinkedIn
     }
 
     /** @return array{0: string, 1: string} post urn and permalink */
-    public function post(PlatformAccount $acc, string $text, ?string $mediaUrn, string $title): array
+    public function post(PlatformAccount $acc, string $text, ?string $mediaUrn, string $title, ?string $video = null): array
     {
         $body = [
             'author' => $this->author($acc),
@@ -131,7 +131,10 @@ class LinkedIn
             'lifecycleState' => 'PUBLISHED',
             'isReshareDisabledByAuthor' => false,
         ];
-        if ($mediaUrn) {
+        if ($video) {
+            // A YouTube link: LinkedIn shows it as a card, with our picture on it.
+            $body['content'] = ['article' => array_filter(['source' => $video, 'title' => mb_substr($title, 0, 200), 'thumbnail' => $mediaUrn])];
+        } elseif ($mediaUrn) {
             $body['content'] = ['media' => ['title' => mb_substr($title, 0, 200), 'id' => $mediaUrn]];
         }
         $res = $this->api($acc)->post('https://api.linkedin.com/rest/posts', $body);

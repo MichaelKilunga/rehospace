@@ -34,6 +34,12 @@ class SeoController extends Controller
             }
         }
 
+        if (Setting::enabled('videos')) {
+            foreach (['videos', 'sw/videos'] as $p) {
+                $urls[] = ['loc' => "$site/$p", 'alt' => ['en' => "$site/videos", 'sw' => "$site/sw/videos"], 'freq' => 'weekly', 'prio' => '0.7'];
+            }
+        }
+
         // Pages whose English and Swahili addresses differ.
         $pairs = [];
         if (Setting::enabled('payments_campaign')) {

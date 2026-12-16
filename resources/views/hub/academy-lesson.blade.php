@@ -8,7 +8,9 @@
 </section>
 <section class="section pt-3">
     <div class="container" style="max-width:860px">
-        @if ($embed)
+        @if ($yt = \App\Support\YouTube::id($lesson->video_url))
+            <div class="mb-4">@include('hub.video', ['id' => $yt, 'title' => $lesson->title($sw)])</div>
+        @elseif ($embed)
             <div class="ratio ratio-16x9 mb-4"><iframe src="{{ $embed }}" title="{{ $lesson->title($sw) }}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
         @elseif ($lesson->video_url)
             <p><a class="btn btn-outline-brand" href="{{ $lesson->video_url }}" target="_blank" rel="noopener"><i class="fas fa-play me-2"></i>{{ $sw ? 'Tazama video' : 'Watch the video' }}</a></p>

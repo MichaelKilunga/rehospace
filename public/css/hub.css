@@ -60,3 +60,10 @@
 .pc-answer.pc-maybe{border-color:#B7791F;background:#FFFAEB}
 .pc-offer{display:flex;gap:1rem;margin-top:1.5rem;padding:1.4rem;border-radius:var(--rs-radius);background:#fff;box-shadow:0 10px 30px rgba(59,29,110,.1)}
 .pc-offer>i{font-size:1.6rem;color:var(--rs-violet);margin-top:.2rem}
+/* YouTube picture with a play button */
+.yt{position:relative;display:block;aspect-ratio:16/9;background:#1C1530;border-radius:var(--rs-radius,18px);overflow:hidden}
+.yt img{width:100%;height:100%;object-fit:cover;aspect-ratio:auto;display:block}
+.yt-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;background:rgba(59,29,110,.92);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.4rem;padding-left:4px;transition:background .2s}
+.yt:hover .yt-play,.yt:focus-visible .yt-play{background:var(--rs-violet,#6D3BD1)}
+.hub-card .yt{border-radius:0}
+.hub-card h2 a{color:inherit}

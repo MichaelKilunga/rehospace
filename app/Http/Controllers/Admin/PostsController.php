@@ -106,6 +106,16 @@ class PostsController extends Controller
         ]);
     }
 
+    /** A post that already went out can still get its YouTube link: only our share page changes. */
+    public function youtube(Request $request, Post $post)
+    {
+        $data = $request->validate(['youtube_url' => ['nullable', 'string', 'max:255', \App\Support\YouTube::rule()]]);
+        $post->update(['youtube_url' => $data['youtube_url'] ?? null]);
+        AuditLog::record('post.youtube', $post->code);
+
+        return back()->with('status', $post->code.': YouTube link '.($post->youtube_url ? 'saved.' : 'removed.'));
+    }
+
     public function update(Request $request, Post $post)
     {
         abort_if($post->status === 'published', 422, 'Already published; it cannot be changed.');
@@ -114,6 +124,7 @@ class PostsController extends Controller
             'caption' => ['required', 'string', 'max:5000'],
             'cta' => ['required', 'in:'.implode(',', array_keys(Cta::LABELS))],
             'cta_url' => ['nullable', 'required_if:cta,url', 'url:https', 'max:255'],
+            'youtube_url' => ['nullable', 'string', 'max:255', \App\Support\YouTube::rule()],
             'date' => ['required', 'date_format:Y-m-d'],
             'time' => ['required', 'date_format:H:i'],
         ]);
@@ -121,7 +132,7 @@ class PostsController extends Controller
         $post->update([
             'title' => $data['title'], 'caption' => $data['caption'], 'cta' => $data['cta'],
             'cta_url' => $data['cta'] === 'url' ? $data['cta_url'] : null, 'publish_at' => $at->utc(),
-        ]);
+        ] + ($request->has('youtube_url') ? ['youtube_url' => $data['youtube_url'] ?? null] : []));
         AuditLog::record('post.edited', $post->code, ['at' => $at->format('Y-m-d H:i')]);
 
         return redirect('/admin/posts/'.$post->id)->with('status', $post->code.' saved. It goes out '.$at->format('D d M, H:i').'.');

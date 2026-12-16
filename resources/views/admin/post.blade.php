@@ -97,6 +97,16 @@
     @endforeach
 </section>
 
+@if ($yt = \App\Support\YouTube::id($post->youtube_url))
+    <section class="a-card"><h2>YouTube</h2><a href="{{ \App\Support\YouTube::watch($yt) }}" target="_blank" rel="noopener"><img src="{{ \App\Support\YouTube::picture($yt) }}" width="320" height="240" alt="" style="max-width:100%;height:auto;border-radius:12px"></a></section>
+@endif
+@if (! $editable && $canPosts)
+    <form class="a-card" method="post" action="/admin/posts/{{ $post->id }}/youtube">@csrf
+        <label for="yt-after">YouTube link for the share page</label>
+        <input id="yt-after" name="youtube_url" inputmode="url" value="{{ $post->youtube_url }}" placeholder="https://youtu.be/...">
+        <button class="a-btn sm">Save</button>
+    </form>
+@endif
 @if ($editable && $canPosts)
     <form class="a-card" method="post" action="/admin/posts/{{ $post->id }}">@csrf
         <h2>Edit</h2>
@@ -114,6 +124,9 @@
         </select>
         <label for="cta_url">Link (only for "Open")</label>
         <input id="cta_url" name="cta_url" type="url" value="{{ old('cta_url', $post->cta_url) }}" placeholder="https://...">
+        <label for="youtube_url">YouTube link (optional)</label>
+        <input id="youtube_url" name="youtube_url" inputmode="url" value="{{ old('youtube_url', $post->youtube_url) }}" placeholder="https://youtu.be/...">
+        <p class="muted small">The share page plays it. When the post has no video file, Facebook and LinkedIn get the YouTube link, Instagram and Pinterest the picture.</p>
         <button class="a-btn wide">Save changes</button>
     </form>
 @endif

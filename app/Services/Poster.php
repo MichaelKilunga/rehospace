@@ -62,7 +62,8 @@ class Poster
     private function facebook(PostTarget $t, PlatformAccount $acc): void
     {
         $t->update(['status' => 'posting', 'attempts' => $t->attempts + 1]);
-        [$id, $link] = $this->meta->postFacebook($acc, Caption::for($t), $t->post->mediaFor('facebook'), $t->post->goUrl('facebook'));
+        $yt = $t->post->youtubeToPost();
+        [$id, $link] = $this->meta->postFacebook($acc, Caption::for($t), $yt ? null : $t->post->mediaFor('facebook'), $yt ?? $t->post->goUrl('facebook'));
         $this->posted($t, $id, $link);
     }
 
@@ -126,7 +127,7 @@ class Poster
 
         $t->update(['status' => 'posting', 'attempts' => $t->attempts + 1]);
         $urn = $media ? $this->linkedin->uploadImage($acc, $file) : null;
-        [$id, $link] = $this->linkedin->post($acc, Caption::for($t), $urn, $post->title);
+        [$id, $link] = $this->linkedin->post($acc, Caption::for($t), $urn, $post->title, $post->youtubeToPost());
         $this->posted($t, $id, $link);
     }
 

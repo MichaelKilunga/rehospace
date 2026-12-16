@@ -20,6 +20,7 @@ use App\Http\Controllers\ProgrammeController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\StoreController;
+use App\Http\Controllers\VideoController;
 use Illuminate\Support\Facades\Route;
 
 $pages = 'about|products|services|careers|agents|pillpointone-agents|contact|privacy|terms';
@@ -50,6 +51,11 @@ Route::get('/p/{code}', [PostController::class, 'share'])->where('code', '[A-Za-
 Route::get('/go/{code}', GoController::class)->where('code', '[A-Za-z0-9]{2,16}')->middleware('throttle:60,1');
 
 Route::post('/lead', [LeadController::class, 'store'])->middleware('throttle:10,1');
+
+// ---------------------------------------------------------------- Videos on YouTube (switch "videos")
+Route::get('/videos', fn (Request $r) => app(VideoController::class)->index($r, 'en'));
+Route::get('/sw/videos', fn (Request $r) => app(VideoController::class)->index($r, 'sw'));
+Route::get('/video', fn () => redirect('/sw/videos', 301));
 
 // ---------------------------------------------------------------- Digital payments, GN 158C (switch "payments_campaign")
 Route::get('/digital-payments', fn (Request $r) => app(PaymentsCheckController::class)->show($r, 'en'));
@@ -197,8 +203,13 @@ Route::prefix('admin')->group(function () {
     Route::middleware('admin:posts,view')->group(function () {
         Route::get('/posts', [Admin\PostsController::class, 'index']);
         Route::get('/posts/{post}', [Admin\PostsController::class, 'show'])->whereNumber('post');
+        Route::get('/videos', [Admin\VideosAdminController::class, 'index']);
     });
     Route::middleware('admin:posts,edit')->group(function () {
+        Route::post('/videos', [Admin\VideosAdminController::class, 'store']);
+        Route::post('/videos/{video}', [Admin\VideosAdminController::class, 'update'])->whereNumber('video');
+        Route::post('/videos/{video}/delete', [Admin\VideosAdminController::class, 'destroy'])->whereNumber('video');
+        Route::post('/posts/{post}/youtube', [Admin\PostsController::class, 'youtube'])->whereNumber('post');
         Route::post('/posts/move-slot', [Admin\PostsController::class, 'moveSlot']);
         Route::post('/posts/pause-slot', [Admin\PostsController::class, 'pauseSlot']);
         Route::post('/posts/{post}', [Admin\PostsController::class, 'update'])->whereNumber('post');

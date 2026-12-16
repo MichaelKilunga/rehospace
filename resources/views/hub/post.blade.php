@@ -18,7 +18,9 @@
                     $image = $items->where('kind', 'image')->firstWhere('size', 'feed') ?? $items->firstWhere('kind', 'image');
                     $imagePath = $image['path'] ?? $post->cover;
                 @endphp
-                @if ($video)
+                @if ($yt = \App\Support\YouTube::id($post->youtube_url))
+                    <div class="mb-4">@include('hub.video', ['id' => $yt, 'title' => $post->title])</div>
+                @elseif ($video)
                     <video class="hub-media" src="/media/{{ $video['path'] }}" @if ($imagePath) poster="/media/{{ $imagePath }}" @endif controls playsinline preload="metadata"></video>
                 @elseif ($imagePath)
                     <img class="hub-media" src="/media/{{ $imagePath }}" alt="{{ $post->title }}" loading="lazy">

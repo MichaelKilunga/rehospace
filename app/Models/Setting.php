@@ -38,6 +38,7 @@ class Setting extends Model
         'partners' => 'RehoSpace Partners: /partners list, applications, profiles and the agreement signed by SMS code',
         'talent' => 'Talent: /talent list, profiles with consent, requests from employers',
         'learning' => 'Free lessons: /learn and /sw/learn course pages, and lessons by SMS at each learner\'s pace',
+        'videos' => 'Videos page: /videos, from YouTube links only',
         'payments_campaign' => 'Digital payments page: /digital-payments and the three-tap check (GN 158C)',
         'academy' => 'Reho Academy: academy pages, sign-ups, payments and reminders',
     ];

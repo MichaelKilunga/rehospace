@@ -129,6 +129,24 @@
         hint.querySelector("button").addEventListener("click", function () { hint.hidden = true; hintSeen(true); });
     }
 
+    // YouTube: our page shows a picture, the player loads only when tapped (saves data)
+    document.addEventListener("click", function (e) {
+        var a = e.target.closest ? e.target.closest("a[data-yt]") : null;
+        if (!a || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+        e.preventDefault();
+        var box = document.createElement("div");
+        box.className = "ratio ratio-16x9";
+        var f = document.createElement("iframe");
+        f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(a.getAttribute("data-yt")) + "?autoplay=1&rel=0";
+        f.title = a.getAttribute("data-title") || "YouTube";
+        f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+        f.allowFullscreen = true;
+        f.referrerPolicy = "strict-origin-when-cross-origin";
+        box.appendChild(f);
+        a.parentNode.replaceChild(box, a);
+        f.focus();
+    });
+
     // Current year in footer
     document.querySelectorAll("[data-year]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
 
