@@ -21,6 +21,20 @@ class PostTarget extends Model
         return $this->belongsTo(Post::class);
     }
 
+    /** Waiting for a person. */
+    public const NEEDS_HAND = ['manual', 'failed', 'held'];
+
+    public function needsHand(): bool
+    {
+        return in_array($this->status, self::NEEDS_HAND, true);
+    }
+
+    /** Failed, held, or between two automatic tries: a person may ask for a try right now. */
+    public function canRetry(): bool
+    {
+        return in_array($this->status, ['failed', 'held'], true) || ($this->status === 'pending' && $this->attempts > 0);
+    }
+
     public function captionText(): string
     {
         return $this->caption ?: (string) $this->post->caption;

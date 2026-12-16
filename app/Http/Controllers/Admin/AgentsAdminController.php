@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AgentSale;
 use App\Models\AuditLog;
 use App\Models\ClientOrder;
 use App\Models\Earning;
@@ -10,6 +11,7 @@ use App\Models\HubAgent;
 use App\Models\Lead;
 use App\Models\Setting;
 use App\Models\Subscriber;
+use App\Services\AgentSales;
 use App\Services\Sms;
 use App\Support\Access;
 use App\Support\Phone;
@@ -26,15 +28,33 @@ class AgentsAdminController extends Controller
             'applied' => Access::can('leads') ? Lead::where('source', 'agent')->whereIn('status', ['new', 'contacted'])->latest('id')->limit(30)->get() : collect(),
             'on' => Setting::enabled('agents'), 'owner' => Access::isOwner(), 'canEdit' => Access::can('agents', 'edit'),
             'mode' => HubAgent::rate('kit')[0], 'flat' => (float) Setting::get('agents.flat', 0),
-            'rates' => collect(ClientOrder::KINDS)->map(fn ($l, $k) => (float) Setting::get('agents.rate.'.$k, 0)),
+            'rates' => collect(self::kinds())->map(fn ($l, $k) => (float) Setting::get('agents.rate.'.$k, 0)),
+            'kinds' => self::kinds(), 'appLimit' => AgentSales::limit(),
         ]);
     }
 
     public function show(HubAgent $agent)
     {
         return view('admin.agent', ['a' => $agent->load('subscriber'), 'leads' => $agent->leads()->latest('id')->limit(50)->get(),
-            'earnings' => $agent->earnings()->with('order')->latest('id')->limit(100)->get(),
-            'owed' => (int) $agent->earnings()->where('status', 'owed')->sum('amount_tzs'), 'canEdit' => Access::can('agents', 'edit')]);
+            'earnings' => $agent->earnings()->with(['order', 'sale'])->latest('id')->limit(100)->get(),
+            'owed' => (int) $agent->earnings()->where('status', 'owed')->sum('amount_tzs'), 'canEdit' => Access::can('agents', 'edit'),
+            'sales' => $agent->sales()->with('earning')->latest('id')->limit(100)->get()]);
+    }
+
+    /** What an agent can earn on: [key => English name]. */
+    private static function kinds(): array
+    {
+        return array_map(fn ($l) => $l[1], ClientOrder::KINDS) + array_map(fn ($p) => $p[0].' payments', AgentSale::PRODUCTS);
+    }
+
+    /** A payment that should not earn (refunded, a mistake). Already paid out amounts stay recorded. */
+    public function cancelSale(AgentSale $sale, AgentSales $sales)
+    {
+        abort_if($sale->reversed_at !== null, 422);
+
+        return $sales->cancel($sale, 'by hand')
+            ? back()->with('status', 'Cancelled: this payment no longer earns commission.')
+            : back()->with('status', 'Marked as cancelled. No unpaid commission was waiting on it.');
     }
 
     public function store(Request $request, Sms $sms)
@@ -75,14 +95,15 @@ class AgentsAdminController extends Controller
     /** The owner sets the commission. Past earnings keep the rate of their day. */
     public function rates(Request $request)
     {
-        $rules = ['mode' => 'required|in:flat,per_kind', 'flat' => 'nullable|numeric|min:0|max:90'];
-        foreach (array_keys(ClientOrder::KINDS) as $k) {
+        $rules = ['mode' => 'required|in:flat,per_kind', 'flat' => 'nullable|numeric|min:0|max:90', 'app_limit' => 'nullable|integer|min:0|max:1000'];
+        foreach (array_keys(self::kinds()) as $k) {
             $rules['rate.'.$k] = 'nullable|numeric|min:0|max:90';
         }
         $data = $request->validate($rules);
         Setting::put('agents.mode', $data['mode']);
         Setting::put('agents.flat', (string) ($data['flat'] ?? 0));
-        foreach (array_keys(ClientOrder::KINDS) as $k) {
+        Setting::put('agents.app_limit', (string) ($data['app_limit'] ?? 0));
+        foreach (array_keys(self::kinds()) as $k) {
             Setting::put('agents.rate.'.$k, (string) ($data['rate'][$k] ?? 0));
         }
         AuditLog::record('agent.rates', null, $data);

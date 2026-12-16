@@ -22,6 +22,15 @@
             <p class="small mb-2">{{ $sw ? 'Mtumie mteja link hii. Akiomba tumpigie, anahesabika kuwa mteja wako:' : 'Send this link to a client. If they ask us to call, they count as yours:' }}<br><strong>{{ $link }}</strong></p>
             <a class="btn btn-whatsapp" href="https://wa.me/?text={{ rawurlencode(($sw ? 'Ona mifumo ya RehoSpace kwa biashara yako: ' : 'See RehoSpace systems for your business: ').$link) }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp me-2"></i>{{ $sw ? 'Tuma WhatsApp' : 'Send on WhatsApp' }}</a>
         </div>
+        <div class="hub-dl mb-4">
+            <p class="fw-bold mb-1">{{ $sw ? 'Link za kujisajili' : 'Sign-up links' }}</p>
+            <p class="small text-muted">{{ $sw ? 'Mteja akifungua akaunti kupitia link hizi, au akiandika namba yako ya wakala anapojisajili, anahesabika kuwa mteja wako.' : 'A client who opens an account through these links, or types your agent code when signing up, counts as yours.' }}</p>
+            @foreach (\App\Models\AgentSale::PRODUCTS as $p)
+                @php $u = $p[1].'?agent='.$a->code; @endphp
+                <div class="d-flex justify-content-between align-items-center border-top py-2"><span><strong>{{ $p[0] }}</strong><br><small class="text-break">{{ preg_replace('#^https://#', '', $u) }}</small></span>
+                    <a class="btn btn-whatsapp btn-sm ms-2" href="https://wa.me/?text={{ rawurlencode(($sw ? 'Fungua akaunti yako ya '.$p[0].' hapa: ' : 'Open your '.$p[0].' account here: ').$u) }}" target="_blank" rel="noopener" aria-label="WhatsApp: {{ $p[0] }}"><i class="fab fa-whatsapp"></i> {{ $sw ? 'Tuma' : 'Send' }}</a></div>
+            @endforeach
+        </div>
         <div class="row g-3 mb-4 text-center">
             <div class="col-4"><div class="hub-dl h-100"><div class="fs-6 fw-bold">{{ $sales }}</div><small>{{ $sw ? 'Mauzo' : 'Sales' }}</small></div></div>
             <div class="col-4"><div class="hub-dl h-100"><div class="fs-6 fw-bold">{{ $money($owed) }}</div><small>{{ $sw ? 'Utalipwa' : 'To be paid' }}</small></div></div>
@@ -41,7 +50,7 @@
         @endunless
         @if ($earnings->isNotEmpty())
             <h2 class="h5">{{ $sw ? 'Mapato' : 'Earnings' }}</h2>
-            <ul class="list-group mb-4">@foreach ($earnings as $e)<li class="list-group-item d-flex justify-content-between"><span>{{ $e->order->title }}<br><small class="text-muted">{{ $e->created_at->format('d/m/Y') }} · {{ $pay[$e->status] }}{{ $e->paid_note ? ' · '.$e->paid_note : '' }}</small></span><strong class="text-nowrap">{{ $money($e->amount_tzs) }}</strong></li>@endforeach</ul>
+            <ul class="list-group mb-4">@foreach ($earnings as $e)<li class="list-group-item d-flex justify-content-between"><span>{{ $e->title() }}<br><small class="text-muted">{{ $e->created_at->format('d/m/Y') }} · {{ $pay[$e->status] }}{{ $e->paid_note ? ' · '.$e->paid_note : '' }}</small></span><strong class="text-nowrap">{{ $money($e->amount_tzs) }}</strong></li>@endforeach</ul>
         @endif
         @if ($clients->isNotEmpty())
             <h2 class="h5">{{ $sw ? 'Wateja wangu' : 'My clients' }}</h2>

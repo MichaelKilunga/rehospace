@@ -54,6 +54,9 @@ class DashboardController extends Controller
             $checks[] = ['warn', "$n post(s) are waiting for you to post them by hand.", '/admin/today'];
         }
         foreach ($accounts as $acc) {
+            if (($acc->extra['health']['ok'] ?? null) === false) {
+                $checks[] = ['bad', ucfirst($acc->platform).': the connection is not working. Press Reconnect.', '/admin#accounts'];
+            }
             // Pinterest and TikTok renew by themselves with their refresh token; LinkedIn cannot.
             if ($acc->token_expires_at && ! ($acc->refresh_token && in_array($acc->platform, ['pinterest', 'tiktok'], true)) && $acc->token_expires_at->lt(now()->addDays(7))) {
                 $checks[] = [$acc->token_expires_at->isPast() ? 'bad' : 'warn',
@@ -92,6 +95,22 @@ class DashboardController extends Controller
             ],
             'leads' => Lead::latest()->limit(10)->get(),
         ]);
+    }
+
+    /** "Check" beside an account: does the connection really work? */
+    public function check(\App\Services\AccountHealth $health, string $platform)
+    {
+        $accounts = PlatformAccount::whereIn('platform', $platform === 'meta' ? ['facebook', 'instagram'] : [$platform])->get();
+        abort_if($accounts->isEmpty(), 422);
+        $name = self::PLATFORMS[$platform][0];
+        foreach ($accounts as $acc) {
+            $r = $health->check($acc);
+            if (! $r['ok']) {
+                return back()->with('error', $name.': '.$r['error'].($r['ok'] === false ? ' Press Reconnect.' : ' Try again in a minute.'));
+            }
+        }
+
+        return back()->with('status', $name.': the connection works.');
     }
 
     public function toggle(Request $request, string $key)

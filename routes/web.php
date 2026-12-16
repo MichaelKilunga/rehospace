@@ -184,6 +184,7 @@ Route::prefix('admin')->group(function () {
     Route::middleware('admin:today,edit')->group(function () {
         Route::post('/targets/{target}/done', [Admin\TodayController::class, 'done']);
         Route::post('/targets/{target}/retry', [Admin\TodayController::class, 'retry']);
+        Route::post('/posts/{post}/done-by-hand', [Admin\TodayController::class, 'doneAll'])->whereNumber('post');
     });
 
     Route::middleware('admin:posts,view')->group(function () {
@@ -268,6 +269,7 @@ Route::prefix('admin')->group(function () {
     });
     Route::middleware('admin:agents,edit')->group(function () {
         Route::post('/agents', [Admin\AgentsAdminController::class, 'store'])->middleware('throttle:20,10');
+        Route::post('/agents/sales/{sale}/cancel', [Admin\AgentsAdminController::class, 'cancelSale'])->whereNumber('sale');
         Route::post('/agents/{agent}/toggle', [Admin\AgentsAdminController::class, 'toggle'])->whereNumber('agent');
         Route::post('/payouts/agent/{id}', fn (Request $r, int $id) => app()->call([app(Admin\AgentsAdminController::class), 'payout'], ['request' => $r, 'type' => 'agent', 'id' => $id]))->whereNumber('id');
     });
@@ -363,6 +365,7 @@ Route::prefix('admin')->group(function () {
         Route::post('/roles/{role}/delete', [Admin\RolesController::class, 'destroy'])->whereNumber('role');
         Route::post('/messages/daily-limit', [Admin\MessagesController::class, 'limit']);
 
+        Route::post('/connect/{platform}/check', [Admin\DashboardController::class, 'check'])->whereIn('platform', ['meta', 'linkedin', 'pinterest', 'tiktok'])->middleware('throttle:20,10');
         Route::get('/connect/meta', [Admin\MetaController::class, 'connect']);
         Route::get('/connect/meta/callback', [Admin\MetaController::class, 'callback']);
         Route::get('/connect/meta/pages', [Admin\MetaController::class, 'pages']);

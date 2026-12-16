@@ -9,7 +9,7 @@
         </form>
     @endif
     @forelse ($earnings as $e)
-        <div class="a-row"><span><a href="/admin/orders/{{ $e->client_order_id }}">{{ $e->order->title }}</a><br><small class="muted">{{ $e->percent }}% of {{ \App\Models\StoreProduct::money($e->base_tzs) }} · {{ $e->created_at->format('d M Y') }}{{ $e->paid_note ? ' · '.$e->paid_note : '' }}</small></span>
+        <div class="a-row"><span>@if ($e->client_order_id)<a href="/admin/orders/{{ $e->client_order_id }}">{{ $e->title() }}</a>@else{{ $e->title() }}@endif<br><small class="muted">{{ $e->percent }}% of {{ \App\Models\StoreProduct::money($e->base_tzs) }} · {{ $e->created_at->format('d M Y') }}{{ $e->paid_note ? ' · '.$e->paid_note : '' }}</small></span>
             <span>{{ \App\Models\StoreProduct::money($e->amount_tzs) }} <span class="a-chip {{ ['paid' => 'ok', 'owed' => 'warn'][$e->status] ?? 'off' }}">{{ $e->status }}</span></span></div>
     @empty
         <p class="muted">Nothing earned yet.</p>

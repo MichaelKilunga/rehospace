@@ -91,6 +91,16 @@ class Meta
         return [$fb, $ig];
     }
 
+    /** Throws when the Page (or its Instagram account) cannot be used with our saved access. */
+    public function verifyPage(PlatformAccount $acc): void
+    {
+        $this->get((string) $acc->remote_id, ['fields' => 'id', 'access_token' => $acc->token]);
+        $user = PlatformAccount::for('meta_user');
+        if ($user && ! collect($this->pages($user))->contains('id', PlatformAccount::for('facebook')?->remote_id)) {
+            throw new RuntimeException('Facebook no longer lists our Page for this sign-in. Tick the Page when you reconnect.');
+        }
+    }
+
     // ------------------------------------------------------------------ Facebook
 
     /** @return array{0: string, 1: ?string} remote id and permalink */
@@ -106,6 +116,11 @@ class Meta
             $id = $this->post("$page/feed", array_filter(['message' => $message, 'link' => $link, 'access_token' => $fb->token]))['id'];
         }
         $permalink = rescue(fn () => $this->get($id, ['fields' => 'permalink_url', 'access_token' => $fb->token])['permalink_url'] ?? null, null, false);
+
+        // Facebook gives videos and reels as a path only (/reel/123/).
+        if (is_string($permalink) && str_starts_with($permalink, '/')) {
+            $permalink = 'https://www.facebook.com'.$permalink;
+        }
 
         return [(string) $id, $permalink];
     }
@@ -162,7 +177,8 @@ class Meta
         $e = $res->json('error') ?? [];
         $msg = $e['error_user_msg'] ?? $e['message'] ?? ('HTTP '.$res->status());
         if (($e['code'] ?? null) == 190) {
-            $msg = 'Facebook access ended ('.$msg.'). Connect Facebook again.';
+            // Facebook also answers this for a short while when nothing is wrong, so it is not called "ended" here: see AccountHealth.
+            $msg = 'Facebook refused this ('.trim((string) preg_replace('/\s+/', ' ', $msg)).')';
         }
 
         throw new RuntimeException('Meta: '.$msg);

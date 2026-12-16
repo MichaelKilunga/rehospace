@@ -160,6 +160,14 @@ class Poster
 
             return;
         }
+        // Say what to do: reconnect only when the connection itself is broken.
+        if (in_array($t->platform, ['facebook', 'instagram', 'linkedin'], true) && ($acc = PlatformAccount::for($t->platform))) {
+            $error .= match (app(AccountHealth::class)->check($acc)['ok']) {
+                true => ' The connection itself works: press Try now.',
+                false => ' The connection is not working: press Reconnect on Home.',
+                default => '',
+            };
+        }
         $t->update(['status' => 'failed', 'error' => $error, 'next_try_at' => null]);
         $this->sms->owner("RehoSpace: {$t->post->code} failed on {$t->platform}: ".mb_substr($error, 0, 90).'. See /admin/today', 'failed-'.$t->id);
         AuditLog::record('poster.failed', $t->post->code.' '.$t->platform, ['error' => $error]);

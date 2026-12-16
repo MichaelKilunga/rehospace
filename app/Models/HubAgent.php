@@ -33,6 +33,11 @@ class HubAgent extends Model
         return Earning::where('person_type', 'agent')->where('person_id', $this->id);
     }
 
+    public function sales(): HasMany
+    {
+        return $this->hasMany(AgentSale::class);
+    }
+
     public function name(): string
     {
         return $this->subscriber?->name ?: '+'.$this->subscriber?->phone;
@@ -56,7 +61,7 @@ class HubAgent extends Model
         return $code;
     }
 
-    /** The commission in force now for a kind of order: [mode, percent]. Nothing set means 0: no earnings. */
+    /** The commission in force now for a kind of order or one of our systems: [mode, percent]. Nothing set means 0: no earnings. */
     public static function rate(string $kind): array
     {
         $mode = Setting::get('agents.mode') === 'per_kind' ? 'per_kind' : 'flat';

@@ -81,6 +81,15 @@ class InstallEventController extends Controller
             ]);
         }
 
+        // Downloaded through an agent's link, then bought: the agent's sale (the same payment is counted once).
+        if ($d['event'] === 'licence_bought' && (int) $event->amount_tzs > 0 && $download?->hub_agent_id
+            && $agent = \App\Models\HubAgent::with('subscriber')->find($download->hub_agent_id)) {
+            app(\App\Services\AgentSales::class)->paid($agent, [
+                'product' => $d['product'], 'reference' => 'licence-'.$event->id, 'customer' => 'machine-'.$d['machine_hash'],
+                'name' => $event->business_name, 'phone' => $phone ?? $download->phone, 'what' => 'offline licence', 'amount' => (int) $event->amount_tzs, 'at' => $at,
+            ]);
+        }
+
         return response()->json(['ok' => true, 'id' => $event->id, 'linked_download' => $download?->code]);
     }
 }

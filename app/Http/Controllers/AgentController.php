@@ -40,9 +40,9 @@ class AgentController extends Controller
         $sum = fn (string $status) => $agent ? (int) $agent->earnings()->where('status', $status)->sum('amount_tzs') : 0;
         $body = view('hub.agent', ['sw' => $sw, 'a' => $agent, 'byOwner' => Member::viewedByOwner($request),
             'clients' => $agent ? $agent->leads()->latest('id')->limit(50)->get() : collect(),
-            'earnings' => $agent ? $agent->earnings()->with('order')->latest('id')->limit(50)->get() : collect(),
+            'earnings' => $agent ? $agent->earnings()->with(['order', 'sale'])->latest('id')->limit(50)->get() : collect(),
             'owed' => $sum('owed'), 'paid' => $sum('paid'),
-            'sales' => $agent ? ClientOrder::where('hub_agent_id', $agent->id)->whereIn('status', ['paid', 'delivered'])->count() : 0,
+            'sales' => $agent ? ClientOrder::where('hub_agent_id', $agent->id)->whereIn('status', ['paid', 'delivered'])->count() + $agent->sales()->whereNull('reversed_at')->count() : 0,
             'link' => $agent ? rtrim((string) config('site.url'), '/').'/a/'.$agent->code : null])->render();
 
         return response(SitePage::wrap($lang, 'agent', $sw ? 'Eneo la wakala | RehoSpace' : 'Agent area | RehoSpace', '', $body))

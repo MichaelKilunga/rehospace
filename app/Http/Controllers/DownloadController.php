@@ -105,6 +105,7 @@ class DownloadController extends Controller
                 'business_name' => trim($data['business_name']),
                 'phone' => $phone,
                 'ref' => $this->ref($data['ref'] ?? null),
+                'hub_agent_id' => Setting::enabled('agents') ? \App\Models\HubAgent::active($request->cookie(\App\Models\HubAgent::COOKIE))?->id : null,
                 'platform' => $this->platform($data['p'] ?? null),
                 'ip_hash' => hash('sha256', $request->ip().config('app.key')),
                 'user_agent' => substr((string) $request->userAgent(), 0, 255),

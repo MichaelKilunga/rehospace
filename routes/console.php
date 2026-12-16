@@ -22,6 +22,9 @@ Schedule::call(function () {
     }
 })->name('pinterest-refresh')->dailyAt('05:10');
 
+// Facebook and Instagram: does our connection still work? (Home shows the answer.)
+Schedule::call(fn () => app(\App\Services\AccountHealth::class)->watch())->name('account-health')->hourlyAt(17);
+
 // Familia ya RehoSpace: send waiting message SMS in batches.
 Schedule::command('hub:send-messages')->everyMinute()->withoutOverlapping(10);
 

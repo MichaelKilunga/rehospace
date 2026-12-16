@@ -3,15 +3,17 @@
 @section('content')
 <h1>Company agents</h1>
 @if (! $on)<div class="a-alert warn">Agents are switched off: their area and links do not open. Turn on "Agents" on the Home page when you are ready.</div>@endif
-<p class="muted small">One code per agent. They earn when a client order marked with their code is paid. PillPointOne's own agents stay on pillpointone.com.</p>
+<p class="muted small">One code per agent. They earn when a client order marked with their code is paid, and when a customer who signed up with their code pays in RehoPOS, PillPointOne, DaycareMIS or PushSMS. PillPointOne's own agents stay on pillpointone.com.</p>
 @if ($owner)
 <details class="a-card" @if ($flat == 0 && $rates->sum() == 0) open @endif><summary><strong>Commission</strong> <span class="muted small">{{ $mode === 'flat' ? 'one rate: '.$flat.'%' : 'a rate per kind of order' }}</span></summary>
     <form method="post" action="/admin/agents/rates" class="mt">@csrf
-        <label class="a-check"><input type="radio" name="mode" value="flat" @checked($mode === 'flat')> One rate on everything</label>
+        <label class="a-check"><input type="radio" name="mode" value="flat" @checked($mode === 'flat')> One rate on everything, payments in our systems too</label>
         <label>Rate % <input name="flat" type="number" step="0.1" min="0" max="90" value="{{ $flat }}"></label>
         <label class="a-check mt"><input type="radio" name="mode" value="per_kind" @checked($mode === 'per_kind')> A rate for each kind</label>
-        <div class="a-inline">@foreach (\App\Models\ClientOrder::KINDS as $k => $l)<label>{{ $l[1] }} % <input name="rate[{{ $k }}]" type="number" step="0.1" min="0" max="90" value="{{ $rates[$k] }}"></label>@endforeach</div>
-        <p class="muted small">0 means no commission. A change applies to orders paid from then on; past earnings never change. The website never shows these numbers.</p>
+        <div class="a-inline">@foreach ($kinds as $k => $l)<label>{{ $l }} % <input name="rate[{{ $k }}]" type="number" step="0.1" min="0" max="90" value="{{ $rates[$k] }}"></label>@endforeach</div>
+        <label class="mt">Payments in our systems: how many payments of one customer earn <input name="app_limit" type="number" min="0" max="1000" value="{{ $appLimit }}"></label>
+        <p class="muted small">0 = every payment, for as long as the customer pays. 1 = the first payment only.</p>
+        <p class="muted small">0% means no commission. A change applies to orders paid from then on; past earnings never change. The website never shows these numbers.</p>
         <button class="a-btn sm">Save commission</button>
     </form>
 </details>

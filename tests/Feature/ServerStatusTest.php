@@ -119,6 +119,7 @@ class ServerStatusTest extends TestCase
 
     public function test_disk_forecast_from_growth_and_the_trend_charts(): void
     {
+        $this->freezeTime();   // a slow computer must not shift the samples
         $gb = 1024 ** 3;
         for ($h = 48; $h >= 0; $h--) {
             ServerSample::create(['taken_at' => now()->subHours($h), 'cpu_pct' => 10, 'mem_pct' => 30,

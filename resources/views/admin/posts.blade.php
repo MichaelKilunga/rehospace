@@ -1,5 +1,6 @@
 @extends('admin.layout')
 @section('title', 'Posts')
+@section('wide', '1')
 @section('content')
 @php
     $tz = 'Africa/Dar_es_Salaam';
