@@ -10,6 +10,7 @@ use App\Models\HubAgent;
 use App\Models\Kit;
 use App\Models\Setting;
 use App\Models\StoreProduct;
+use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -207,9 +208,10 @@ class ClientOrders
     private function agentEarning(ClientOrder $o): void
     {
         $agent = $o->hub_agent_id ? HubAgent::where('status', 'active')->find($o->hub_agent_id) : null;
-        [$mode, $percent] = HubAgent::rate($o->kind);
+        [$mode, $percent] = HubAgent::rate($o->kind, $agent);
         $amount = (int) floor($o->amount_tzs * $percent / 100);
-        if ($agent && $amount > 0) {
+        $own = $agent?->kind === 'customer' && Phone::normalise($o->phone) === $agent->subscriber?->phone;   // nobody is rewarded for their own order
+        if ($agent && $amount > 0 && ! $own) {
             Earning::firstOrCreate(['person_type' => 'agent', 'person_id' => $agent->id, 'client_order_id' => $o->id],
                 ['base_tzs' => $o->amount_tzs, 'mode' => $mode, 'percent' => $percent, 'amount_tzs' => $amount, 'status' => 'owed']);
         }

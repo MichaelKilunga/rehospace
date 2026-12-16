@@ -26,6 +26,14 @@
     @endif
 </section>
 
+@if ($canEdit && \App\Models\Setting::enabled('subscriber_email'))
+<details class="a-card"><summary>Emails that came back (not delivered)</summary>
+    <form method="post" action="/admin/subscribers/bounced" class="mt">@csrf
+        <label for="b-e">Paste the addresses, or the whole "could not be delivered" email</label><textarea id="b-e" name="emails" rows="4" required></textarea>
+        <button class="a-btn sm">Stop writing to them</button>
+    </form></details>
+@endif
+
 <form class="a-card a-filters" method="get" action="/admin/subscribers">
     <select name="status" aria-label="Status">
         @foreach (['active' => 'Members', 'stopped' => 'Stopped', 'all' => 'Everyone'] as $k => $v)<option value="{{ $k }}" @selected(request('status', 'active') === $k)>{{ $v }}</option>@endforeach
@@ -53,7 +61,7 @@
             @elseif ($s->source === 'learner')<span class="a-chip ok">Learner</span>@elseif (! $s->sms_ok)<span class="a-chip">Store account</span>@else<span class="a-chip">Member</span>@endif
             @if ($s->isPro())<span class="a-chip ok">Pro</span>@endif
         </div>
-        <p class="small muted mb-0">{{ \App\Support\Phone::pretty($s->phone) }}{{ $s->email ? ' · '.$s->email.($s->email_ok ? ' (gets email)' : ' (email not confirmed or stopped)') : '' }} · {{ strtoupper($s->lang) }} · joined {{ $s->confirmed_at?->timezone('Africa/Dar_es_Salaam')->format('d M Y') }}{{ $s->ref ? ' · from '.$s->ref : '' }}</p>
+        <p class="small muted mb-0">{{ \App\Support\Phone::pretty($s->phone) }}{{ $s->email ? ' · '.$s->email.($s->email_ok ? ' (gets email)' : ($s->email_bounced_at ? ' (email does not arrive)' : ' (email not confirmed or stopped)')) : '' }} · {{ strtoupper($s->lang) }} · joined {{ $s->confirmed_at?->timezone('Africa/Dar_es_Salaam')->format('d M Y') }}{{ $s->ref ? ' · from '.$s->ref : '' }}</p>
         <p class="small mb-0">{{ collect($s->topics)->map(fn ($t) => \App\Models\Subscriber::topicLabel($t))->implode(' · ') }}</p>
         @if ($s->profile)
             <p class="small muted mb-0">{{ collect([

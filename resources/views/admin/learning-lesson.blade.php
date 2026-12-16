@@ -5,11 +5,16 @@
 <h1>{{ $l->exists ? $l->title : 'New lesson' }}</h1>
 <p class="small"><a href="/admin/learning/courses/{{ $c->id }}">&larr; {{ $c->title }}</a> · written in {{ $c->lang === 'sw' ? 'Kiswahili' : 'English' }}
     @if ($l->exists) · <a href="{{ $l->url() }}" target="_blank" rel="noopener">See it on the site</a>@endif</p>
-<form method="post" action="{{ $l->exists ? '/admin/learning/lessons/'.$l->id : '/admin/learning/courses/'.$c->id.'/lessons' }}" class="a-card">@csrf
+<form method="post" action="{{ $l->exists ? '/admin/learning/lessons/'.$l->id : '/admin/learning/courses/'.$c->id.'/lessons' }}" class="a-card" enctype="multipart/form-data">@csrf
     <label for="l-title">Title</label><input id="l-title" name="title" maxlength="160" required value="{{ old('title', $l->title) }}">
     <label for="l-summary">One line about it (optional)</label><input id="l-summary" name="summary" maxlength="300" value="{{ old('summary', $l->summary) }}">
     <label for="l-body">Lesson (Markdown: **bold**, # heading, - list, [link](https://…), ![picture](https://…), `code`)</label>
     <textarea id="l-body" name="body" rows="22" spellcheck="true" style="font-family:ui-monospace,monospace">{{ old('body', $l->body) }}</textarea>
+    <div class="a-two">
+        <div><label for="l-pic">Add a picture (JPG, PNG or WebP, up to 4 MB)</label><input id="l-pic" name="picture" type="file" accept="image/jpeg,image/png,image/webp">@error('picture')<p class="a-err">{{ $message }}</p>@enderror</div>
+        <div><label for="l-pict">What the picture shows</label><input id="l-pict" name="picture_text" maxlength="120"></div>
+    </div>
+    <p class="muted small">It goes to the top of the lesson, or where you write [picture].</p>
     <div class="a-two">
         <div><label for="l-video">Video link (YouTube or Vimeo, optional)</label><input id="l-video" name="video_url" type="url" maxlength="300" value="{{ old('video_url', $l->video_url) }}"></div>
         <div><label for="l-min">Minutes to read or watch</label><input id="l-min" name="minutes" type="number" min="1" max="600" value="{{ old('minutes', $l->minutes) }}"></div>

@@ -47,6 +47,18 @@ class SubscribersController extends Controller
         }, 'familia-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
     }
 
+    /** Addresses that came back as "could not be delivered": we stop writing to them. SMS is not affected. */
+    public function bounced(Request $request)
+    {
+        $data = $request->validate(['emails' => 'required|string|max:20000']);
+        preg_match_all('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', $data['emails'], $m);
+        $list = collect($m[0])->map(fn ($e) => mb_strtolower($e))->unique()->take(500);
+        $n = $list->isEmpty() ? 0 : Subscriber::whereIn('email', $list)->update(['email_ok' => false, 'email_bounced_at' => now(), 'email_confirm_sent_at' => now()]);
+        AuditLog::record('subscriber.bounced', null, ['marked' => $n]);
+
+        return back()->with($n ? 'status' : 'error', $n ? "$n address(es) marked. We will not write to them again unless the member adds a new one." : 'None of those addresses belong to a member.');
+    }
+
     public function destroy(Subscriber $subscriber)
     {
         if ($subscriber->orders()->exists()) {

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Download;
-use App\Models\Followup;
 use App\Models\Lead;
 use App\Models\Release;
 use App\Models\Setting;
@@ -104,23 +103,19 @@ class DownloadController extends Controller
                 'product' => $product,
                 'business_name' => trim($data['business_name']),
                 'phone' => $phone,
-                'ref' => $this->ref($data['ref'] ?? null),
+                'ref' => $this->ref($data['ref'] ?? null) ?? $this->ref($request->cookie(GoController::COOKIE)),
                 'hub_agent_id' => Setting::enabled('agents') ? \App\Models\HubAgent::active($request->cookie(\App\Models\HubAgent::COOKIE))?->id : null,
                 'platform' => $this->platform($data['p'] ?? null),
                 'ip_hash' => hash('sha256', $request->ip().config('app.key')),
                 'user_agent' => substr((string) $request->userAgent(), 0, 255),
             ]);
 
-            Lead::create([
-                'source' => 'download', 'business' => $download->business_name, 'phone' => $phone,
+            $lead = Lead::create([
+                'source' => 'download', 'lang' => $sw ? 'sw' : 'en', 'hub_agent_id' => $download->hub_agent_id, 'business' => $download->business_name, 'phone' => $phone,
                 'product' => $product, 'ref' => $download->ref, 'message' => 'Asked for '.$release->file_name,
             ]);
 
-            if (Setting::enabled('followups')) {
-                foreach ([1 => 1, 5 => 5, 8 => 8] as $day => $offset) {
-                    Followup::create(['download_id' => $download->id, 'day' => $day, 'due_at' => now()->addDays($offset)->setTime(10, 0)]);
-                }
-            }
+            app(\App\Services\LeadCare::class)->plan($lead);
 
             $this->sendCode($download, $sw, $sms);
         }

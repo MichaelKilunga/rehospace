@@ -29,7 +29,7 @@ class AgentsAdminController extends Controller
             'on' => Setting::enabled('agents'), 'owner' => Access::isOwner(), 'canEdit' => Access::can('agents', 'edit'),
             'mode' => HubAgent::rate('kit')[0], 'flat' => (float) Setting::get('agents.flat', 0),
             'rates' => collect(self::kinds())->map(fn ($l, $k) => (float) Setting::get('agents.rate.'.$k, 0)),
-            'kinds' => self::kinds(), 'appLimit' => AgentSales::limit(),
+            'kinds' => self::kinds(), 'appLimit' => AgentSales::limit(), 'customerRate' => HubAgent::customerRate(),
         ]);
     }
 
@@ -84,6 +84,31 @@ class AgentsAdminController extends Controller
         return redirect('/admin/agents/'.$a->id)->with('status', 'Approved. Code '.$a->code.($ok ? ' was sent by SMS.' : '. The SMS did not go out: tell them yourself.').(Setting::enabled('agents') ? '' : ' Turn on "Agents" on the Home page so their area opens.'));
     }
 
+    /** A customer we already had, brought by this agent: their requests and unpaid orders count as the agent's from now on. */
+    public function linkClient(Request $request, HubAgent $agent)
+    {
+        $data = $request->validate(['phone' => 'required|string|max:20', 'name' => 'nullable|string|max:120']);
+        $phone = Phone::international($data['phone']);
+        if (! $phone) {
+            return back()->withInput()->withErrors(['phone' => 'That phone number is not valid. Example: 0712 345 678.']);
+        }
+        if ($phone === $agent->subscriber?->phone) {
+            return back()->withInput()->withErrors(['phone' => 'That is this person\'s own number.']);
+        }
+        $other = Lead::where('phone', $phone)->whereNotNull('hub_agent_id')->where('hub_agent_id', '!=', $agent->id)->with('agent')->latest('id')->first();
+        if ($other) {
+            return back()->withInput()->withErrors(['phone' => 'This customer already belongs to '.($other->agent?->code ?? 'another agent').'.']);
+        }
+        $leads = Lead::where('phone', $phone)->whereNull('hub_agent_id')->update(['hub_agent_id' => $agent->id]);
+        if (! Lead::where('phone', $phone)->exists()) {
+            Lead::create(['source' => 'agent-client', 'name' => $data['name'] ?? null, 'phone' => $phone, 'status' => 'contacted', 'hub_agent_id' => $agent->id, 'message' => 'Existing customer, linked by hand']);
+        }
+        $orders = ClientOrder::where('phone', $phone)->whereNull('hub_agent_id')->whereIn('status', ['draft', 'sent'])->update(['hub_agent_id' => $agent->id]);
+        AuditLog::record('agent.client_linked', $agent->code, ['leads' => $leads, 'orders' => $orders]);
+
+        return back()->with('status', 'Linked to '.$agent->code.'.'.($orders ? " $orders unpaid order(s) now count for them." : ''));
+    }
+
     public function toggle(HubAgent $agent)
     {
         $agent->update(['status' => $agent->status === 'active' ? 'suspended' : 'active']);
@@ -95,13 +120,14 @@ class AgentsAdminController extends Controller
     /** The owner sets the commission. Past earnings keep the rate of their day. */
     public function rates(Request $request)
     {
-        $rules = ['mode' => 'required|in:flat,per_kind', 'flat' => 'nullable|numeric|min:0|max:90', 'app_limit' => 'nullable|integer|min:0|max:1000'];
+        $rules = ['mode' => 'required|in:flat,per_kind', 'flat' => 'nullable|numeric|min:0|max:90', 'app_limit' => 'nullable|integer|min:0|max:1000', 'customer' => 'nullable|numeric|min:0|max:90'];
         foreach (array_keys(self::kinds()) as $k) {
             $rules['rate.'.$k] = 'nullable|numeric|min:0|max:90';
         }
         $data = $request->validate($rules);
         Setting::put('agents.mode', $data['mode']);
         Setting::put('agents.flat', (string) ($data['flat'] ?? 0));
+        Setting::put('agents.customer', (string) ($data['customer'] ?? 0));
         Setting::put('agents.app_limit', (string) ($data['app_limit'] ?? 0));
         foreach (array_keys(self::kinds()) as $k) {
             Setting::put('agents.rate.'.$k, (string) ($data['rate'][$k] ?? 0));

@@ -43,3 +43,6 @@ Schedule::command('hub:learn-drip')->everyThirtyMinutes()->withoutOverlapping(10
 
 // Support contracts ending within 14 days: next payment link by SMS.
 Schedule::command('hub:order-renewals')->dailyAt('06:15')->withoutOverlapping(10);   // 09:15 EAT
+
+// People who left a number: remind the owner after a day without a call, send due follow-up SMS (daytime only).
+Schedule::command('hub:lead-watch')->hourlyAt(5)->withoutOverlapping(10);

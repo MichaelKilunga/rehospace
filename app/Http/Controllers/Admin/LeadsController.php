@@ -25,6 +25,9 @@ class LeadsController extends Controller
         if ($request->filled('product')) {
             $q->where('product', (string) $request->query('product'));
         }
+        if ($request->filled('country')) {
+            $q->where('country', (string) $request->query('country'));
+        }
         if (($s = trim((string) $request->query('q'))) !== '') {
             $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $s).'%';
             $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('business', 'like', $like)
@@ -42,6 +45,7 @@ class LeadsController extends Controller
             'sources' => Lead::distinct()->orderBy('source')->pluck('source'),
             'products' => Lead::whereNotNull('product')->distinct()->orderBy('product')->pluck('product'),
             'statuses' => self::STATUSES,
+            'countries' => Lead::whereNotNull('country')->selectRaw('country, count(*) as n')->groupBy('country')->orderByDesc('n')->pluck('n', 'country'),
         ]);
     }
 

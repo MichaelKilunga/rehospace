@@ -270,3 +270,11 @@ h1 { font-size: 1.45rem; letter-spacing: -.01em; }
 .t-job details { margin-top: .65rem; } .t-job summary { color: var(--mut); font-size: .88rem; } .t-job textarea { margin-top: .5rem; font-size: .88rem; }
 .t-rest { margin-top: 1rem; } .t-rest .a-row:first-child { border-top: 0; }
 .t-next { display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: var(--ok-bg); color: var(--ok-t); border-radius: 14px; padding: .85rem 1rem; margin-top: 1rem; flex-wrap: wrap; }
+.a-call { display: grid; gap: .6rem; padding: .8rem 0; border-top: 1px solid var(--line); }
+.a-call:first-of-type { border-top: 0; }
+.a-call small { display: block; overflow-wrap: anywhere; }
+@media (min-width: 900px) { .a-call { grid-template-columns: 1fr auto; align-items: center; } }
+.a-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.a-table th, .a-table td { padding: .45rem .6rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.a-table th:first-child, .a-table td:first-child { text-align: left; }
+.a-scroll { overflow-x: auto; }

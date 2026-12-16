@@ -2,7 +2,7 @@
 @section('title', 'Leads')
 @section('content')
 @php $canLeads = \App\Support\Access::can('leads', 'edit'); @endphp
-<div class="a-head"><h1>Leads</h1>@if ($canLeads)<a class="a-btn sm ghost" href="/admin/leads.csv?{{ http_build_query(request()->only('status', 'source', 'product', 'q')) }}"><i class="fas fa-file-csv"></i> Download CSV</a>@endif</div>
+<div class="a-head"><h1>Leads</h1>@if ($canLeads)<a class="a-btn sm ghost" href="/admin/leads.csv?{{ http_build_query(request()->only('status', 'source', 'product', 'country', 'q')) }}"><i class="fas fa-file-csv"></i> Download CSV</a>@endif</div>
 
 <nav class="a-pills">
     <a href="/admin/leads" @class(['on' => ! request('status')])>All {{ $counts->sum() }}</a>
@@ -21,6 +21,12 @@
         <option value="">All products</option>
         @foreach ($products as $p)<option value="{{ $p }}" @selected(request('product') === $p)>{{ $p }}</option>@endforeach
     </select>
+    @if ($countries->count() > 1)
+    <select name="country" aria-label="Country">
+        <option value="">All countries</option>
+        @foreach ($countries as $c => $n)<option value="{{ $c }}" @selected(request('country') === $c)>{{ \App\Support\Phone::COUNTRIES[$c][0] ?? $c }} ({{ $n }})</option>@endforeach
+    </select>
+    @endif
     <input name="q" value="{{ request('q') }}" placeholder="Name, business, phone, post code" aria-label="Search">
     <button class="a-btn sm">Filter</button>
 </form>
@@ -33,13 +39,15 @@
         </div>
         <p class="muted small">
             {{ $l->name && $l->business ? $l->name.' · ' : '' }}{{ $l->source }}{{ $l->product ? ' · '.$l->product : '' }}{{ $l->ref ? ' · from '.$l->ref : '' }}
-            · {{ $l->created_at->timezone('Africa/Dar_es_Salaam')->format('d M Y H:i') }}
+            · {{ $l->created_at->timezone('Africa/Dar_es_Salaam')->format('d M Y H:i') }}{{ $l->country && $l->country !== 'TZ' ? ' · '.(\App\Support\Phone::COUNTRIES[$l->country][0] ?? $l->country) : '' }}
+            @if ($l->status === 'new' && $l->call_by?->isPast()) · <strong class="bad">waiting since {{ $l->created_at->diffForHumans() }}</strong>@endif
+            @if ($l->followups_sent) · {{ $l->followups_sent }} follow-up SMS sent @endif
         </p>
         @if ($l->message)<p class="a-msg">{{ $l->message }}</p>@endif
         <div class="a-actions wrap">
             @if ($l->phone)
                 <a class="a-btn sm" href="tel:+{{ $l->phone }}"><i class="fas fa-phone"></i> Call</a>
-                <a class="a-btn sm ghost" href="https://wa.me/{{ $l->phone }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                <a class="a-btn sm ghost" href="{{ $l->whatsapp() }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>
             @endif
             @if (\App\Support\Access::can('orders', 'edit'))<a class="a-btn sm ghost" href="/admin/orders/new?lead={{ $l->id }}">Make an order</a>@endif
             @if ($canLeads)

@@ -7,7 +7,7 @@
 @endphp
 <section class="page-hero"><div class="container">
     <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $b }}/familia">{{ $sw ? 'Akaunti yangu' : 'My account' }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ $sw ? 'Wakala' : 'Agent' }}</li></ol></nav>
-    <h1>{{ $sw ? 'Wakala wa RehoSpace' : 'RehoSpace agent' }}</h1></div>
+    <h1>{{ $a?->kind === 'customer' ? ($sw ? 'Alika, upate zawadi' : 'Bring others, get rewarded') : ($sw ? 'Wakala wa RehoSpace' : 'RehoSpace agent') }}</h1></div>
     @{{MOUNTAINS}}
 </section>
 <section class="section"><div class="container" style="max-width:860px">
@@ -18,7 +18,7 @@
         <div class="hub-dl"><p class="mb-0">{{ $sw ? 'Uwakala wako umesimamishwa kwa sasa. Tuandikie WhatsApp.' : 'Your agent account is paused. Message us on WhatsApp.' }}</p></div>
     @else
         <div class="hub-dl mb-4">
-            <p class="mb-1">{{ $sw ? 'Namba yako ya wakala' : 'Your agent code' }}</p><p class="fs-2 fw-bold mb-2">{{ $a->code }}</p>
+            <p class="mb-1">{{ $a->kind === 'customer' ? ($sw ? 'Namba yako ya kualika' : 'Your code') : ($sw ? 'Namba yako ya wakala' : 'Your agent code') }}</p><p class="fs-2 fw-bold mb-2">{{ $a->code }}</p>
             <p class="small mb-2">{{ $sw ? 'Mtumie mteja link hii. Akiomba tumpigie, anahesabika kuwa mteja wako:' : 'Send this link to a client. If they ask us to call, they count as yours:' }}<br><strong>{{ $link }}</strong></p>
             <a class="btn btn-whatsapp" href="https://wa.me/?text={{ rawurlencode(($sw ? 'Ona mifumo ya RehoSpace kwa biashara yako: ' : 'See RehoSpace systems for your business: ').$link) }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp me-2"></i>{{ $sw ? 'Tuma WhatsApp' : 'Send on WhatsApp' }}</a>
         </div>
@@ -36,7 +36,7 @@
             <div class="col-4"><div class="hub-dl h-100"><div class="fs-6 fw-bold">{{ $money($owed) }}</div><small>{{ $sw ? 'Utalipwa' : 'To be paid' }}</small></div></div>
             <div class="col-4"><div class="hub-dl h-100"><div class="fs-6 fw-bold">{{ $money($paid) }}</div><small>{{ $sw ? 'Umelipwa' : 'Paid out' }}</small></div></div>
         </div>
-        @unless ($byOwner)
+        @unless ($byOwner || $a->kind === 'customer')
         <details class="hub-dl mb-4" @if ($errors->any() || $clients->isEmpty()) open @endif><summary class="fw-bold">{{ $sw ? 'Sajili mteja' : 'Register a client' }}</summary>
             <form method="POST" action="{{ $b }}/agent/client" class="hub-form mt-3">@csrf
                 <label class="form-label" for="ac-n">{{ $sw ? 'Jina la mteja' : 'Name of the client' }}</label><input id="ac-n" name="name" class="form-control mb-2" maxlength="120" value="{{ old('name') }}" required>

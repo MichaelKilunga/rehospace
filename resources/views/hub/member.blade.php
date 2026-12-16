@@ -41,6 +41,10 @@
             <p class="mb-4"><a class="btn btn-brand" href="{{ $b }}/agent"><i class="fas fa-handshake me-2"></i>{{ $sw ? 'Eneo la wakala' : 'Agent area' }}</a></p>
         @endif
 
+        @if (\App\Models\HubAgent::referralsOpen() && ! \App\Models\HubAgent::where('subscriber_id', $m->id)->exists())
+            <p class="mb-4"><a class="btn btn-outline-brand" href="{{ $sw ? '/sw/alika' : '/refer' }}"><i class="fas fa-gift me-2"></i>{{ $sw ? 'Alika mwenzako, upate zawadi' : 'Bring another business, get a reward' }}</a></p>
+        @endif
+
         <h2 class="h4 mb-3"><i class="fas fa-book-open me-2"></i>{{ $sw ? 'Maktaba yangu' : 'My library' }}</h2>
         @if ($library->isEmpty())
             <div class="hub-dl mb-4">

@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Download;
-use App\Models\Followup;
 use App\Models\Lead;
 use App\Models\Release;
 use App\Models\Setting;
@@ -47,7 +46,7 @@ class DownloadsTest extends TestCase
     public function test_giving_name_and_phone_creates_a_code_lead_and_sms(): void
     {
         Setting::put('switch.downloads', '1');
-        Setting::put('switch.followups', '1');
+        Setting::put('switch.lead_followups', '1');
 
         $res = $this->post('/sw/download/rehopos', ['business_name' => 'Duka la Baraka', 'phone' => '0712 345 678', 'ref' => 'RP01', 'p' => 'tiktok']);
 
@@ -57,7 +56,7 @@ class DownloadsTest extends TestCase
         $this->assertSame('255712345678', $d->phone);
         $this->assertSame('RP01', $d->ref);
         $this->assertSame(1, Lead::where('source', 'download')->where('ref', 'RP01')->count());
-        $this->assertSame([1, 5, 8], Followup::orderBy('day')->pluck('day')->all());
+        $this->assertTrue(Lead::sole()->followup_at->isFuture());
         Http::assertSent(fn ($r) => $r['to'] === '255712345678' && str_contains($r['message'], $d->code) && $r->hasHeader('X-API-KEY', 'test|key'));
         $this->assertNotNull($d->fresh()->sms_sent_at);
     }

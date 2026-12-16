@@ -109,7 +109,15 @@ class LearningAdminController extends Controller
             'video_url' => 'nullable|url|max:300', 'minutes' => 'nullable|integer|min:1|max:600', 'sort' => 'nullable|integer|min:0|max:999',
             'publish' => 'required|in:draft,now,later', 'publish_at' => 'nullable|required_if:publish,later|date',
             'tell_learners' => 'nullable|boolean',
+            'picture' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096', 'picture_text' => 'nullable|string|max:120',
         ]);
+        if ($request->hasFile('picture')) {
+            $name = 'somo-'.Str::lower(Str::random(12)).'.'.$request->file('picture')->extension();
+            $request->file('picture')->move(public_path('media/learn'), $name);
+            $img = '!['.str_replace(['[', ']'], '', (string) ($data['picture_text'] ?? '')).']('.rtrim((string) config('site.url'), '/').'/media/learn/'.$name.')';
+            $body = (string) ($data['body'] ?? '');
+            $data['body'] = str_contains($body, '[picture]') ? Str::replaceFirst('[picture]', $img, $body) : trim($img."\n\n".$body);
+        }
         $wasLive = $lesson->exists && $lesson->isLive();
         $lesson->fill(collect($data)->only(['title', 'summary', 'body', 'video_url', 'minutes'])->all() + ['sort' => (int) ($data['sort'] ?? 0)]);
         $lesson->slug = ($data['slug'] ?? null) ?: ($lesson->slug ?: (Str::slug($data['title']) ?: 'somo').'-'.Str::lower(Str::random(3)));

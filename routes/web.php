@@ -59,6 +59,8 @@ Route::get('/p/{code}', [PostController::class, 'share'])->where('code', '[A-Za-
 Route::get('/go/{code}', GoController::class)->where('code', '[A-Za-z0-9]{2,16}')->middleware('throttle:60,1');
 
 Route::post('/lead', [LeadController::class, 'store'])->middleware('throttle:10,1');
+Route::get('/x/{code}', [LeadController::class, 'stopForm'])->where('code', '\d{1,12}-[a-f0-9]{8}')->middleware('throttle:30,1');
+Route::post('/x/{code}', [LeadController::class, 'stop'])->where('code', '\d{1,12}-[a-f0-9]{8}')->middleware('throttle:30,1');
 
 // ---------------------------------------------------------------- Free tools (switch "tools")
 Route::get('/tools', fn () => app(ToolsController::class)->index('en'));
@@ -117,6 +119,8 @@ foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
     Route::post("$pre/order/{token}", fn (Request $r, string $token) => app()->call([app(OrderController::class), 'pay'], ['request' => $r, 'lang' => $lang, 'token' => $token]))->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:10,10');
     Route::get("$pre/kits", fn () => app(OrderController::class)->kits($lang));
     Route::get("$pre/agent", fn (Request $r) => app(AgentController::class)->area($r, $lang));
+    Route::get($lang === 'sw' ? '/sw/alika' : '/refer', fn (Request $r) => app(AgentController::class)->refer($r, $lang));
+    Route::post($lang === 'sw' ? '/sw/alika' : '/refer', fn (Request $r) => app(AgentController::class)->getLink($r, $lang))->middleware('throttle:10,10');
     Route::post("$pre/agent/client", fn (Request $r) => app()->call([app(AgentController::class), 'addClient'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:20,10');
 
     // RehoSpace Partners and talent (switches "partners", "talent")
@@ -244,6 +248,7 @@ Route::prefix('admin')->group(function () {
     Route::middleware('admin:subscribers,view')->get('/subscribers', [Admin\SubscribersController::class, 'index']);
     Route::middleware('admin:subscribers,edit')->group(function () {
         Route::get('/subscribers.csv', [Admin\SubscribersController::class, 'export']);
+        Route::post('/subscribers/bounced', [Admin\SubscribersController::class, 'bounced']);
         Route::post('/subscribers/{subscriber}/delete', [Admin\SubscribersController::class, 'destroy'])->whereNumber('subscriber');
     });
     Route::middleware('admin:messages,view')->group(function () {
@@ -303,6 +308,7 @@ Route::prefix('admin')->group(function () {
     Route::middleware('admin:agents,edit')->group(function () {
         Route::post('/agents', [Admin\AgentsAdminController::class, 'store'])->middleware('throttle:20,10');
         Route::post('/agents/sales/{sale}/cancel', [Admin\AgentsAdminController::class, 'cancelSale'])->whereNumber('sale');
+        Route::post('/agents/{agent}/clients', [Admin\AgentsAdminController::class, 'linkClient'])->whereNumber('agent');
         Route::post('/agents/{agent}/toggle', [Admin\AgentsAdminController::class, 'toggle'])->whereNumber('agent');
         Route::post('/payouts/agent/{id}', fn (Request $r, int $id) => app()->call([app(Admin\AgentsAdminController::class), 'payout'], ['request' => $r, 'type' => 'agent', 'id' => $id]))->whereNumber('id');
     });
@@ -389,6 +395,7 @@ Route::prefix('admin')->group(function () {
         Route::post('/staff/{user}/view-as', [Admin\ViewAsController::class, 'staff'])->whereNumber('user');
         Route::post('/subscribers/{subscriber}/view-as', [Admin\ViewAsController::class, 'member'])->whereNumber('subscriber');
         Route::post('/partners/agreement', [Admin\PartnersAdminController::class, 'agreement']);
+        Route::get('/money', [Admin\MoneyController::class, 'index']);
         Route::post('/agents/rates', [Admin\AgentsAdminController::class, 'rates']);
         Route::post('/programmes/secret', [Admin\ProgrammesAdminController::class, 'secret']);
         Route::post('/academy/learners/{learner}/view-as', [Admin\AcademyAdminController::class, 'viewAs'])->whereNumber('learner');

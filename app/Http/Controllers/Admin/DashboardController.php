@@ -93,7 +93,8 @@ class DashboardController extends Controller
                 'Installs (7 days)' => InstallEvent::where('event', 'install_registered')->where('created_at', '>=', $since)->count(),
                 'Licences bought (7 days)' => InstallEvent::where('event', 'licence_bought')->where('created_at', '>=', $since)->count(),
             ],
-            'leads' => Lead::latest()->limit(10)->get(),
+            'calls' => Lead::toCall()->limit(5)->get(),
+            'waiting' => Lead::toCall()->count(),
         ]);
     }
 

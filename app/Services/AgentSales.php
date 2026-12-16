@@ -45,7 +45,7 @@ class AgentSales
                 return $sale;
             }
 
-            [$mode, $percent] = HubAgent::rate($d['product']);
+            [$mode, $percent] = HubAgent::rate($d['product'], $agent);
             $amount = (int) floor($sale->amount_tzs * $percent / 100);
             $limit = self::limit();
             $count = AgentSale::where('hub_agent_id', $agent->id)->where('product', $sale->product)

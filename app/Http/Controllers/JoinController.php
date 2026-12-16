@@ -209,7 +209,7 @@ class JoinController extends Controller
         // A new or unconfirmed address gets a confirm link (hub:send-messages); one already confirmed stays on.
         $askEmail = $d['email'] && (! $sub->email_ok || $d['email'] !== $sub->email);
         if ($askEmail) {
-            $sub->fill(['email_ok' => false, 'email_confirmed_at' => null, 'email_confirm_sent_at' => null]);
+            $sub->fill(['email_ok' => false, 'email_confirmed_at' => null, 'email_confirm_sent_at' => null, 'email_bounced_at' => null]);
         }
         $sub->fill([
             'name' => $d['name'],

@@ -11,6 +11,9 @@ use Illuminate\Http\Request;
 /** /go/{code}: count the click, then send the visitor to the post's call to action. */
 class GoController extends Controller
 {
+    /** The post that brought this visitor; a request or download in the next 7 days is credited to it. */
+    public const COOKIE = 'reho_post';
+
     public function __invoke(Request $request, string $code)
     {
         $post = Post::where('code', strtoupper($code))->first();
@@ -31,6 +34,7 @@ class GoController extends Controller
         }
 
         return redirect()->away(Cta::destination($post, $platform), 302)
+            ->cookie(self::COOKIE, $post->code, 60 * 24 * 7)
             ->header('Cache-Control', 'no-store')
             ->header('X-Robots-Tag', 'noindex');
     }

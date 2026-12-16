@@ -2,6 +2,24 @@
 @section('title', 'Home')
 @section('wide', '1')
 @section('content')
+@if ($calls->isNotEmpty())
+<section class="a-card" id="calls">
+    <div class="a-head"><h2>Who to call now</h2><a class="a-link small" href="/admin/leads?status=new">All {{ $waiting }} waiting</a></div>
+    @foreach ($calls as $l)
+        <div class="a-call">
+            <div><strong>{{ $l->business ?: $l->name ?: '+'.$l->phone }}</strong>
+                @if ($l->call_by?->isPast())<span class="a-chip bad">Late</span>@elseif ($l->call_by)<span class="a-chip">Before {{ $l->call_by->timezone('Africa/Dar_es_Salaam')->format($l->call_by->timezone('Africa/Dar_es_Salaam')->isToday() ? 'H:i' : 'D H:i') }}</span>@endif
+                <small class="muted">{{ $l->name && $l->business ? $l->name.' · ' : '' }}{{ \App\Models\Lead::PRODUCT_NAMES[$l->product] ?? $l->product }}{{ $l->product ? ' · ' : '' }}{{ $l->source }}{{ $l->ref ? ' · '.$l->ref : '' }} · {{ $l->created_at->diffForHumans() }}</small>
+                @if ($l->message)<small>{{ \Illuminate\Support\Str::limit($l->message, 140) }}</small>@endif</div>
+            <div class="a-actions">
+                <a class="a-btn sm" href="tel:+{{ $l->phone }}"><i class="fas fa-phone"></i> Call</a>
+                <a class="a-btn sm ghost" href="{{ $l->whatsapp() }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                <form method="post" action="/admin/leads/{{ $l->id }}">@csrf<button class="a-btn sm ghost" name="status" value="contacted"><i class="fas fa-check"></i> Done</button></form>
+            </div>
+        </div>
+    @endforeach
+</section>
+@endif
 @if ($checks)
     <section class="a-card">
         <h2>Needs your attention</h2>
@@ -39,18 +57,6 @@
     @endforeach
 </div>
 
-<section class="a-card">
-    <div class="a-head"><h2>New leads</h2><a class="a-link small" href="/admin/leads">All leads</a></div>
-    @forelse ($leads as $l)
-        <div class="a-row">
-            <span><strong>{{ $l->business ?: $l->name ?: 'No name' }}</strong>
-                <small class="muted">{{ $l->source }}{{ $l->product ? ' · '.$l->product : '' }}{{ $l->ref ? ' · '.$l->ref : '' }} · {{ $l->created_at->diffForHumans() }}</small></span>
-            @if ($l->phone)<a class="a-btn sm ghost" href="tel:+{{ $l->phone }}">Call</a>@endif
-        </div>
-    @empty
-        <p class="muted">None yet.</p>
-    @endforelse
-</section>
 </div>
 <div>
 <section class="a-card" id="accounts">

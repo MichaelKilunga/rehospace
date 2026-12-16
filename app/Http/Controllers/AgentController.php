@@ -49,13 +49,47 @@ class AgentController extends Controller
             ->header('Content-Type', 'text/html; charset=utf-8')->header('X-Robots-Tag', 'noindex');
     }
 
+    /** /refer, /sw/alika: a Familia member gets their own link. Open only when the owner has set a reward. */
+    public function refer(Request $request, string $lang)
+    {
+        abort_unless(HubAgent::referralsOpen(), 404);
+        $sw = $lang === 'sw';
+        $m = Member::current($request);
+        if ($m && HubAgent::where('subscriber_id', $m->id)->exists()) {
+            return redirect(($sw ? '/sw' : '').'/agent');
+        }
+
+        return SitePage::response($lang, $sw ? 'alika' : 'refer', $sw ? 'Alika Mfanyabiashara Mwenzako | RehoSpace' : 'Bring Another Business | RehoSpace',
+            $sw ? 'Pata link yako. Mwenzako akinunua mfumo wetu kupitia link hiyo, unapata zawadi.' : 'Get your own link. When another business buys from us through it, you get a reward.',
+            view('hub.refer', ['sw' => $sw, 'm' => $m])->render(), ['en' => '/refer', 'sw' => '/sw/alika']);
+    }
+
+    public function getLink(Request $request, string $lang)
+    {
+        abort_unless(HubAgent::referralsOpen(), 404);
+        $b = $lang === 'sw' ? '/sw' : '';
+        $m = Member::current($request);
+        if (! $m) {
+            $request->session()->put('member_intended', $lang === 'sw' ? '/sw/alika' : '/refer');
+
+            return redirect($b.'/familia');
+        }
+        abort_if(Member::viewedByOwner($request), 403);
+        $a = HubAgent::firstOrCreate(['subscriber_id' => $m->id], ['code' => HubAgent::newCode(), 'status' => 'active', 'kind' => 'customer']);
+        if ($a->wasRecentlyCreated) {
+            AuditLog::record('agent.customer_link', $a->code);
+        }
+
+        return redirect($b.'/agent');
+    }
+
     /** The agent registers a client they talked to; our team calls them. The first agent to register a number keeps it for 90 days. */
     public function addClient(Request $request, string $lang, Sms $sms)
     {
         abort_unless(Setting::enabled('agents'), 404);
         $sw = $lang === 'sw';
         $m = Member::current($request);
-        $agent = $m && ! Member::viewedByOwner($request) ? HubAgent::where('subscriber_id', $m->id)->where('status', 'active')->first() : null;
+        $agent = $m && ! Member::viewedByOwner($request) ? HubAgent::where('subscriber_id', $m->id)->where('status', 'active')->where('kind', 'agent')->first() : null;
         abort_unless((bool) $agent, 403);
         $data = $request->validate(['name' => 'required|string|max:120', 'business' => 'nullable|string|max:120', 'phone' => 'required|string|max:20', 'need' => 'required|string|max:500']);
         $back = redirect(($sw ? '/sw' : '').'/agent');

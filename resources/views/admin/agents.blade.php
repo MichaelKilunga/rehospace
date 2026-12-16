@@ -13,6 +13,8 @@
         <div class="a-inline">@foreach ($kinds as $k => $l)<label>{{ $l }} % <input name="rate[{{ $k }}]" type="number" step="0.1" min="0" max="90" value="{{ $rates[$k] }}"></label>@endforeach</div>
         <label class="mt">Payments in our systems: how many payments of one customer earn <input name="app_limit" type="number" min="0" max="1000" value="{{ $appLimit }}"></label>
         <p class="muted small">0 = every payment, for as long as the customer pays. 1 = the first payment only.</p>
+        <label class="mt">Customers who bring customers: their reward % <input name="customer" type="number" step="0.1" min="0" max="90" value="{{ $customerRate }}"></label>
+        <p class="muted small">The page where members get their own link opens only when this is above 0 and the "Customers bring customers" switch is on.</p>
         <p class="muted small">0% means no commission. A change applies to orders paid from then on; past earnings never change. The website never shows these numbers.</p>
         <button class="a-btn sm">Save commission</button>
     </form>
@@ -37,7 +39,7 @@
 </section>
 @endif
 @forelse ($agents as $a)
-    <a class="a-card a-row a-rowlink" href="/admin/agents/{{ $a->id }}"><span><strong>{{ $a->name() }}</strong><small class="muted">{{ $a->code }} · {{ $a->area ?: 'no area' }} · {{ $a->leads_count }} clients · owed {{ \App\Models\StoreProduct::money((int) ($owed[$a->id] ?? 0)) }}</small></span>
+    <a class="a-card a-row a-rowlink" href="/admin/agents/{{ $a->id }}"><span><strong>{{ $a->name() }}</strong>{{ $a->kind === 'customer' ? ' (customer)' : '' }}<small class="muted">{{ $a->code }} · {{ $a->area ?: 'no area' }} · {{ $a->leads_count }} clients · owed {{ \App\Models\StoreProduct::money((int) ($owed[$a->id] ?? 0)) }}</small></span>
         <span class="a-chip {{ $a->status === 'active' ? 'ok' : 'off' }}">{{ $a->status === 'active' ? 'Active' : 'Paused' }}</span></a>
 @empty
     <div class="a-card"><p class="muted">No agents yet.</p></div>

@@ -18,6 +18,7 @@
             '/admin/agents' => ['fas fa-handshake', 'Agents', 'agents'], '/admin/partners' => ['fas fa-people-carry-box', 'Partners', 'partners'],
         ],
         'Sales' => [
+            '/admin/money' => ['fas fa-sack-dollar', 'Money', 'owner'],
             '/admin/orders' => ['fas fa-file-invoice', 'Orders', 'orders'], '/admin/store' => ['fas fa-store', 'Store', 'store'],
             '/admin/payments' => ['fas fa-money-bill-wave', 'Payments', 'owner'],
         ],

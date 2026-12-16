@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\HubAgent;
 use App\Models\Lead;
 use App\Models\Setting;
+use App\Services\LeadCare;
 use App\Services\Sms;
 use App\Support\Phone;
+use App\Support\SitePage;
 use Illuminate\Http\Request;
 
 /** "Acha namba, tukupigie" on articles and share pages, and the contact form. */
@@ -21,7 +23,7 @@ class LeadController extends Controller
         'training' => 'training',
     ];
 
-    public function store(Request $request, Sms $sms)
+    public function store(Request $request, Sms $sms, LeadCare $care)
     {
         $sw = $request->input('lang') !== 'en';
         if ($request->filled('website')) {
@@ -59,12 +61,12 @@ class LeadController extends Controller
             $data['message'] = trim(($data['message'] ?? '')."\n\nTheir result:\n".$data['result']);
         }
 
-        $phone = Phone::normalise($data['phone']);
+        $phone = Phone::international($data['phone']);
         if (! $phone) {
-            return back()->withInput()->withErrors(['phone' => $sw ? 'Namba ya simu si sahihi. Mfano: 0712 345 678.' : 'That phone number is not valid. Example: 0712 345 678.'])->withFragment('lead');
+            return back()->withInput()->withErrors(['phone' => $sw ? 'Namba ya simu si sahihi. Mfano: 0712 345 678. Nje ya Tanzania, anza na namba ya nchi, mfano +254.' : 'That phone number is not valid. Example: 0712 345 678. Outside Tanzania, start with the country code, for example +254.'])->withFragment('lead');
         }
 
-        $ref = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', (string) ($data['ref'] ?? '')), 0, 16)) ?: null;
+        $ref = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', (string) ($data['ref'] ?? '')), 0, 16)) ?: (string) $request->cookie(GoController::COOKIE) ?: null;
         $lead = Lead::create([
             'source' => $data['source'] ?? 'blog',
             'name' => $data['name'] ?? null,
@@ -73,6 +75,7 @@ class LeadController extends Controller
             'product' => $data['product'] ?? null,
             'message' => $data['message'] ?? null,
             'ref' => $ref,
+            'lang' => $sw ? 'sw' : 'en',
             // Came through an agent's link (/a/CODE): the client is theirs.
             'hub_agent_id' => ($data['source'] ?? null) !== 'agent' && Setting::enabled('agents') ? HubAgent::active($request->cookie(HubAgent::COOKIE))?->id : null,
         ]);
@@ -82,10 +85,32 @@ class LeadController extends Controller
             dispatch(fn () => $sms->owner($line, 'lead-'.$lead->id))->afterResponse();
         }
 
-        return $this->done($request, $sw);
+        $care->plan($lead);
+        dispatch(fn () => $care->reply($lead))->afterResponse();
+
+        return $this->done($request, $sw, $lead->country !== 'TZ');
     }
 
-    private function done(Request $request, bool $sw)
+    /** The stop link in follow-up SMS: a page first, so opening a preview stops nothing. */
+    public function stopForm(string $code)
+    {
+        abort_unless((bool) $lead = Lead::byStopCode($code), 404);
+        $sw = $lead->lang !== 'en';
+
+        return response(SitePage::wrap($sw ? 'sw' : 'en', 'x', $sw ? 'Acha ujumbe | RehoSpace' : 'Stop messages | RehoSpace', '',
+            view('hub.lead-stop', ['sw' => $sw, 'code' => $code, 'done' => Lead::stopped($lead->phone)])->render()))
+            ->header('Content-Type', 'text/html; charset=utf-8')->header('X-Robots-Tag', 'noindex');
+    }
+
+    public function stop(string $code)
+    {
+        abort_unless((bool) $lead = Lead::byStopCode($code), 404);
+        Lead::stopSms($lead->phone);
+
+        return redirect('/x/'.$code);
+    }
+
+    private function done(Request $request, bool $sw, bool $abroad = false)
     {
         if ($request->expectsJson()) {
             return response()->json(['ok' => true]);
@@ -96,6 +121,8 @@ class LeadController extends Controller
             return redirect(($sw ? '/sw/agents' : '/agents').'?sent=1#lead');
         }
 
-        return back()->with('lead_ok', $sw ? 'Asante! Tutakupigia hivi karibuni.' : 'Thank you! We will call you soon.')->withFragment('lead');
+        return back()->with('lead_ok', $abroad
+            ? ($sw ? 'Asante! Tutakuandikia WhatsApp hivi karibuni.' : 'Thank you! We will write to you on WhatsApp soon.')
+            : ($sw ? 'Asante! Tutakupigia hivi karibuni.' : 'Thank you! We will call you soon.'))->withFragment('lead');
     }
 }

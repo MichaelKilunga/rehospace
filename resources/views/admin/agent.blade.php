@@ -18,6 +18,13 @@
     @endforelse
 </section>
 <section class="a-card"><h2>Clients</h2>
+    @if ($canEdit)<details class="a-more" @if ($errors->any()) open @endif><summary class="small">Link a customer we already had</summary>
+        @foreach ($errors->all() as $e)<p class="a-err">{{ $e }}</p>@endforeach
+        <form method="post" action="/admin/agents/{{ $a->id }}/clients">@csrf
+            <label for="lc-p">Customer's phone</label><input id="lc-p" name="phone" type="tel" maxlength="20" value="{{ old('phone') }}" required>
+            <label for="lc-n">Name</label><input id="lc-n" name="name" maxlength="120" value="{{ old('name') }}">
+            <p class="muted small">Client orders paid from now on count for this agent. Payments inside RehoPOS, PillPointOne, DaycareMIS and PushSMS count only for customers who signed up with the agent's code.</p>
+            <button class="a-btn sm">Link</button></form></details>@endif
     @forelse ($leads as $l)
         <div class="a-row"><span>{{ $l->business ?: $l->name }}<br><small class="muted">{{ $l->phone }} · {{ $l->created_at->format('d M Y') }} · {{ $l->status }}</small></span>
             @if (\App\Support\Access::can('orders', 'edit'))<a class="a-link" href="/admin/orders/new?lead={{ $l->id }}">Make an order</a>@endif</div>

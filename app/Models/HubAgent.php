@@ -43,6 +43,17 @@ class HubAgent extends Model
         return $this->subscriber?->name ?: '+'.$this->subscriber?->phone;
     }
 
+    /** What a customer earns for bringing another customer; 0 = nothing is promised and the page stays closed. */
+    public static function customerRate(): float
+    {
+        return max(0, min(100, (float) Setting::get('agents.customer', 0)));
+    }
+
+    public static function referralsOpen(): bool
+    {
+        return Setting::enabled('referrals') && Setting::enabled('agents') && self::customerRate() > 0;
+    }
+
     public static function active(?string $code): ?self
     {
         return $code ? static::where('code', strtoupper($code))->where('status', 'active')->first() : null;
@@ -62,8 +73,11 @@ class HubAgent extends Model
     }
 
     /** The commission in force now for a kind of order or one of our systems: [mode, percent]. Nothing set means 0: no earnings. */
-    public static function rate(string $kind): array
+    public static function rate(string $kind, ?self $for = null): array
     {
+        if ($for?->kind === 'customer') {
+            return ['customer', self::customerRate()];
+        }
         $mode = Setting::get('agents.mode') === 'per_kind' ? 'per_kind' : 'flat';
 
         return [$mode, max(0, min(100, (float) Setting::get($mode === 'flat' ? 'agents.flat' : 'agents.rate.'.$kind, 0)))];
