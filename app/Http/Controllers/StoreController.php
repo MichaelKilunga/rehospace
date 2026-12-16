@@ -8,7 +8,7 @@ use App\Models\StoreDownload;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
 use App\Models\Subscriber;
-use App\Services\R2;
+use App\Services\PrivateFiles;
 use App\Services\Snippe;
 use App\Services\Store;
 use App\Support\Member;
@@ -17,7 +17,6 @@ use App\Support\Phone;
 use App\Support\SitePage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use RuntimeException;
 
@@ -78,7 +77,7 @@ class StoreController extends Controller
         if ($base === null) {
             return back()->with('error', $sw ? 'Chaguo hilo halipo.' : 'That option is not offered.');
         }
-        if ($product->isEbook() && Store::owns($member, $product, $access)) {
+        if (($product->isEbook() && Store::owns($member, $product, $access)) || ($product->type === 'workbook' && Store::owns($member, $product))) {
             return redirect(($sw ? '/sw' : '').'/familia');
         }
         if ($base > 0 && ! app(Snippe::class)->configured()) {
@@ -130,11 +129,11 @@ class StoreController extends Controller
         return response()->json(['status' => $store->sync($order)]);
     }
 
-    public function download(Request $request, string $lang, string $slug, R2 $r2)
+    public function download(Request $request, string $lang, string $slug, PrivateFiles $files)
     {
         $sw = $lang === 'sw';
         $member = Member::current($request);
-        $product = StoreProduct::where('slug', $slug)->where('type', 'ebook')->firstOrFail();
+        $product = StoreProduct::where('slug', $slug)->whereIn('type', ['ebook', 'workbook'])->firstOrFail();
         abort_unless($member && Store::owns($member, $product, 'download') && $product->file_key, 403);
         $today = StoreDownload::where('subscriber_id', $member->id)->where('store_product_id', $product->id)->where('kind', 'download')->where('created_at', '>=', now()->subDay())->count();
         if ($today >= self::DOWNLOADS_PER_DAY) {
@@ -142,15 +141,14 @@ class StoreController extends Controller
         }
 
         $name = preg_replace('/[^A-Za-z0-9._-]+/', '-', $product->file_name ?: $product->slug.'.pdf');
-        $url = $r2->presignedGet($product->file_key, 10, $name);
-        $stamped = PdfStamp::available() ? $this->stampedCopy($url, $member, $sw) : null;
+        $stamped = $product->isEbook() && PdfStamp::available() ? $this->stampedCopy($files, $product->file_key, $member, $sw) : null;
         $this->logOpen($request, $member, $product, 'download', $stamped !== null);
 
         if ($stamped) {
             return response()->download($stamped, $name, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'no-store'])->deleteFileAfterSend();
         }
 
-        return redirect()->away($url);
+        return $files->download($product->file_key, $name);
     }
 
     /** Reading online: a page with a viewer (no download button); the PDF itself comes from readFile(). */
@@ -165,7 +163,7 @@ class StoreController extends Controller
         return $this->page($lang, 'store/'.$product->slug.'/read', $product->title($sw).' | RehoSpace', '', $body)->header('X-Robots-Tag', 'noindex');
     }
 
-    public function readFile(Request $request, string $slug, R2 $r2)
+    public function readFile(Request $request, string $slug, PrivateFiles $files)
     {
         $member = Member::current($request);
         $product = StoreProduct::where('slug', $slug)->where('type', 'ebook')->firstOrFail();
@@ -175,24 +173,23 @@ class StoreController extends Controller
         abort_if($today >= self::READS_PER_DAY, 429);
 
         $sw = $member->lang !== 'en';
-        $url = $r2->presignedGet($product->file_key, 10);
-        $file = PdfStamp::available() ? $this->stampedCopy($url, $member, $sw) : null;
+        $file = PdfStamp::available() ? $this->stampedCopy($files, $product->file_key, $member, $sw) : null;
         $stamped = $file !== null;
         if (! $file) {
-            $file = tempnam(sys_get_temp_dir(), 'read');
-            abort_unless(Http::timeout(120)->sink($file)->get($url)->successful(), 502);
+            $file = $files->fetch($product->file_key);
+            abort_unless($file !== null, 502);
         }
         $this->logOpen($request, $member, $product, 'read', $stamped);
 
         return response()->file($file, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline', 'Cache-Control' => 'no-store, private', 'X-Robots-Tag' => 'noindex'])->deleteFileAfterSend();
     }
 
-    public function sample(string $slug, R2 $r2)
+    public function sample(string $slug, PrivateFiles $files)
     {
         $this->guard();
         $product = StoreProduct::where('slug', $slug)->where('active', true)->whereNotNull('sample_key')->firstOrFail();
 
-        return redirect()->away($r2->presignedGet($product->sample_key, 30, $product->slug.'-sample.pdf'));
+        return $files->download($product->sample_key, $product->slug.'-sample.pdf', 30);
     }
 
     /** Snippe calls this when a payment changes. It only triggers our own status check, so it needs no trust. */
@@ -240,15 +237,17 @@ class StoreController extends Controller
     }
 
     /** The e-book with the reader's name and part of their number on every page; null if that fails. */
-    private function stampedCopy(string $url, Subscriber $member, bool $sw): ?string
+    private function stampedCopy(PrivateFiles $files, string $key, Subscriber $member, bool $sw): ?string
     {
-        $tmp = tempnam(sys_get_temp_dir(), 'src');
+        $tmp = $files->fetch($key);
         $out = null;
-        if (Http::timeout(120)->sink($tmp)->get($url)->successful()) {
+        if ($tmp !== null) {
             $masked = substr($member->phone, 0, 6).'***'.substr($member->phone, -3);
             $out = PdfStamp::stamp($tmp, ($sw ? 'Nakala ya ' : 'Copy for ').($member->name ?: 'Mwanafamilia').' · '.$masked.' · '.now()->format('d/m/Y').' · rehospace.com');
         }
-        @unlink($tmp);
+        if ($tmp !== null) {
+            @unlink($tmp);
+        }
 
         return $out;
     }

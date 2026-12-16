@@ -13,7 +13,7 @@ use App\Models\Setting;
 use App\Models\StoreCoupon;
 use App\Models\Subscriber;
 use App\Services\AcademyBilling;
-use App\Services\R2;
+use App\Services\PrivateFiles;
 use App\Services\Snippe;
 use App\Support\AcademyKid;
 use App\Support\Member;
@@ -303,13 +303,13 @@ class AcademyController extends Controller
         return redirect($this->base($lang).($next ? '/academy/lesson/'.$next->id : '/academy/learn'));
     }
 
-    public function file(Request $request, AcademyLesson $lesson, R2 $r2)
+    public function file(Request $request, AcademyLesson $lesson, PrivateFiles $files)
     {
         $this->guard();
         $l = $this->learner($request);
         abort_unless($l && $l->isPaid() && $this->lessonOpen($lesson, $l) && $lesson->file_key, 404);
 
-        return redirect()->away($r2->presignedGet($lesson->file_key, 10, preg_replace('/[^A-Za-z0-9._-]+/', '-', $lesson->file_name ?: 'somo.pdf')));
+        return $files->download($lesson->file_key, preg_replace('/[^A-Za-z0-9._-]+/', '-', $lesson->file_name ?: 'somo.pdf'));
     }
 
     /** The learner in front of the screen: a signed-in child, or the member's own enrolment (?track=college|career). */

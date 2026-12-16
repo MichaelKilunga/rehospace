@@ -65,6 +65,8 @@
                                 @elseif ($p->download_on)
                                     <a class="small d-block mt-2" href="{{ $p->url($sw) }}">{{ $sw ? 'Unataka kupakua? Ona bei' : 'Want to download? See the price' }}</a>
                                 @endif
+                            @elseif ($p->type === 'workbook' && $p->file_key)
+                                <a class="btn btn-brand w-100 mt-2" href="{{ $b }}/store/{{ $p->slug }}/download"><i class="fas fa-download me-2"></i>{{ $sw ? 'Pakua faili' : 'Download the file' }}</a>
                             @elseif ($p->type === 'session')
                                 <p class="small text-muted mb-0">{{ $sw ? 'Tutakupigia kupanga muda wa kipindi.' : 'We will call you to book the session.' }}</p>
                             @endif

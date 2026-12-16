@@ -13,7 +13,7 @@ use App\Models\AcademyTrack;
 use App\Models\AuditLog;
 use App\Models\Setting;
 use App\Services\AcademyBilling;
-use App\Services\R2;
+use App\Services\PrivateFiles;
 use App\Services\Snippe;
 use App\Support\AcademyKid;
 use App\Support\Access;
@@ -134,18 +134,18 @@ class AcademyAdminController extends Controller
         return view('admin.academy-lesson', ['c' => $lesson->course, 'les' => $lesson]);
     }
 
-    public function storeLesson(Request $request, AcademyCourse $course, R2 $r2)
+    public function storeLesson(Request $request, AcademyCourse $course, PrivateFiles $files)
     {
         $les = new AcademyLesson(['academy_course_id' => $course->id]);
-        $this->saveLesson($request, $les, $r2);
+        $this->saveLesson($request, $les, $files);
         AuditLog::record('academy.lesson_added', 'lesson '.$les->id);
 
         return redirect('/admin/academy/courses/'.$course->id)->with('status', 'Lesson saved.');
     }
 
-    public function updateLesson(Request $request, AcademyLesson $lesson, R2 $r2)
+    public function updateLesson(Request $request, AcademyLesson $lesson, PrivateFiles $files)
     {
-        $this->saveLesson($request, $lesson, $r2);
+        $this->saveLesson($request, $lesson, $files);
         AuditLog::record('academy.lesson_updated', 'lesson '.$lesson->id, ['published' => $lesson->published]);
 
         return back()->with('status', 'Saved.');
@@ -214,7 +214,7 @@ class AcademyAdminController extends Controller
         return back()->with('status', 'Marked as refunded. Send the money back by hand, and set each learner\'s access below if it should end.');
     }
 
-    private function saveLesson(Request $request, AcademyLesson $les, R2 $r2): void
+    private function saveLesson(Request $request, AcademyLesson $les, PrivateFiles $files): void
     {
         $data = $request->validate([
             'title_sw' => 'required|string|max:160', 'title_en' => 'required|string|max:160',
@@ -226,11 +226,9 @@ class AcademyAdminController extends Controller
         $les->sort = (int) ($data['sort'] ?? 0);
         $les->published = $request->boolean('published');
         if ($request->hasFile('file')) {
-            abort_unless($r2->configured(), 422, 'File storage (R2) is not set up on the server.');
             $f = $request->file('file');
             $key = 'academy/'.$les->academy_course_id.'/'.Str::lower(Str::random(16)).'.'.$f->getClientOriginalExtension();
-            $r2->putFile($key, $f->getRealPath(), $f->getMimeType() ?: 'application/octet-stream');
-            $les->file_key = $key;
+            $les->file_key = $files->put($key, $f->getRealPath(), $f->getMimeType() ?: 'application/octet-stream');
             $les->file_name = $f->getClientOriginalName();
         }
         $les->save();

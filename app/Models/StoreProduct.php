@@ -12,9 +12,13 @@ class StoreProduct extends Model
     /** type => [Swahili, English] */
     public const TYPES = [
         'ebook' => ['Kitabu / mwongozo (PDF)', 'E-book / guide (PDF)'],
+        'workbook' => ['Faili la Excel', 'Excel workbook'],
         'membership' => ['Uanachama wa Familia Pro', 'Familia Pro membership'],
         'session' => ['Kipindi cha mentorship', 'Mentorship session'],
     ];
+
+    /** What a product's file may be. */
+    public const MIME = ['pdf' => 'application/pdf', 'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
 
     protected $guarded = ['id'];
 

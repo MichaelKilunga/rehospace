@@ -54,6 +54,10 @@
                         @endif
                     @endif
 
+                    @if ($level && $p->type === 'workbook')
+                        <a class="btn btn-brand btn-lg w-100 mb-2" href="{{ $b }}/store/{{ $p->slug }}/download"><i class="fas fa-download me-2"></i>{{ $sw ? 'Pakua faili lako' : 'Download your file' }}</a>
+                    @endif
+
                     @if ($choices)
                         @if ($level === 'read')<hr><p class="fw-semibold mb-2">{{ $sw ? 'Unataka kukipakua pia?' : 'Want to download it too?' }} {{ $money($choices['download']) }}</p>@endif
                         @if (! $member)
@@ -77,7 +81,7 @@
                                 @endif
                                 @if ($anyPaid)
                                     <div id="pay-fields" @if (($choices[$sel] ?? 0) === 0) hidden @endif>
-                                        <label class="form-label fw-semibold mt-2" for="sp">{{ $sw ? 'Namba itakayolipa (M-Pesa, Tigo Pesa, Airtel Money, Halopesa)' : 'Number that pays (M-Pesa, Tigo Pesa, Airtel Money, Halopesa)' }}</label>
+                                        <label class="form-label fw-semibold mt-2" for="sp">{{ $sw ? 'Namba itakayolipa (M-Pesa, Mixx by Yas, Airtel Money, Halopesa)' : 'Number that pays (M-Pesa, Mixx by Yas, Airtel Money, Halopesa)' }}</label>
                                         <input id="sp" name="phone" type="tel" class="form-control mb-2" inputmode="tel" value="{{ old('phone', '0'.substr($member->phone, -9)) }}">
                                         @error('phone')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
                                         <details class="mb-3" @if (old('coupon')) open @endif>

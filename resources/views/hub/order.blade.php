@@ -27,7 +27,7 @@
                 @endif
                 @if ($payReady)
                     <form method="POST" action="{{ $b }}/order/{{ $o->pay_token }}" class="hub-form">@csrf
-                        <label class="form-label fw-semibold" for="op">{{ $sw ? 'Namba itakayolipa (M-Pesa, Tigo Pesa, Airtel Money, Halopesa)' : 'Number that pays (M-Pesa, Tigo Pesa, Airtel Money, Halopesa)' }}</label>
+                        <label class="form-label fw-semibold" for="op">{{ $sw ? 'Namba itakayolipa (M-Pesa, Mixx by Yas, Airtel Money, Halopesa)' : 'Number that pays (M-Pesa, Mixx by Yas, Airtel Money, Halopesa)' }}</label>
                         <input id="op" name="phone" type="tel" inputmode="tel" class="form-control mb-2" value="{{ old('phone', '0'.substr($o->phone, -9)) }}" required>
                         @error('phone')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
                         <button class="btn btn-brand btn-lg w-100"><i class="fas fa-mobile-alt me-2"></i>{{ $payment ? ($sw ? 'Tuma ombi tena' : 'Send the prompt again') : ($sw ? 'Lipa kwa simu' : 'Pay by phone') }}</button>

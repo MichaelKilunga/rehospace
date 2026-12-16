@@ -42,7 +42,7 @@
         <div class="row g-4 mt-2">
             <div class="col-md-4"><h3 class="h6"><i class="fas fa-mobile-alt me-2"></i>{{ $sw ? 'Mtoto hahitaji simu' : 'No phone needed for children' }}</h3><p class="small text-muted">{{ $sw ? 'Mzazi anamsajili mtoto na kumpa jina la kuingia na PIN. Mzazi anaona maendeleo yake.' : 'The parent registers the child and gives them a username and PIN, and can see their progress.' }}</p></div>
             <div class="col-md-4"><h3 class="h6"><i class="fas fa-video me-2"></i>{{ $sw ? 'Darasa kila wiki' : 'A class every week' }}</h3><p class="small text-muted">{{ $sw ? 'Kwenye Google Meet. Tunatuma SMS ya kukumbusha saa moja kabla.' : 'On Google Meet. We send an SMS reminder one hour before.' }}</p></div>
-            <div class="col-md-4"><h3 class="h6"><i class="fas fa-wallet me-2"></i>{{ $sw ? 'Lipa kwa simu' : 'Pay by phone' }}</h3><p class="small text-muted">{{ $sw ? 'Kwa mwezi au kwa muhula wa shule, kwa M-Pesa, Tigo Pesa, Airtel Money au Halopesa.' : 'Monthly or per school term, by M-Pesa, Tigo Pesa, Airtel Money or Halopesa.' }}</p></div>
+            <div class="col-md-4"><h3 class="h6"><i class="fas fa-wallet me-2"></i>{{ $sw ? 'Lipa kwa simu' : 'Pay by phone' }}</h3><p class="small text-muted">{{ $sw ? 'Kwa mwezi au kwa muhula wa shule, kwa M-Pesa, Mixx by Yas, Airtel Money au Halopesa.' : 'Monthly or per school term, by M-Pesa, Mixx by Yas, Airtel Money or Halopesa.' }}</p></div>
         </div>
     </div>
 </section>

@@ -8,7 +8,7 @@ use App\Models\Setting;
 use App\Models\StoreCoupon;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
-use App\Services\R2;
+use App\Services\PrivateFiles;
 use App\Services\Snippe;
 use App\Services\Store;
 use App\Support\Access;
@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-/** Learning store admin: sales, orders, products (files go to R2, privately), coupons. */
+/** Learning store admin: sales, orders, products (files are kept privately), coupons. */
 class StoreAdminController extends Controller
 {
     public function index(Request $request)
@@ -76,18 +76,18 @@ class StoreAdminController extends Controller
         return view('admin.store-product', ['p' => $product, 'stampReady' => PdfStamp::available()]);
     }
 
-    public function store(Request $request, R2 $r2)
+    public function store(Request $request, PrivateFiles $files)
     {
         $product = new StoreProduct;
-        $this->save($request, $product, $r2);
+        $this->save($request, $product, $files);
         AuditLog::record('store.product_added', $product->slug);
 
         return redirect('/admin/store/products/'.$product->id)->with('status', 'Product saved. It shows in the store once you tick "On sale".');
     }
 
-    public function update(Request $request, StoreProduct $product, R2 $r2)
+    public function update(Request $request, StoreProduct $product, PrivateFiles $files)
     {
-        $this->save($request, $product, $r2);
+        $this->save($request, $product, $files);
         AuditLog::record('store.product_updated', $product->slug, ['active' => $product->active, 'price' => $product->price_tzs]);
 
         return back()->with('status', 'Saved.');
@@ -119,7 +119,7 @@ class StoreAdminController extends Controller
         return back();
     }
 
-    private function save(Request $request, StoreProduct $product, R2 $r2): void
+    private function save(Request $request, StoreProduct $product, PrivateFiles $files): void
     {
         $data = $request->validate([
             'type' => ['required', Rule::in(array_keys(StoreProduct::TYPES))],
@@ -136,7 +136,7 @@ class StoreAdminController extends Controller
             'membership_days' => ['nullable', 'integer', 'min:1', 'max:3660', Rule::requiredIf($request->input('type') === 'membership')],
             'sort' => ['nullable', 'integer', 'min:0', 'max:999'],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'file' => ['nullable', 'file', 'mimes:pdf', 'max:61440'],
+            'file' => ['nullable', 'file', $request->input('type') === 'workbook' ? 'mimes:xlsx' : 'mimes:pdf', 'max:61440'],
             'sample' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
         ]);
 
@@ -161,20 +161,18 @@ class StoreAdminController extends Controller
         }
         foreach (['file' => 'file_key', 'sample' => 'sample_key'] as $field => $column) {
             if ($request->hasFile($field)) {
-                abort_unless($r2->configured(), 422, 'File storage (R2) is not set up on the server.');
                 $f = $request->file($field);
-                $key = 'store/'.$product->slug.'/'.Str::lower(Str::random(16)).'.pdf';
-                $r2->putFile($key, $f->getRealPath(), 'application/pdf');
-                $product->{$column} = $key;
+                $ext = $field === 'file' && $data['type'] === 'workbook' ? 'xlsx' : 'pdf';
+                $product->{$column} = $files->put('store/'.$product->slug.'/'.Str::lower(Str::random(16)).'.'.$ext, $f->getRealPath(), StoreProduct::MIME[$ext]);
                 if ($field === 'file') {
                     $product->file_name = $f->getClientOriginalName();
                     $product->file_size = $f->getSize();
                 }
             }
         }
-        if ($product->active && $product->type === 'ebook' && ! $product->file_key) {
+        if ($product->active && in_array($product->type, ['ebook', 'workbook'], true) && ! $product->file_key) {
             $product->active = false;
-            session()->flash('error', 'An e-book needs its PDF before it can go on sale.');
+            session()->flash('error', 'An e-book or workbook needs its file before it can go on sale.');
         }
         $product->save();
     }
