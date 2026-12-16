@@ -44,3 +44,19 @@
 .hub-choice{display:flex;gap:.6rem;align-items:center;padding:.7rem .9rem;margin:0 0 .5rem;border:1px solid var(--rs-lilac-2,#E4DAF7);border-radius:12px;background:#FBFAFE;cursor:pointer;font-weight:500}
 .hub-choice input{width:1.15rem;height:1.15rem;flex:0 0 auto;accent-color:var(--rs-violet,#6D3BD1)}
 .hub-choice:has(input:checked){border-color:var(--rs-violet,#6D3BD1);background:#F3EEFB}
+
+/* Pick buttons: the payments check, solutions and tools */
+.pick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+@media (min-width:768px){.pick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pick-grid a{display:flex;flex-direction:column;gap:.6rem;padding:1.1rem 1rem;background:#fff;border:1px solid var(--rs-lilac-2);border-radius:16px;color:var(--rs-ink);font-weight:600;line-height:1.35;min-height:112px}
+.pick-grid a i{font-size:1.4rem;color:var(--rs-violet)}
+.pick-grid a small{display:block;font-weight:400;color:var(--rs-text);margin-top:.25rem}
+.pick-grid a:hover,.pick-grid a:focus-visible,.pick-list a:hover,.pick-list a:focus-visible{border-color:var(--rs-violet);background:var(--rs-lilac)}
+.pick-list{display:grid;gap:.6rem}
+.pick-list a{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.1rem;background:#fff;border:1px solid var(--rs-lilac-2);border-radius:14px;color:var(--rs-ink);font-weight:600}
+.pc-answer{border-radius:var(--rs-radius);padding:1.4rem;border-left:6px solid var(--rs-violet);background:var(--rs-lilac)}
+.pc-answer.pc-yes{border-color:#C2410C;background:#FFF4ED}
+.pc-answer.pc-no{border-color:var(--rs-success);background:#EEFAF4}
+.pc-answer.pc-maybe{border-color:#B7791F;background:#FFFAEB}
+.pc-offer{display:flex;gap:1rem;margin-top:1.5rem;padding:1.4rem;border-radius:var(--rs-radius);background:#fff;box-shadow:0 10px 30px rgba(59,29,110,.1)}
+.pc-offer>i{font-size:1.6rem;color:var(--rs-violet);margin-top:.2rem}

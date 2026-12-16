@@ -34,6 +34,17 @@ class SeoController extends Controller
             }
         }
 
+        // Pages whose English and Swahili addresses differ.
+        $pairs = [];
+        if (Setting::enabled('payments_campaign')) {
+            $pairs[] = ['digital-payments', 'sw/malipo-kidijitali', '0.9'];
+        }
+        foreach ($pairs as [$en, $swPath, $prio]) {
+            $alt = ['en' => "$site/$en", 'sw' => "$site/$swPath"];
+            $urls[] = ['loc' => "$site/$en", 'alt' => $alt, 'freq' => 'weekly', 'prio' => $prio];
+            $urls[] = ['loc' => "$site/$swPath", 'alt' => $alt, 'freq' => 'weekly', 'prio' => $prio];
+        }
+
         if (Setting::enabled('subscribers')) {
             foreach (['familia', 'join'] as $p) {
                 $urls[] = ['loc' => "$site/$p", 'alt' => ['en' => "$site/$p", 'sw' => "$site/sw/$p"], 'freq' => 'monthly', 'prio' => '0.7'];

@@ -124,7 +124,7 @@ class ImportCampaign extends Command
                 'title' => $p['title'], 'summary' => Str::limit((string) ($p['summary'] ?? ''), 295), 'caption' => $p['caption'],
                 // The cover is always a picture (link previews can't show a video).
                 'cover' => $images->firstWhere('size', 'feed')['path'] ?? $images->first()['path'] ?? null,
-                'media' => $media, 'cta' => $p['cta'] ?? 'whatsapp',
+                'media' => $media, 'cta' => $p['cta'] ?? 'whatsapp', 'cta_url' => ($p['cta'] ?? '') === 'url' ? ($p['cta_url'] ?? null) : null,
                 'status' => 'scheduled', 'publish_at' => $at->utc(),
             ];
             if ($post) {

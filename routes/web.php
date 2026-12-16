@@ -13,6 +13,7 @@ use App\Http\Controllers\JoinController;
 use App\Http\Controllers\LeadController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\LearnController;
+use App\Http\Controllers\PaymentsCheckController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfessionalController;
 use App\Http\Controllers\ProgrammeController;
@@ -49,6 +50,12 @@ Route::get('/p/{code}', [PostController::class, 'share'])->where('code', '[A-Za-
 Route::get('/go/{code}', GoController::class)->where('code', '[A-Za-z0-9]{2,16}')->middleware('throttle:60,1');
 
 Route::post('/lead', [LeadController::class, 'store'])->middleware('throttle:10,1');
+
+// ---------------------------------------------------------------- Digital payments, GN 158C (switch "payments_campaign")
+Route::get('/digital-payments', fn (Request $r) => app(PaymentsCheckController::class)->show($r, 'en'));
+Route::get('/sw/malipo-kidijitali', fn (Request $r) => app(PaymentsCheckController::class)->show($r, 'sw'));
+Route::get('/malipo-kidijitali', fn () => redirect('/sw/malipo-kidijitali', 301));
+Route::get('/malipo', fn () => redirect('/sw/malipo-kidijitali', 301));
 
 // ---------------------------------------------------------------- Familia ya RehoSpace (subscribers): join and stop, by SMS code
 Route::get('/jiunge', fn () => redirect('/sw/join', 301));

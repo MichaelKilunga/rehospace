@@ -34,8 +34,9 @@ class LeadController extends Controller
             'phone' => ['required', 'string', 'max:20'],
             'product' => ['nullable', 'string', 'max:30'],
             'message' => ['nullable', 'string', 'max:1000'],
+            'about' => ['nullable', 'string', 'max:120'],
             'ref' => ['nullable', 'string', 'max:16'],
-            'source' => ['nullable', 'in:blog,share,contact,agent,kit,talent'],
+            'source' => ['nullable', 'in:'.implode(',', Lead::SOURCES)],
             'area' => ['nullable', 'string', 'max:80'],
             'sells' => ['nullable', 'array', 'max:5'],
             'sells.*' => ['in:'.implode(',', array_keys(self::SELLS))],
@@ -47,6 +48,10 @@ class LeadController extends Controller
             $data['business'] = $data['area'] ?? null;
             $sells = array_map(fn ($k) => self::SELLS[$k], array_unique($data['sells'] ?? []));
             $data['message'] = trim(($sells ? 'Can sell: '.implode(', ', $sells).".\n" : '').($data['message'] ?? '')) ?: null;
+        }
+
+        if (! empty($data['about'])) {
+            $data['message'] = trim('About: '.$data['about'].".\n".($data['message'] ?? ''));
         }
 
         $phone = Phone::normalise($data['phone']);

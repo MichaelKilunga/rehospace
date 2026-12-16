@@ -66,6 +66,23 @@ class SitePage
         return $html;
     }
 
+    /**
+     * The wrapped page as a response. $meta['en'] and $meta['sw'] (paths) name the two language
+     * versions when their addresses differ, e.g. /tools and /sw/zana.
+     */
+    public static function response(string $lang, string $path, string $title, string $desc, string $body, array $meta = []): \Illuminate\Http\Response
+    {
+        $html = self::wrap($lang, $path, $title, $desc, $body, array_diff_key($meta, ['en' => 1, 'sw' => 1]));
+        if (isset($meta['en'], $meta['sw'])) {
+            $site = rtrim(config('site.url'), '/');
+            [$wrong, $right] = $lang === 'sw' ? ["/$path", $meta['en']] : ["/sw/$path", $meta['sw']];
+            $html = str_replace('href="'.$site.$wrong.'"', 'href="'.$site.$right.'"', $html);
+            $html = str_replace('href="'.$wrong.'" hreflang', 'href="'.$right.'" hreflang', $html);
+        }
+
+        return response($html)->header('Content-Type', 'text/html; charset=utf-8');
+    }
+
     /** Any feature that needs a member account turns the sign-in on. */
     public static function signinOn(): bool
     {

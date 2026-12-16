@@ -2,6 +2,8 @@
 <form method="POST" action="/lead" class="hub-form" id="lead">@csrf
     @if (session('lead_ok'))<div class="alert alert-success">{{ session('lead_ok') }}</div>@endif
     <input type="hidden" name="source" value="{{ $source }}"><input type="hidden" name="lang" value="{{ $sw ? 'sw' : 'en' }}">
+    @if (! empty($about))<input type="hidden" name="about" value="{{ $about }}">@endif
+    @if (! empty($product))<input type="hidden" name="product" value="{{ $product }}">@endif
     <div class="d-none" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <label class="form-label" for="lf-n">{{ $sw ? 'Jina lako' : 'Your name' }}</label><input id="lf-n" name="name" maxlength="120" class="form-control mb-2" value="{{ old('name') }}" required>
     <label class="form-label" for="lf-b">{{ $sw ? 'Biashara au kampuni' : 'Business or company' }}</label><input id="lf-b" name="business" maxlength="120" class="form-control mb-2" value="{{ old('business') }}">
