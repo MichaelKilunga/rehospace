@@ -612,3 +612,16 @@ a.mini-tile:hover { border-color: var(--rs-violet); color: var(--rs-ink); transf
 @media (max-width:991.98px){
     .row.g-5,.row.gx-5{--bs-gutter-x:1.5rem}
 }
+
+/* Top bar: always one line. Opening hours show only where there is room; the logo never shrinks. */
+.topbar .container, .topbar .container > div { flex-wrap: nowrap !important; white-space: nowrap; }
+.topbar .social { flex-shrink: 0; }
+.navbar-brand, .navbar-brand img { flex-shrink: 0; }
+@media (max-width: 1399.98px) { .topbar .tb-hours { display: none !important; } }
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .navbar-brand { margin-right: .5rem; }
+    .navbar .nav-link { padding-left: .4rem !important; padding-right: .4rem !important; font-size: .86rem; }
+    .navbar .nav-link.active::after { left: .4rem; right: .4rem; }
+    .navbar .nav-cta .btn, .navbar .nav-login { padding-left: .75rem; padding-right: .75rem; font-size: .82rem; }
+}
+@media (max-width: 991.98px) { .topbar .tb-address { display: none !important; } }
