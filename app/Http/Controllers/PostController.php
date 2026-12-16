@@ -90,10 +90,12 @@ class PostController extends Controller
 
         $body = view('hub.post', compact('post', 'html', 'cta', 'share', 'sw', 'elsewhere', 'related', 'ld'))->render();
 
+        $size = $post->type === 'article' && $post->cover ? @getimagesize(public_path('media/'.$post->cover)) : null;
+
         return $this->page($lang, $path ?? 'blog/'.$post->slug, $post->title.' | RehoSpace', $desc, $body, [
             'image' => $post->coverUrl(),
-            'image_width' => 1080,
-            'image_height' => 1350,
+            'image_width' => $size[0] ?? 1080,
+            'image_height' => $size[1] ?? 1350,
             'image_alt' => $post->title,
             'type' => 'article',
         ]);

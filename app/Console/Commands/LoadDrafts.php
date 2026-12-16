@@ -2,10 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\Admin\ArticlesController;
 use App\Models\AcademyCourse;
 use App\Models\AcademyTrack;
 use App\Models\Kit;
 use App\Models\LearnCourse;
+use App\Models\Post;
 use App\Models\Programme;
 use App\Models\StoreProduct;
 use App\Models\Video;
@@ -97,6 +99,20 @@ class LoadDrafts extends Command
                 }
             }
             $this->say('academy course', $c['title_en'], $made);
+        }
+        foreach ($index['articles'] ?? [] as $a) {
+            $made = ! Post::where('slug', $a['slug'])->exists();
+            if ($made) {
+                $cover = null;
+                if (! empty($a['cover'])) {
+                    $cover = 'blog/'.$a['slug'].'.'.pathinfo($a['cover'], PATHINFO_EXTENSION);
+                    is_dir(public_path('media/blog')) || mkdir(public_path('media/blog'), 0750, true);
+                    copy($this->path($a['cover']), public_path('media/'.$cover));
+                }
+                Post::create(collect($a)->except(['file', 'cover'])->all() + ['type' => 'article', 'code' => ArticlesController::nextCode(), 'body' => $this->text($a['file']),
+                    'cover' => $cover, 'cta' => 'whatsapp', 'status' => 'published', 'publish_at' => now()]);
+            }
+            $this->say('article', $a['slug'], $made);
         }
         foreach ($index['videos'] ?? [] as $i => $v) {
             $v['script'] = $this->text($v['script']);

@@ -1,7 +1,7 @@
 <link href="/css/hub.css?v={{ substr(md5_file(public_path('css/hub.css')), 0, 8) }}" rel="stylesheet">
 <section class="page-hero">
     <div class="container">
-        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $sw ? '/sw/' : '/' }}">{{ $sw ? 'Mwanzo' : 'Home' }}</a></li><li class="breadcrumb-item"><a href="{{ $sw ? '/sw/blog' : '/blog' }}{{ $post->type === 'social' ? '?type=posts' : '' }}">{{ $sw ? 'Blogu' : 'Blog' }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ $post->code }}</li></ol></nav>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $sw ? '/sw/' : '/' }}">{{ $sw ? 'Mwanzo' : 'Home' }}</a></li><li class="breadcrumb-item"><a href="{{ $sw ? '/sw/blog' : '/blog' }}{{ $post->type === 'social' ? '?type=posts' : '' }}">{{ $sw ? 'Blogu' : 'Blog' }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ $post->type === 'article' ? \Illuminate\Support\Str::limit($post->title, 40) : $post->code }}</li></ol></nav>
         @if ($post->productName())<span class="hub-tag hub-tag-light">{{ $post->productName() }}</span>@endif
         <h1>{{ $post->title }}</h1>
         @if ($post->summary)<p class="lead mt-3">{{ $post->summary }}</p>@endif
