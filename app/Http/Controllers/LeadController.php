@@ -35,6 +35,7 @@ class LeadController extends Controller
             'product' => ['nullable', 'string', 'max:30'],
             'message' => ['nullable', 'string', 'max:1000'],
             'about' => ['nullable', 'string', 'max:120'],
+            'result' => ['nullable', 'string', 'max:1000'],
             'ref' => ['nullable', 'string', 'max:16'],
             'source' => ['nullable', 'in:'.implode(',', Lead::SOURCES)],
             'area' => ['nullable', 'string', 'max:80'],
@@ -52,6 +53,10 @@ class LeadController extends Controller
 
         if (! empty($data['about'])) {
             $data['message'] = trim('About: '.$data['about'].".\n".($data['message'] ?? ''));
+        }
+
+        if (! empty($data['result'])) {
+            $data['message'] = trim(($data['message'] ?? '')."\n\nTheir result:\n".$data['result']);
         }
 
         $phone = Phone::normalise($data['phone']);

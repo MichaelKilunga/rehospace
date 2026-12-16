@@ -2,16 +2,8 @@
 (function () {
     "use strict";
 
-    // Spinner: hide once the page is parsed rather than after every image and font has loaded,
-    // so visitors on slow mobile connections see content sooner
-    function hideSpinner() {
-        var spinner = document.getElementById("spinner");
-        if (spinner) { spinner.classList.remove("show"); }
-    }
-    if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", hideSpinner); } else { hideSpinner(); }
-
     // Scroll reveal animations
-    if (typeof WOW === "function") { new WOW({ offset: 60, mobile: true }).init(); }
+    if (typeof WOW === "function") { new WOW({ offset: 60, mobile: false }).init(); }
 
     // Sticky header shadow + back-to-top visibility
     var header = document.querySelector(".site-header");
@@ -128,6 +120,15 @@
         }, 20000);
         hint.querySelector("button").addEventListener("click", function () { hint.hidden = true; hintSeen(true); });
     }
+
+    // Phone bar: the WhatsApp message says which page the visitor is on; a page may name its own "start" link
+    var waBar = document.querySelector(".m-bar .m-wa");
+    if (waBar && path !== "index" && path !== "sw" && path !== "") {
+        var page = document.title.split(/[|:]/)[0].trim();
+        waBar.href = "https://wa.me/255745814072?text=" + encodeURIComponent(sw ? "Habari RehoSpace, natoka kwenye ukurasa: " + page + ". Nina swali." : "Hello RehoSpace, I am on the page: " + page + ". I have a question.");
+    }
+    var start = document.querySelector("[data-start]"), goBar = document.querySelector(".m-bar .m-go");
+    if (start && goBar) { goBar.href = start.getAttribute("data-start"); goBar.textContent = start.getAttribute("data-start-label") || goBar.textContent; }
 
     // YouTube: our page shows a picture, the player loads only when tapped (saves data)
     document.addEventListener("click", function (e) {

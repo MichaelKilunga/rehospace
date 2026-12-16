@@ -20,6 +20,7 @@ use App\Http\Controllers\ProgrammeController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\StoreController;
+use App\Http\Controllers\ToolsController;
 use App\Http\Controllers\VideoController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +38,13 @@ Route::get('/sw/{page}.html', [SiteController::class, 'swHtmlRedirect'])->where(
 Route::get('/sw/{page}', [SiteController::class, 'sw'])->where('page', $pages);
 Route::get('/{page}', [SiteController::class, 'en'])->where('page', $pages);
 
+// Pages with their own address in each language: /solutions/shop and /sw/suluhisho/duka
+foreach (config('site.paths') as $key => $path) {
+    Route::get('/'.$path['en'], fn () => app(SiteController::class)->en($key));
+    Route::get('/sw/'.$path['sw'], fn () => app(SiteController::class)->sw($key));
+}
+Route::get('/suluhisho', fn () => redirect('/sw/suluhisho', 301));
+
 // ---------------------------------------------------------------- For search engines
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap']);
 Route::get('/feed.xml', [SeoController::class, 'feed']);
@@ -51,6 +59,13 @@ Route::get('/p/{code}', [PostController::class, 'share'])->where('code', '[A-Za-
 Route::get('/go/{code}', GoController::class)->where('code', '[A-Za-z0-9]{2,16}')->middleware('throttle:60,1');
 
 Route::post('/lead', [LeadController::class, 'store'])->middleware('throttle:10,1');
+
+// ---------------------------------------------------------------- Free tools (switch "tools")
+Route::get('/tools', fn () => app(ToolsController::class)->index('en'));
+Route::get('/sw/zana', fn () => app(ToolsController::class)->index('sw'));
+Route::get('/tools/{slug}', fn (string $slug) => app(ToolsController::class)->show('en', $slug))->where('slug', '[a-z-]+');
+Route::get('/sw/zana/{slug}', fn (string $slug) => app(ToolsController::class)->show('sw', $slug))->where('slug', '[a-z-]+');
+Route::get('/zana', fn () => redirect('/sw/zana', 301));
 
 // ---------------------------------------------------------------- Videos on YouTube (switch "videos")
 Route::get('/videos', fn (Request $r) => app(VideoController::class)->index($r, 'en'));

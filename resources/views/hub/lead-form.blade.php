@@ -10,5 +10,6 @@
     <label class="form-label" for="lf-p">{{ $sw ? 'Namba ya simu' : 'Phone number' }}</label><input id="lf-p" name="phone" type="tel" inputmode="tel" maxlength="20" class="form-control mb-2" value="{{ old('phone') }}" required>
     @error('phone')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
     <label class="form-label" for="lf-m">{{ $ask }}</label><textarea id="lf-m" name="message" rows="3" maxlength="1000" class="form-control mb-3" required>{{ old('message') }}</textarea>
+    @if (! empty($result))<input type="hidden" name="result" value="">@endif
     <button class="btn btn-brand btn-lg w-100"><i class="fas fa-phone me-2"></i>{{ $sw ? 'Nipigieni' : 'Call me' }}</button>
 </form>

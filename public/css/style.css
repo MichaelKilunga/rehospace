@@ -82,13 +82,6 @@ section { position: relative; }
 .btn-whatsapp:hover { background: #1EBE5A; border-color: #1EBE5A; color: #fff; transform: translateY(-2px); box-shadow: 0 10px 20px rgba(37, 211, 102, .3); }
 
 /* --------------------------------------------------------------------------
-   Spinner
-   -------------------------------------------------------------------------- */
-#spinner { opacity: 0; visibility: hidden; transition: opacity .4s ease-out, visibility 0s linear .4s; z-index: 99999; background: #fff; }
-#spinner.show { transition: opacity .4s ease-out, visibility 0s linear 0s; visibility: visible; opacity: 1; }
-.spinner-grow.text-brand { color: var(--rs-purple); }
-
-/* --------------------------------------------------------------------------
    Topbar + Navbar
    -------------------------------------------------------------------------- */
 .topbar { background: var(--rs-purple-dark); color: rgba(255,255,255,.75); font-size: .85rem; }
@@ -578,3 +571,39 @@ a.mini-tile:hover { border-color: var(--rs-violet); color: var(--rs-ink); transf
     .navbar-brand .brand-text small { display: none; }
 }
 @media (max-width: 349.98px) { .navbar-brand .brand-text { display: none; } }
+/* Pick buttons: the payments check, solutions and tools */
+.pick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+@media (min-width:768px){.pick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pick-grid a{display:flex;flex-direction:column;gap:.6rem;padding:1.1rem 1rem;background:#fff;border:1px solid var(--rs-lilac-2);border-radius:16px;color:var(--rs-ink);font-weight:600;line-height:1.35;min-height:112px}
+.pick-grid a i{font-size:1.4rem;color:var(--rs-violet)}
+.pick-grid a small{display:block;font-weight:400;color:var(--rs-text);margin-top:.25rem}
+.pick-grid a:hover,.pick-grid a:focus-visible,.pick-list a:hover,.pick-list a:focus-visible{border-color:var(--rs-violet);background:var(--rs-lilac)}
+.pick-list{display:grid;gap:.6rem}
+.pick-list a{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.1rem;background:#fff;border:1px solid var(--rs-lilac-2);border-radius:14px;color:var(--rs-ink);font-weight:600}
+.pick-grid.on-dark a{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#fff;min-height:0;flex-direction:row;align-items:center;padding:.8rem .9rem;font-size:.95rem}
+.pick-grid.on-dark a i{color:#D9C8FF;font-size:1.15rem;flex:0 0 1.4rem;text-align:center}
+.pick-grid.on-dark a:hover,.pick-grid.on-dark a:focus-visible{background:#fff;color:var(--rs-ink)}
+.pick-grid.on-dark a:hover i,.pick-grid.on-dark a:focus-visible i{color:var(--rs-violet)}
+.hero-ask{color:#fff;font-size:1.15rem;margin:0 0 .8rem}
+.notice-band{display:flex;align-items:center;gap:1rem;margin-top:1.5rem;padding:1rem 1.2rem;border-radius:16px;background:#FFF4ED;border:1px solid #FBD5BD;color:var(--rs-ink)}
+.notice-band.alt{background:var(--rs-lilac);border-color:var(--rs-lilac-2)}
+.notice-band i:first-child{color:#C2410C;font-size:1.3rem}
+.notice-band.alt i:first-child{color:var(--rs-violet)}
+.notice-band span{flex:1}
+.notice-band:hover{color:var(--rs-ink);box-shadow:var(--rs-shadow)}
+.page-hero h1 .accent{color:#D9C8FF}
+.sol-photo{border-radius:var(--rs-radius);box-shadow:var(--rs-shadow-lg)}
+.sol-icon{font-size:8rem;color:rgba(255,255,255,.25)}
+.sol-pain{margin:0;padding:1rem 1.2rem;border-left:4px solid var(--rs-violet);background:#fff;border-radius:0 14px 14px 0;box-shadow:0 6px 18px rgba(59,29,110,.07);color:var(--rs-ink);font-weight:500}
+
+/* WhatsApp and "start free", always at the bottom of a phone screen */
+.m-bar{display:none}
+@media (max-width:767.98px){
+    .m-bar{position:fixed;left:0;right:0;bottom:0;z-index:1035;display:grid;grid-template-columns:1fr 1fr;gap:.6rem;padding:.55rem .75rem calc(.55rem + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--rs-lilac-2);box-shadow:0 -6px 20px rgba(28,21,48,.08)}
+    .m-bar a{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:46px;border-radius:999px;font-weight:700;color:#fff}
+    .m-bar .m-wa{background:#128C4A}
+    .m-bar .m-go{background:var(--rs-purple)}
+    body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+    .wa-float,.wa-hint{display:none!important}
+    .back-to-top{bottom:calc(78px + env(safe-area-inset-bottom))!important}
+}

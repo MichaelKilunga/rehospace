@@ -39,6 +39,11 @@ class SitePage
         }
         $body = self::read("pages/$lang/$page.html");
 
+        // Pages with their own address in each language (/solutions/shop, /sw/suluhisho/duka).
+        if ($paths = config('site.paths')[$page] ?? null) {
+            return self::twins(self::assemble($lang, $paths[$lang], $title, $desc, $body, absolute: true), $lang, $paths[$lang], '/'.$paths['en'], '/sw/'.$paths['sw']);
+        }
+
         $html = self::assemble($lang, $page, $title, $desc, $body);
 
         // The 404 page is served at any path, so its links must be root-absolute.
@@ -74,13 +79,28 @@ class SitePage
     {
         $html = self::wrap($lang, $path, $title, $desc, $body, array_diff_key($meta, ['en' => 1, 'sw' => 1]));
         if (isset($meta['en'], $meta['sw'])) {
-            $site = rtrim(config('site.url'), '/');
-            [$wrong, $right] = $lang === 'sw' ? ["/$path", $meta['en']] : ["/sw/$path", $meta['sw']];
-            $html = str_replace('href="'.$site.$wrong.'"', 'href="'.$site.$right.'"', $html);
-            $html = str_replace('href="'.$wrong.'" hreflang', 'href="'.$right.'" hreflang', $html);
+            $html = self::twins($html, $lang, $path, $meta['en'], $meta['sw']);
         }
 
         return response($html)->header('Content-Type', 'text/html; charset=utf-8');
+    }
+
+    /** Point the language links at the right address when the two languages use different ones. */
+    private static function twins(string $html, string $lang, string $path, string $en, string $sw): string
+    {
+        $site = rtrim(config('site.url'), '/');
+        [$wrong, $right] = $lang === 'sw' ? ["/$path", $en] : ["/sw/$path", $sw];
+        $html = str_replace('href="'.$site.$wrong.'"', 'href="'.$site.$right.'"', $html);
+
+        return str_replace('href="'.$wrong.'" hreflang', 'href="'.$right.'" hreflang', $html);
+    }
+
+    /** Public address of a page, e.g. "/sw/suluhisho/duka". */
+    public static function url(string $lang, string $page): string
+    {
+        $p = config('site.paths')[$page][$lang] ?? ($page === 'index' ? '' : $page);
+
+        return ($lang === 'sw' ? '/sw/' : '/').$p;
     }
 
     /** Any feature that needs a member account turns the sign-in on. */
@@ -124,6 +144,7 @@ class SitePage
         $sw = $lang === 'sw';
         $b = $sw ? '/sw' : '';
         $familia = rescue(fn () => Setting::enabled('subscribers'), false, false);
+        $on = fn (string $switch) => rescue(fn () => Setting::enabled($switch), false, false);
         $signin = rescue(fn () => self::signinOn(), false, false);
         $member = $signin && rescue(fn () => Member::current() !== null, false, false);
 
@@ -148,6 +169,17 @@ class SitePage
                     .($sw ? 'Pokea masomo mafupi na taarifa za nafasi za field na internship zinapofunguliwa.' : 'Get short lessons and news of field and internship openings as they open.').'</p>'
                     .'<a href="'.$b.'/join?learner=1" class="btn btn-brand"><i class="fas fa-graduation-cap me-2"></i>'.($sw ? 'Jiunge kama mwanafunzi' : 'Join as a learner').'</a></div></div></section>'
                 : '',
+            // Switches "payments_campaign", "tools" and "videos": bands and links that appear only while they are on.
+            '{{PAY_BAND}}' => $on('payments_campaign')
+                ? '<a class="notice-band" href="'.($sw ? '/sw/malipo-kidijitali' : '/digital-payments').'"><i class="fas fa-circle-info"></i><span><strong>'.($sw ? 'Malipo ya kidijitali: je, yanakuhusu?' : 'Digital payments: does the new rule apply to you?').'</strong> '.($sw ? 'Angalia kwa sekunde 10.' : 'Check in 10 seconds.').'</span><i class="fas fa-arrow-right"></i></a>' : '',
+            '{{PAY_LINK}}' => $on('payments_campaign')
+                ? '<p class="mt-3"><a href="'.($sw ? '/sw/malipo-kidijitali?kwa=chakula' : '/digital-payments?kwa=chakula').'">'.($sw ? 'Soma kuhusu malipo ya kidijitali kwa hoteli na migahawa' : 'Read about digital payments for hotels and restaurants').' &rarr;</a></p>' : '',
+            '{{TOOLS_BAND}}' => $on('tools')
+                ? '<a class="notice-band alt" href="'.($sw ? '/sw/zana' : '/tools').'"><i class="fas fa-calculator"></i><span><strong>'.($sw ? 'Zana za bure kwa biashara yako.' : 'Free tools for your business.').'</strong> '.($sw ? 'Faida, risiti, kodi, ada na SMS. Bila kujisajili.' : 'Profit, receipts, tax, fees and SMS. No sign-up.').'</span><i class="fas fa-arrow-right"></i></a>' : '',
+            '{{NAV_TOOLS}}' => $on('tools')
+                ? '<li><a class="dropdown-item" href="'.($sw ? '/sw/zana' : '/tools').'"><i class="fas fa-calculator"></i>'.($sw ? 'Zana za bure' : 'Free tools').'</a></li>' : '',
+            '{{FOOT_EXTRA}}' => ($on('tools') ? '<li><a href="'.($sw ? '/sw/zana' : '/tools').'"><i class="fas fa-angle-right"></i>'.($sw ? 'Zana za Bure' : 'Free Tools').'</a></li>' : '')
+                .($on('videos') && rescue(fn () => \App\Http\Controllers\VideoController::any(), false, false) ? '<li><a href="'.$b.'/videos"><i class="fas fa-angle-right"></i>'.($sw ? 'Video' : 'Videos').'</a></li>' : ''),
             '{{TITLE}}' => $title,
             '{{DESC}}' => $desc,
             '{{PAGE}}' => "$page.html",

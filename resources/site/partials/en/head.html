@@ -48,10 +48,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
 
     <!-- Icon font -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet"></noscript>
 
     <!-- Styles -->
-    <link href="{{BASE}}lib/animate/animate.min.css" rel="stylesheet">
+    <link href="{{BASE}}lib/animate/animate.min.css" rel="stylesheet" media="(min-width: 992px)">
     <link href="{{BASE}}css/bootstrap.min.css" rel="stylesheet">
     <link href="{{BASE}}css/style.css?v={{CSS_V}}" rel="stylesheet">
 
@@ -65,11 +67,6 @@
 </head>
 
 <body>
-    <!-- Spinner -->
-    <div id="spinner" class="show position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-        <div class="spinner-grow text-brand" role="status"><span class="visually-hidden">Loading</span></div>
-    </div>
-
     <!-- Topbar -->
     <div class="topbar py-2 d-none d-md-block">
         <div class="container d-flex justify-content-between align-items-center">
@@ -112,8 +109,10 @@
                                 <li><a class="dropdown-item" href="products.html#pushsms"><i class="fas fa-comment-sms"></i>PushSMS<small>Bulk SMS &amp; forms</small></a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item" href="/download"><i class="fas fa-download"></i>Download free apps</a></li>
+                                {{NAV_TOOLS}}
                             </ul>
                         </div>
+                        <a href="/solutions" class="nav-item nav-link">For your business</a>
                         <a href="services.html" class="nav-item nav-link">Services</a>
                         {{NAV_BLOG}}
                         <div class="nav-item dropdown">

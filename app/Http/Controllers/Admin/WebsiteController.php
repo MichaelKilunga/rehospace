@@ -143,8 +143,6 @@ class WebsiteController extends Controller
 
     private function publicUrl(string $lang, string $page): string
     {
-        $p = str_starts_with($page, '_') || $page === 'index' ? '' : $page;
-
-        return ($lang === 'sw' ? '/sw/' : '/').$p;
+        return SitePage::url($lang, str_starts_with($page, '_') ? 'index' : $page);
     }
 }

@@ -32,6 +32,12 @@ class VideoController extends Controller
         ])->render());
     }
 
+    /** Is there anything to show? (The footer link waits for the first video.) */
+    public static function any(): bool
+    {
+        return \Illuminate\Support\Facades\Cache::remember('videos.any', 300, fn () => self::all()->isNotEmpty());
+    }
+
     /** Newest first, one entry per YouTube video. */
     public static function all(): Collection
     {

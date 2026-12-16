@@ -42,8 +42,19 @@ class SeoController extends Controller
 
         // Pages whose English and Swahili addresses differ.
         $pairs = [];
+        foreach (config('site.paths') as $key => $p) {
+            if (! \App\Support\SitePage::hidden('en', $key) && ! \App\Support\SitePage::hidden('sw', $key)) {
+                $pairs[] = [$p['en'], 'sw/'.$p['sw'], '0.9'];
+            }
+        }
         if (Setting::enabled('payments_campaign')) {
             $pairs[] = ['digital-payments', 'sw/malipo-kidijitali', '0.9'];
+        }
+        if (Setting::enabled('tools')) {
+            $pairs[] = ['tools', 'sw/zana', '0.9'];
+            foreach (config('tools.tools') as $t) {
+                $pairs[] = ['tools/'.$t[0], 'sw/zana/'.$t[1], '0.8'];
+            }
         }
         foreach ($pairs as [$en, $swPath, $prio]) {
             $alt = ['en' => "$site/$en", 'sw' => "$site/$swPath"];
