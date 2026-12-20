@@ -172,7 +172,7 @@ class MusicTest extends TestCase
 
         Setting::put('switch.post_music_pictures', '1');
         $this->assertTrue(app(Music::class)->prepare($c->fresh()));
-        $this->assertEqualsWithDelta(12, $length($out($c)), 0.3);
+        $this->assertEqualsWithDelta(30, $length($out($c)), 0.3);
         $old = $out($a);
         $this->owner()->post("/admin/music/{$t->id}", ['title' => 'Song', 'licence' => 'ours, made here', 'start_at' => 1, 'active' => 1])->assertSessionHasNoErrors();
         $this->assertNull($a->fresh()->music_media);

@@ -9,7 +9,7 @@
         'pinterest' => 'fab fa-pinterest', 'tiktok' => 'fab fa-tiktok', 'whatsapp' => 'fab fa-whatsapp'];
     $tone = fn ($s) => match ($s) { 'posted' => 'ok', 'failed', 'held' => 'bad', 'manual' => 'warn', 'skipped' => 'off', default => '' };
 @endphp
-<h1>Posts <small class="muted">({{ $total }})</small></h1>
+<div class="a-head"><h1>Posts <small class="muted">({{ $total }})</small></h1>@if (\App\Support\Access::can('posts', 'edit'))<a class="a-btn sm" href="/admin/posts/new"><i class="fas fa-plus"></i> New post</a>@endif</div>
 
 <form class="a-card a-filters" method="get" action="/admin/posts">
     <select name="when" aria-label="When">

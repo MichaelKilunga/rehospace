@@ -18,7 +18,7 @@ use Throwable;
  */
 class Music
 {
-    private const PICTURE_SECONDS = 12;
+    private const PICTURE_SECONDS = 30;   // owner: time to read the picture and hear the music
 
     /** Is the mixing program on this server? */
     public function ready(): bool
@@ -67,7 +67,7 @@ class Music
         if (! $source || ! is_file($in) || ! is_file($track->path())) {
             return false;
         }
-        $key = substr(md5(implode('|', [$track->id, $track->file, $track->start_at, $source[1], filemtime($in)])), 0, 12);
+        $key = substr(md5(implode('|', [$track->id, $track->file, $track->start_at, $source[1], filemtime($in), $source[0] === 'image' ? self::PICTURE_SECONDS : ''])), 0, 12);
         $old = $post->music_media;
         if (($old['key'] ?? null) === $key && is_file(public_path('media/'.$old['path']))) {
             return false;

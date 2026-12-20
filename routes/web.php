@@ -241,6 +241,8 @@ Route::prefix('admin')->group(function () {
         Route::post('/videos/{video}', [Admin\VideosAdminController::class, 'update'])->whereNumber('video');
         Route::post('/videos/{video}/delete', [Admin\VideosAdminController::class, 'destroy'])->whereNumber('video');
         Route::post('/posts/{post}/youtube', [Admin\PostsController::class, 'youtube'])->whereNumber('post');
+        Route::get('/posts/new', [Admin\NewPostController::class, 'create']);
+        Route::post('/posts/new', [Admin\NewPostController::class, 'store']);
         Route::post('/posts/move-slot', [Admin\PostsController::class, 'moveSlot']);
         Route::post('/posts/pause-slot', [Admin\PostsController::class, 'pauseSlot']);
         Route::post('/posts/{post}', [Admin\PostsController::class, 'update'])->whereNumber('post');

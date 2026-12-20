@@ -6,7 +6,7 @@
 <p class="muted">The music is put inside the video before it goes out. If a person is talking in the video, the voice stays and the music goes low behind it. Your original video is never changed.</p>
 @if (! $ready)<div class="a-alert warn">The mixing program (ffmpeg) is not on the server yet. Posts go out without music until it is installed.</div>@endif
 @if (! $on)<div class="a-alert warn">Music is off. Turn on "Music in video posts" at Home, under Switches.</div>@endif
-<p class="muted small">Picture posts: {{ $pictures ? 'go to Facebook and Instagram as a 12-second video with music.' : 'stay pictures, without music. There is a separate switch for them.' }}</p>
+<p class="muted small">Picture posts: {{ $pictures ? 'go to Facebook and Instagram as a 30-second video with music.' : 'stay pictures, without music. There is a separate switch for them.' }}</p>
 
 <h2>Songs <span class="a-chip">{{ $tracks->count() }}</span></h2>
 @forelse ($tracks as $t)
