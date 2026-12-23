@@ -67,7 +67,7 @@
             $ig = $key === 'meta' ? ($accounts['instagram'] ?? null) : null;
             $health = ($ig?->extra['health']['ok'] ?? null) === false ? $ig->extra['health'] : ($acc?->extra['health'] ?? null);
             $bad = $health && $health['ok'] === false;
-            $renews = in_array($key, ['tiktok', 'pinterest'], true) && $acc?->refresh_token;
+            $renews = in_array($key, ['tiktok', 'pinterest', 'google'], true) && $acc?->refresh_token;
         @endphp
         <div class="a-acc">
             <i class="{{ $icon }}"></i>
@@ -92,6 +92,10 @@
                     @if ($key === 'pinterest')
                         <a class="a-link small" href="/admin/connect/pinterest/boards">Board: {{ $acc->extra['board'] ?? 'choose' }}</a>
                         @if (config('hub.pinterest.mode') === 'production')<form method="post" action="/admin/connect/pinterest/test" data-confirm="Pin the next scheduled post now? It will be public.">@csrf<button class="a-link small">Pin the next post now</button></form>@endif
+                    @endif
+                    @if ($key === 'google')
+                        <a class="a-link small" href="/admin/connect/google/business">Business: {{ $acc->extra['business'] ?? 'choose' }}</a>
+                        @if (! empty($acc->extra['location']))<form method="post" action="/admin/connect/google/test" data-confirm="Post the next scheduled post on Google now? It will be public, and will not post again later.">@csrf<button class="a-link small">Post the next one now</button></form>@endif
                     @endif
                     <form method="post" action="/admin/connect/{{ $key }}/disconnect" data-confirm="Disconnect {{ $label }}? Its posts will wait to be posted by hand.">@csrf<button class="a-link small">Disconnect</button></form>
                 @endif

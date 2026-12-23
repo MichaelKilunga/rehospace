@@ -2,9 +2,9 @@
 @section('title', 'New post')
 @section('content')
 @php
-    $icons = ['facebook' => 'fab fa-facebook', 'instagram' => 'fab fa-instagram', 'threads' => 'fab fa-threads', 'linkedin' => 'fab fa-linkedin',
+    $icons = ['google' => 'fab fa-google', 'facebook' => 'fab fa-facebook', 'instagram' => 'fab fa-instagram', 'threads' => 'fab fa-threads', 'linkedin' => 'fab fa-linkedin',
         'pinterest' => 'fab fa-pinterest', 'tiktok' => 'fab fa-tiktok', 'whatsapp' => 'fab fa-whatsapp'];
-    $picked = old('platforms', ['facebook', 'instagram', 'linkedin']);
+    $picked = old('platforms', ['facebook', 'instagram', 'linkedin', 'google']);
 @endphp
 <p class="small"><a class="a-link" href="/admin/posts">&larr; All posts</a></p>
 <h1>New post</h1>

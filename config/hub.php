@@ -83,6 +83,14 @@ return [
         'scopes' => 'boards:read,boards:write,pins:read,pins:write,user_accounts:read',
     ],
 
+    // Google Business Profile (RehoSpace's own profile). Posting works only after Google approves
+    // Business Profile API access for the project; the OAuth client is a "Web application" client.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'scopes' => 'https://www.googleapis.com/auth/business.manage',
+    ],
+
     // Auto-poster: retry delays in minutes; after the last one the owner gets an SMS.
     'poster' => [
         'retry_minutes' => [5, 15, 60],

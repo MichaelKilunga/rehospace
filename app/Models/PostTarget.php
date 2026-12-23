@@ -14,7 +14,7 @@ class PostTarget extends Model
         'posted_at' => 'datetime',
     ];
 
-    public const PLATFORMS = ['facebook', 'instagram', 'threads', 'linkedin', 'pinterest', 'tiktok', 'whatsapp'];
+    public const PLATFORMS = ['facebook', 'instagram', 'threads', 'linkedin', 'pinterest', 'google', 'tiktok', 'whatsapp'];
 
     public function post(): BelongsTo
     {

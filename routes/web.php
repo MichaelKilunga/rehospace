@@ -419,7 +419,7 @@ Route::prefix('admin')->group(function () {
         Route::post('/roles/{role}/delete', [Admin\RolesController::class, 'destroy'])->whereNumber('role');
         Route::post('/messages/daily-limit', [Admin\MessagesController::class, 'limit']);
 
-        Route::post('/connect/{platform}/check', [Admin\DashboardController::class, 'check'])->whereIn('platform', ['meta', 'linkedin', 'pinterest', 'tiktok'])->middleware('throttle:20,10');
+        Route::post('/connect/{platform}/check', [Admin\DashboardController::class, 'check'])->whereIn('platform', ['meta', 'linkedin', 'pinterest', 'tiktok', 'google'])->middleware('throttle:20,10');
         Route::get('/connect/meta', [Admin\MetaController::class, 'connect']);
         Route::get('/connect/meta/callback', [Admin\MetaController::class, 'callback']);
         Route::get('/connect/meta/pages', [Admin\MetaController::class, 'pages']);
@@ -435,6 +435,12 @@ Route::prefix('admin')->group(function () {
         Route::post('/connect/pinterest/boards', [Admin\PinterestController::class, 'choose']);
         Route::post('/connect/pinterest/disconnect', [Admin\PinterestController::class, 'disconnect']);
         Route::post('/connect/pinterest/test', [Admin\PinterestController::class, 'test'])->middleware('throttle:5,10');
+        Route::get('/connect/google', [Admin\GoogleBusinessController::class, 'connect']);
+        Route::get('/connect/google/callback', [Admin\GoogleBusinessController::class, 'callback']);
+        Route::get('/connect/google/business', [Admin\GoogleBusinessController::class, 'businesses']);
+        Route::post('/connect/google/business', [Admin\GoogleBusinessController::class, 'choose']);
+        Route::post('/connect/google/disconnect', [Admin\GoogleBusinessController::class, 'disconnect']);
+        Route::post('/connect/google/test', [Admin\GoogleBusinessController::class, 'test'])->middleware('throttle:5,10');
 
         Route::get('/payments', [Admin\PaymentsController::class, 'index']);
         Route::post('/payments/snippe', [Admin\PaymentsController::class, 'save'])->middleware('throttle:10,10');

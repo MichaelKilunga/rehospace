@@ -75,7 +75,7 @@ class Post extends Model
     /** Image or video size each platform wants (see the campaign's publish.json). */
     public const SIZE_FOR = [
         'facebook' => 'feed', 'instagram' => 'feed', 'threads' => 'feed', 'linkedin' => 'feed',
-        'pinterest' => 'pin', 'tiktok' => 'story', 'whatsapp' => 'story',
+        'pinterest' => 'pin', 'google' => 'feed', 'tiktok' => 'story', 'whatsapp' => 'story',
     ];
 
     /**
@@ -88,7 +88,8 @@ class Post extends Model
     {
         $items = collect($this->media ?? []);
         $size = self::SIZE_FOR[$platform] ?? 'feed';
-        $pick = ($platform !== 'pinterest' ? $items->firstWhere('kind', 'video') : null)
+        // Pinterest pins and Google Business posts take pictures only.
+        $pick = (! in_array($platform, ['pinterest', 'google'], true) ? $items->firstWhere('kind', 'video') : null)
             ?? $items->where('kind', 'image')->firstWhere('size', $size)
             ?? $items->firstWhere('kind', 'image');
         $pick = $this->withMusic($platform, $pick['kind'] ?? 'image') ?? $pick;
@@ -109,7 +110,7 @@ class Post extends Model
     {
         $m = $this->music_media;
         $meta = in_array($platform, ['facebook', 'instagram'], true);
-        if (! $m || $platform === 'pinterest' || $this->music === 'none' || ! Setting::enabled('post_music')
+        if (! $m || in_array($platform, ['pinterest', 'google'], true) || $this->music === 'none' || ! Setting::enabled('post_music')
             || (($m['meta_only'] ?? false) && ! $meta)
             || ($m['from'] === 'image' ? (! $meta || ! Setting::enabled('post_music_pictures')) : $kind !== 'video')
             || ! is_file(public_path('media/'.$m['path']))) {

@@ -28,6 +28,6 @@ class PlatformAccount extends Model
         return $this->enabled && $this->token
             && ($this->token_expires_at === null || $this->token_expires_at->isFuture()
                 // These renew with their refresh token when used.
-                || ($this->refresh_token && in_array($this->platform, ['pinterest', 'tiktok'], true)));
+                || ($this->refresh_token && in_array($this->platform, ['pinterest', 'tiktok', 'google'], true)));
     }
 }

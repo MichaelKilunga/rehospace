@@ -17,12 +17,24 @@ use Throwable;
  */
 class Poster
 {
-    public function __construct(private Meta $meta, private Sms $sms, private LinkedIn $linkedin, private Pinterest $pinterest) {}
+    public const GOOGLE_NOT_CONNECTED = 'Google Business Profile is not connected.';
+
+    public function __construct(private Meta $meta, private Sms $sms, private LinkedIn $linkedin, private Pinterest $pinterest, private GoogleBusiness $google) {}
 
     public function run(PostTarget $t): void
     {
         $post = $t->post;
         $account = PlatformAccount::for($t->platform);
+
+        // Google posts are never handed to the owner to post by hand: without a connected business they are skipped,
+        // and connecting Google later puts every future one back (GoogleBusinessController::addToScheduledPosts).
+        if ($t->platform === 'google' && (! $account?->usable() || empty($account->extra['location']))) {
+            if ($t->status === 'pending') {
+                $t->update(['status' => 'skipped', 'error' => self::GOOGLE_NOT_CONNECTED]);
+            }
+
+            return;
+        }
 
         if (in_array($t->platform, config('hub.poster.manual'), true) || ! $account?->usable() || ! $this->automatic($t->platform)) {
             if ($t->status === 'pending') {
@@ -46,6 +58,7 @@ class Poster
                 'instagram' => $this->instagram($t, $account),
                 'linkedin' => $this->linkedinPost($t, $account),
                 'pinterest' => $this->pinterestPin($t, $account),
+                'google' => $this->googlePost($t, $account),
             };
         } catch (Throwable $e) {
             $this->failed($t, $e->getMessage());
@@ -55,7 +68,7 @@ class Poster
     private function automatic(string $platform): bool
     {
         // Pinterest in trial (sandbox) mode: pins only the owner sees, so those posts stay on the hand-posting list.
-        return in_array($platform, ['facebook', 'instagram', 'linkedin'], true)
+        return in_array($platform, ['facebook', 'instagram', 'linkedin', 'google'], true)
             || ($platform === 'pinterest' && ! $this->pinterest->sandbox());
     }
 
@@ -145,6 +158,18 @@ class Poster
         $this->posted($t, $id, $link);
     }
 
+    /** A "What's new" post on our Google Business Profile: the picture, the text without phone numbers, a "Learn more" button. */
+    private function googlePost(PostTarget $t, PlatformAccount $acc): void
+    {
+        if (empty($acc->extra['location'])) {
+            throw new \RuntimeException('No Google business chosen. Open Home > Google Business Profile and pick one.');
+        }
+        $media = $t->post->mediaFor('google');
+        $t->update(['status' => 'posting', 'attempts' => $t->attempts + 1]);
+        [$id, $link] = $this->google->post($acc, Caption::for($t), ($media['kind'] ?? null) === 'image' ? $media['url'] : null,
+            $t->post->goUrl('google'), (string) $t->post->lang);
+        $this->posted($t, $id, $link);
+    }
 
     private function posted(PostTarget $t, string $id, ?string $link): void
     {

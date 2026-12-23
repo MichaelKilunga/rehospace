@@ -13,7 +13,7 @@ use Throwable;
  */
 class AccountHealth
 {
-    public function __construct(private Meta $meta, private LinkedIn $linkedin, private Pinterest $pinterest, private TikTok $tiktok, private Sms $sms) {}
+    public function __construct(private Meta $meta, private LinkedIn $linkedin, private Pinterest $pinterest, private TikTok $tiktok, private Sms $sms, private GoogleBusiness $google) {}
 
     /** @return array{ok: ?bool, error: ?string} ok is null when the network could not be reached. */
     public function check(PlatformAccount $acc): array
@@ -24,6 +24,7 @@ class AccountHealth
                 'linkedin' => $this->linkedin->verify($acc),
                 'pinterest' => $this->pinterest->token($acc),
                 'tiktok' => $this->tiktok->token($acc),
+                'google' => $this->google->locations($acc),
                 default => null,
             };
             $r = ['ok' => true, 'error' => null];

@@ -50,7 +50,7 @@ class ImportCampaignTest extends TestCase
         $this->assertSame('download_pillpointone', $post->cta);
         $this->assertSame('2026-12-16 16:00:00', $post->publish_at->utc()->format('Y-m-d H:i:s')); // 19:00 EAT
         $this->assertSame('kampeni-test/po02-feed.jpg', $post->cover);
-        $this->assertSame(7, $post->targets()->count());
+        $this->assertSame(8, $post->targets()->count());
         $this->assertSame('image/jpeg', mime_content_type(public_path('media/kampeni-test/po02-story.jpg')));
         $this->assertSame('kampeni-test/po02-pin.jpg', $post->mediaFor('pinterest')['path']);
         $this->assertSame(1, $post->campaign()->count());
@@ -66,7 +66,7 @@ class ImportCampaignTest extends TestCase
         $this->assertSame('2026-12-16 03:30:00', Post::where('code', 'PO02')->first()->publish_at->utc()->format('Y-m-d H:i:s'));
         $this->assertSame('2026-12-15 16:00:00', Post::where('code', 'RP01')->first()->publish_at->utc()->format('Y-m-d H:i:s'));
         $this->assertSame(2, Post::count());
-        $this->assertSame(7, Post::where('code', 'PO02')->first()->targets()->count());
+        $this->assertSame(8, Post::where('code', 'PO02')->first()->targets()->count());
     }
 
     public function test_video_post_keeps_the_mp4_and_uses_the_still_as_cover(): void
