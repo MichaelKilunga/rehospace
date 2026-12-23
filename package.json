@@ -7,7 +7,9 @@
     "images": "cd public && node ../resources/site/optimize-images.mjs"
   },
   "devDependencies": {
-    "@img/sharp-win32-x64": "^0.35.5",
     "sharp": "^0.35.5"
+  },
+  "optionalDependencies": {
+    "@img/sharp-win32-x64": "^0.35.5"
   }
 }
