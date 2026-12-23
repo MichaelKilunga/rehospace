@@ -4,6 +4,7 @@
   "private": true,
   "description": "RehoSpace Hub: rehospace.com on Laravel (site pages, blog, downloads, auto-poster). Node is only used for image optimisation.",
   "scripts": {
+    "build": "echo The hub has no front-end build: Blade views and plain CSS/JS are served as they are.",
     "images": "cd public && node ../resources/site/optimize-images.mjs"
   },
   "devDependencies": {
