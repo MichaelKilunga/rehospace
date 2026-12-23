@@ -32,6 +32,7 @@ class Access
         'partners' => ['Partners and talent', 'Profiles, jobs and earnings', 'Approve talent, decline, pause, record payouts'],
         'learning' => ['Free lessons', 'Courses, lessons and learners', 'Write courses and lessons, publish, tell learners'],
         'academy' => ['Reho Academy', 'Learners, progress, payments', 'Courses and lessons, tracks, prices, terms, give access'],
+        'customers' => ['Customers (RehoSpace accounts)', 'Customers and the products each one uses', 'Add customers, change details, link products, put an account on hold'],
     ];
 
     /** Areas that have nothing to change: "edit" means the same as "view". */
@@ -68,7 +69,7 @@ class Access
     /** First page a staff member may open (their home in the admin). */
     public static function home(): string
     {
-        foreach (['today' => '/admin/today', 'posts' => '/admin/posts', 'leads' => '/admin/leads', 'subscribers' => '/admin/subscribers', 'messages' => '/admin/messages', 'store' => '/admin/store', 'programmes' => '/admin/programmes', 'orders' => '/admin/orders', 'agents' => '/admin/agents', 'partners' => '/admin/partners', 'learning' => '/admin/learning', 'academy' => '/admin/academy', 'stats' => '/admin/stats', 'audit' => '/admin/audit', 'server' => '/admin/server'] as $area => $url) {
+        foreach (['today' => '/admin/today', 'posts' => '/admin/posts', 'leads' => '/admin/leads', 'subscribers' => '/admin/subscribers', 'messages' => '/admin/messages', 'store' => '/admin/store', 'programmes' => '/admin/programmes', 'orders' => '/admin/orders', 'agents' => '/admin/agents', 'partners' => '/admin/partners', 'learning' => '/admin/learning', 'academy' => '/admin/academy', 'customers' => '/admin/customers', 'stats' => '/admin/stats', 'audit' => '/admin/audit', 'server' => '/admin/server'] as $area => $url) {
             if (self::can($area)) {
                 return $url;
             }

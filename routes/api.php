@@ -9,3 +9,9 @@ Route::post('/leads/install', InstallEventController::class)->middleware('thrott
 
 // Customers and payments brought by company agents, from our own systems, signed the same way.
 Route::post('/agents/events', AgentEventController::class)->middleware('throttle:300,1');
+
+// RehoSpace accounts: our apps report their owners (signed the same way), and read who signed in.
+Route::post('/customers/events', \App\Http\Controllers\Api\CustomerEventController::class)
+    ->middleware([\App\Http\Middleware\AccountsOn::class, 'throttle:300,1']);
+Route::get('/account/me', \App\Http\Controllers\Api\AccountMeController::class)
+    ->middleware([\App\Http\Middleware\AccountsOn::class, 'auth:api', 'throttle:120,1']);

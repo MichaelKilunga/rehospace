@@ -19,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\CountVisit::class);
         $middleware->alias(['admin' => \App\Http\Middleware\AdminAccess::class]);
+        // "Sign in with RehoSpace" (/oauth/authorize) sends a signed-out customer to the account sign-in page,
+        // in Swahili unless the app asks for English (ui_locales=en). After signing in they go back to the app.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->expectsJson() ? null
+            : (str_starts_with((string) $request->query('ui_locales'), 'en') ? '/account' : '/sw/account'));
         // Cloudflare sits in front of the site: trust its addresses only (see App\Support\TrustedProxies).
         $middleware->trustProxies(at: \App\Support\TrustedProxies::LIST);
         // The static contact page posts its enquiry as JSON with no session token; spam is

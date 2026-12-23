@@ -1,0 +1,261 @@
+<?php
+
+namespace App\Http\Controllers\Account;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Customer;
+use App\Services\Sms;
+use App\Support\Phone;
+use App\Support\SitePage;
+use App\Support\SmsCode;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+
+/**
+ * The RehoSpace account on rehospace.com/account (Swahili at /sw/account).
+ * Sign in by email + password or by SMS code (two equal tabs, email first). The first SMS sign-in
+ * with a new number opens an account. Apps that "Sign in with RehoSpace" send people here first.
+ */
+class AccountController extends Controller
+{
+    private const FLOW = 'account_flow';
+
+    public function show(Request $request, string $lang)
+    {
+        $sw = $lang === 'sw';
+        $customer = $this->customer();
+        if (! $customer) {
+            $way = $request->query('way') === 'sms' || session('way') === 'sms' ? 'sms' : 'email';
+
+            return $this->page($lang, $sw ? 'Ingia kwenye akaunti yako' : 'Sign in to your account',
+                $sw ? 'Akaunti moja ya RehoSpace kwa mifumo yako yote.' : 'One RehoSpace account for all your systems.',
+                view('hub.account-signin', ['sw' => $sw, 'way' => $way, 'b' => $this->base($lang), 'fromApp' => $this->fromApp($request)])->render());
+        }
+        if (! $customer->name) {
+            return redirect($this->base($lang).'/account/welcome');
+        }
+
+        $products = $customer->products()->orderBy('product_key')->orderBy('label')->get();
+
+        return $this->page($lang, $sw ? 'Akaunti yangu' : 'My account', $sw ? 'Mifumo yako ya RehoSpace.' : 'Your RehoSpace systems.',
+            view('hub.account', ['sw' => $sw, 'b' => $this->base($lang), 'customer' => $customer, 'products' => $products])->render());
+    }
+
+    public function password(Request $request, string $lang)
+    {
+        $sw = $lang === 'sw';
+        $data = $request->validate(['email' => 'required|email|max:190', 'password' => 'required|string|max:200'],
+            $sw ? ['email.required' => 'Andika barua pepe yako.', 'email.email' => 'Barua pepe si sahihi.', 'password.required' => 'Andika nenosiri lako.'] : []);
+
+        $ok = Auth::guard('customer')->attempt(['email' => mb_strtolower(trim($data['email'])), 'password' => $data['password'], 'blocked' => false], true);
+        if (! $ok) {
+            return back()->withInput($request->only('email'))->withErrors(['email' => $sw
+                ? 'Barua pepe au nenosiri si sahihi. Huna nenosiri? Ingia kwa code ya SMS.'
+                : 'Wrong email or password. No password yet? Sign in with an SMS code.']);
+        }
+
+        return $this->signedIn($request, $lang, Auth::guard('customer')->user());
+    }
+
+    public function sendCode(Request $request, string $lang, Sms $sms)
+    {
+        $sw = $lang === 'sw';
+        $data = $request->validate(['phone' => 'required|string|max:20'], $sw ? ['phone.required' => 'Andika namba yako ya simu.'] : []);
+        $phone = Phone::normalise($data['phone']);
+        if (! $phone) {
+            return back()->withInput()->with('way', 'sms')->withErrors(['phone' => $sw ? 'Namba ya simu si sahihi. Mfano: 0712 345 678.' : 'That phone number is not valid. Example: 0712 345 678.']);
+        }
+        if (Customer::where('phone', $phone)->where('blocked', true)->exists()) {
+            return back()->withInput()->with('way', 'sms')->withErrors(['phone' => $sw ? 'Akaunti hii imesimamishwa. Wasiliana na RehoSpace.' : 'This account is on hold. Please contact RehoSpace.']);
+        }
+        if ($error = SmsCode::send($sms, 'signin', $phone, $sw)) {
+            return back()->withInput()->with('way', 'sms')->withErrors(['phone' => $error]);
+        }
+        $request->session()->put(self::FLOW, ['phone' => $phone, 'until' => now()->addMinutes(SmsCode::MINUTES)->timestamp]);
+
+        return redirect($this->base($lang).'/account/code');
+    }
+
+    public function codeForm(Request $request, string $lang)
+    {
+        $sw = $lang === 'sw';
+        $flow = $this->flow($request);
+        if (! $flow) {
+            return redirect($this->base($lang).'/account?way=sms');
+        }
+        $phone = substr(Phone::pretty($flow['phone']), 0, 8).' *** '.substr($flow['phone'], -3);
+
+        return $this->page($lang, $sw ? 'Andika code' : 'Enter the code', $sw ? 'Ingia kwa code ya SMS.' : 'Sign in with the SMS code.',
+            view('hub.account-code', ['sw' => $sw, 'b' => $this->base($lang), 'phone' => $phone])->render());
+    }
+
+    public function confirm(Request $request, string $lang)
+    {
+        $sw = $lang === 'sw';
+        $flow = $this->flow($request);
+        if (! $flow) {
+            return redirect($this->base($lang).'/account?way=sms');
+        }
+        $data = $request->validate(['code' => 'required|string|max:12'], $sw ? ['code.required' => 'Andika code uliyotumiwa kwa SMS.'] : []);
+
+        $result = SmsCode::check('signin', $flow['phone'], $data['code']);
+        if ($result === 'wrong') {
+            return back()->with('error', $sw ? 'Code si sahihi. Jaribu tena.' : 'Wrong code. Try again.');
+        }
+        if ($result === 'dead') {
+            $request->session()->forget(self::FLOW);
+
+            return redirect($this->base($lang).'/account?way=sms')->with('error', $sw ? 'Code imeisha muda au umekosea mara nyingi. Omba code mpya.' : 'The code has expired or there were too many wrong tries. Ask for a new code.');
+        }
+
+        $request->session()->forget(self::FLOW);
+        $customer = Customer::firstOrCreate(['phone' => $flow['phone']], ['lang' => $lang, 'source' => 'signup']);
+        if ($customer->blocked) {
+            return redirect($this->base($lang).'/account')->with('error', $sw ? 'Akaunti hii imesimamishwa. Wasiliana na RehoSpace.' : 'This account is on hold. Please contact RehoSpace.');
+        }
+        if ($customer->wasRecentlyCreated) {
+            AuditLog::record('account.opened', 'customer '.$customer->id);
+        }
+        Auth::guard('customer')->login($customer, true);
+
+        return $this->signedIn($request, $lang, $customer);
+    }
+
+    /** First sign-in: the name (and business) we greet them with and the apps receive. */
+    public function welcome(Request $request, string $lang)
+    {
+        $sw = $lang === 'sw';
+        $customer = $this->customer();
+        if (! $customer) {
+            return redirect($this->base($lang).'/account');
+        }
+
+        return $this->page($lang, $sw ? 'Karibu RehoSpace' : 'Welcome to RehoSpace', $sw ? 'Tuambie jina lako.' : 'Tell us your name.',
+            view('hub.account-welcome', ['sw' => $sw, 'b' => $this->base($lang), 'customer' => $customer])->render());
+    }
+
+    public function saveWelcome(Request $request, string $lang)
+    {
+        $sw = $lang === 'sw';
+        $customer = $this->customer();
+        if (! $customer) {
+            return redirect($this->base($lang).'/account');
+        }
+        $data = $request->validate([
+            'name' => 'required|string|max:120',
+            'business_name' => 'nullable|string|max:160',
+        ], $sw ? ['name.required' => 'Andika jina lako.'] : []);
+        $customer->update(['name' => trim($data['name']), 'business_name' => isset($data['business_name']) ? trim($data['business_name']) ?: null : null]);
+
+        return redirect()->intended($this->base($lang).'/account');
+    }
+
+    public function details(Request $request, string $lang)
+    {
+        $sw = $lang === 'sw';
+        $customer = $this->customer();
+        if (! $customer) {
+            return redirect($this->base($lang).'/account');
+        }
+
+        return $this->page($lang, $sw ? 'Taarifa zangu' : 'My details', $sw ? 'Jina, biashara, barua pepe na nenosiri.' : 'Name, business, email and password.',
+            view('hub.account-details', ['sw' => $sw, 'b' => $this->base($lang), 'customer' => $customer])->render());
+    }
+
+    public function saveDetails(Request $request, string $lang)
+    {
+        $sw = $lang === 'sw';
+        $customer = $this->customer();
+        if (! $customer) {
+            return redirect($this->base($lang).'/account');
+        }
+        $request->merge(['email' => $request->filled('email') ? mb_strtolower(trim((string) $request->input('email'))) : null]);
+        $data = $request->validate([
+            'name' => 'required|string|max:120',
+            'business_name' => 'nullable|string|max:160',
+            'email' => ['nullable', 'email', 'max:190', Rule::unique('customers', 'email')->ignore($customer->id)],
+            'lang' => 'required|in:sw,en',
+            'password' => ['nullable', 'confirmed', Password::min(8)],
+        ], $sw ? [
+            'name.required' => 'Andika jina lako.',
+            'email.email' => 'Barua pepe si sahihi.',
+            'email.unique' => 'Barua pepe hii inatumika kwenye akaunti nyingine.',
+            'password.confirmed' => 'Manenosiri mawili hayafanani.',
+            'password.min' => 'Nenosiri liwe na herufi 8 au zaidi.',
+        ] : []);
+
+        $customer->fill([
+            'name' => trim($data['name']),
+            'business_name' => isset($data['business_name']) ? trim($data['business_name']) ?: null : null,
+            'email' => $data['email'],
+            'lang' => $data['lang'],
+        ]);
+        if (! empty($data['password'])) {
+            $customer->password = $data['password'];
+            AuditLog::record('account.password_set', 'customer '.$customer->id);
+        }
+        $customer->save();
+
+        return redirect($this->base($lang).'/account/details')->with('status', $sw ? 'Taarifa zimehifadhiwa.' : 'Saved.');
+    }
+
+    public function signout(Request $request, string $lang)
+    {
+        Auth::guard('customer')->logout();
+        $request->session()->regenerate();
+        $request->session()->regenerateToken();
+
+        return redirect($this->base($lang).'/account');
+    }
+
+    private function signedIn(Request $request, string $lang, Customer $customer)
+    {
+        $request->session()->regenerate();
+        $customer->forceFill(['last_login_at' => now()])->save();
+        AuditLog::record('account.signed_in', 'customer '.$customer->id);
+
+        if (! $customer->name) {
+            return redirect($this->base($lang).'/account/welcome');
+        }
+
+        return redirect()->intended($this->base($lang).'/account');
+    }
+
+    private function customer(): ?Customer
+    {
+        $c = Auth::guard('customer')->user();
+        if ($c instanceof Customer && $c->blocked) {
+            Auth::guard('customer')->logout();
+
+            return null;
+        }
+
+        return $c instanceof Customer ? $c : null;
+    }
+
+    private function flow(Request $request): ?array
+    {
+        $flow = $request->session()->get(self::FLOW);
+
+        return is_array($flow) && ($flow['until'] ?? 0) >= now()->timestamp ? $flow : null;
+    }
+
+    /** The person came from one of our apps ("Sign in with RehoSpace"): say so on the sign-in page. */
+    private function fromApp(Request $request): bool
+    {
+        return str_contains((string) $request->session()->get('url.intended'), '/oauth/authorize');
+    }
+
+    private function base(string $lang): string
+    {
+        return $lang === 'sw' ? '/sw' : '';
+    }
+
+    private function page(string $lang, string $title, string $desc, string $body)
+    {
+        return SitePage::response($lang, 'account', $title, $desc, $body)->header('X-Robots-Tag', 'noindex');
+    }
+}

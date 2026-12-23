@@ -3,6 +3,7 @@
 use App\Http\Controllers\AcademyController;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\Account;
 use App\Http\Controllers\Admin;
 use App\Models\AcademyLearner;
 use App\Models\AcademyLesson;
@@ -186,6 +187,24 @@ Route::post('/sw/download/{product}', fn (Request $r, string $product) => app()-
 Route::get('/d/{code}', fn (string $code) => app(DownloadController::class)->ready('en', $code))->where('code', '[A-Za-z0-9]{6}');
 Route::get('/sw/d/{code}', fn (string $code) => app(DownloadController::class)->ready('sw', $code))->where('code', '[A-Za-z0-9]{6}');
 Route::get('/download-file/{code}', [DownloadController::class, 'get'])->name('download.get')->middleware(['signed', 'throttle:20,1']);
+
+// ---------------------------------------------------------------- RehoSpace accounts (customers): /account and /sw/account
+// Off until the owner switches "accounts" on. "Sign in with RehoSpace" (/oauth/*, Passport) sends people here to sign in.
+foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
+    Route::middleware(\App\Http\Middleware\AccountsOn::class)->group(function () use ($lang, $pre) {
+        $A = Account\AccountController::class;
+        Route::get("$pre/account", fn (Request $r) => app($A)->show($r, $lang));
+        Route::post("$pre/account/password", fn (Request $r) => app($A)->password($r, $lang))->middleware('throttle:8,10');
+        Route::post("$pre/account/code", fn (Request $r) => app()->call([app($A), 'sendCode'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:6,10');
+        Route::get("$pre/account/code", fn (Request $r) => app($A)->codeForm($r, $lang));
+        Route::post("$pre/account/code/confirm", fn (Request $r) => app($A)->confirm($r, $lang))->middleware('throttle:15,10');
+        Route::get("$pre/account/welcome", fn (Request $r) => app($A)->welcome($r, $lang));
+        Route::post("$pre/account/welcome", fn (Request $r) => app($A)->saveWelcome($r, $lang));
+        Route::get("$pre/account/details", fn (Request $r) => app($A)->details($r, $lang));
+        Route::post("$pre/account/details", fn (Request $r) => app($A)->saveDetails($r, $lang))->middleware('throttle:20,10');
+        Route::post("$pre/account/signout", fn (Request $r) => app($A)->signout($r, $lang));
+    });
+}
 
 // ---------------------------------------------------------------- Admin: the owner and staff (email + password, or SMS code)
 // Each page is tied to an area and level (App\Support\Access); 'admin:owner' pages are for the owner only.
@@ -388,6 +407,19 @@ Route::prefix('admin')->group(function () {
         Route::post('/academy/learners/{learner}/toggle', [Admin\AcademyAdminController::class, 'toggleLearner'])->whereNumber('learner');
         Route::post('/academy/orders/{order}/refund', [Admin\AcademyAdminController::class, 'refund'])->whereNumber('order');
     });
+    Route::middleware('admin:customers,view')->group(function () {
+        Route::get('/customers', [Admin\CustomersController::class, 'index']);
+        Route::get('/customers/{customer}', [Admin\CustomersController::class, 'show'])->whereNumber('customer');
+    });
+    Route::middleware('admin:customers,edit')->group(function () {
+        Route::post('/customers', [Admin\CustomersController::class, 'store'])->middleware('throttle:30,10');
+        Route::post('/customers/{customer}', [Admin\CustomersController::class, 'update'])->whereNumber('customer');
+        Route::post('/customers/{customer}/hold', [Admin\CustomersController::class, 'block'])->whereNumber('customer');
+        Route::post('/customers/{customer}/links', [Admin\CustomersController::class, 'link'])->whereNumber('customer');
+        Route::post('/customers/{customer}/links/{link}', [Admin\CustomersController::class, 'updateLink'])->whereNumber(['customer', 'link']);
+        Route::post('/customers/{customer}/links/{link}/delete', [Admin\CustomersController::class, 'unlink'])->whereNumber(['customer', 'link']);
+    });
+
     Route::middleware('admin:stats,view')->get('/stats', [Admin\StatsController::class, 'index']);
     Route::middleware('admin:audit,view')->get('/audit', [Admin\AuditController::class, 'index']);
     Route::middleware('admin:server,view')->get('/server', [Admin\ServerController::class, 'index']);

@@ -25,6 +25,12 @@ return [
         'session_hours' => 12,           // a sign-in lasts at most this long
     ],
 
+    // RehoSpace accounts (customers) and "Sign in with RehoSpace" for our apps.
+    'accounts' => [
+        'codes_per_hour' => 120,     // sign-in codes from everyone together (protects SMS credit)
+        'remember_days' => 30,       // "keep me signed in" on the customer's phone
+    ],
+
     // Familia ya RehoSpace (subscribers): limits for confirmation codes and messages.
     'subscribers' => [
         'codes_per_hour' => 60,      // join/stop codes from everyone together (protects SMS credit)

@@ -15,7 +15,7 @@
             '/admin/articles' => ['fas fa-newspaper', 'Blog', 'posts'],
         ],
         'People' => [
-            '/admin/subscribers' => ['fas fa-people-roof', 'Familia', 'subscribers'], '/admin/messages' => ['fas fa-comment-sms', 'Messages', 'messages'],
+            '/admin/customers' => ['fas fa-address-book', 'Customers', 'customers'], '/admin/subscribers' => ['fas fa-people-roof', 'Familia', 'subscribers'], '/admin/messages' => ['fas fa-comment-sms', 'Messages', 'messages'],
             '/admin/agents' => ['fas fa-handshake', 'Agents', 'agents'], '/admin/partners' => ['fas fa-people-carry-box', 'Partners', 'partners'],
         ],
         'Sales' => [

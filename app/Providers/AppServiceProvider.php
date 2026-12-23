@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\OAuthClient;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -11,7 +13,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        Passport::$deviceCodeGrantEnabled = false; // no TV-style "enter this code" sign-in
     }
 
     /**
@@ -19,6 +21,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // "Sign in with RehoSpace": the hub is the sign-in provider for our own apps (authorization code + PKCE).
+        // Every client is ours (created on the server), so there is no "allow this app?" screen.
+        Passport::useClientModel(OAuthClient::class);
+        Passport::tokensCan([
+            'profile' => 'Name, phone, email and business name',
+            'products' => 'The RehoSpace products the customer uses',
+        ]);
+        Passport::defaultScopes(['profile']);
+        Passport::tokensExpireIn(now()->addHour());
+        Passport::refreshTokensExpireIn(now()->addDays(30));
+        Passport::authorizationView(fn () => abort(404)); // never shown: OAuthClient skips the prompt
     }
 }

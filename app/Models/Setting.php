@@ -46,6 +46,8 @@ class Setting extends Model
         'post_music_pictures' => 'Picture posts too: Facebook and Instagram get them as a 30-second video with music',
         'payments_campaign' => 'Digital payments page: /digital-payments and the three-tap check (GN 158C)',
         'academy' => 'Reho Academy: academy pages, sign-ups, payments and reminders',
+        'accounts' => 'RehoSpace accounts: customers sign in at /account (SMS code or email + password) and see their products; apps report their owners',
+        'accounts_apps' => 'Sign in with RehoSpace: our apps sign customers in through their RehoSpace account (needs RehoSpace accounts on)',
     ];
 
     public static function get(string $key, $default = null)
