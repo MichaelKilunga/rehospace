@@ -205,6 +205,21 @@ class WorkspaceController extends Controller
         return back()->with('status', $sw ? 'Posti imesitishwa.' : 'Post cancelled.');
     }
 
+    /** A failed post is sent again with the same video and choices (the video is kept for a week). */
+    public function retry(Request $request, string $lang, int $post)
+    {
+        $c = $this->customer();
+        $p = $c ? WorkspacePost::where('customer_id', $c->id)->findOrFail($post) : abort(404);
+        $sw = $lang === 'sw';
+        if ($p->status !== 'failed' || ! $p->media_path || ! is_file((string) $p->mediaFile())) {
+            return back()->with('error', $sw ? 'Posti hii haiwezi kujaribiwa tena. Tengeneza posti mpya.' : 'This post cannot be tried again. Create a new post.');
+        }
+        $p->update(['status' => 'scheduled', 'publish_at' => now(), 'attempts' => 0, 'error' => null, 'remote_id' => null, 'next_check_at' => null]);
+        AuditLog::record('workspace.post_retried', 'customer '.$c->id, ['post' => $p->id]);
+
+        return back()->with('status', $sw ? 'Inatumwa tena kwa TikTok sasa.' : 'Sending to TikTok again now.');
+    }
+
     private function customer(): ?Customer
     {
         $c = Auth::guard('customer')->user();

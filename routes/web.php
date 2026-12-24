@@ -219,6 +219,7 @@ Route::middleware([\App\Http\Middleware\AccountsOn::class, \App\Http\Middleware\
         Route::get("$pre/account/workspace/tiktok/{account}/new", fn (Request $r, int $account) => app($W)->create($r, $lang, $account))->whereNumber('account');
         Route::post("$pre/account/workspace/tiktok/{account}/new", fn (Request $r, int $account) => app($W)->store($r, $lang, $account))->whereNumber('account')->middleware('throttle:20,60');
         Route::post("$pre/account/workspace/posts/{post}/cancel", fn (Request $r, int $post) => app($W)->cancel($r, $lang, $post))->whereNumber('post');
+        Route::post("$pre/account/workspace/posts/{post}/retry", fn (Request $r, int $post) => app($W)->retry($r, $lang, $post))->whereNumber('post')->middleware('throttle:10,10');
     }
 });
 

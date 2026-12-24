@@ -16,6 +16,11 @@
             <span class="badge text-bg-{{ $colour[$p->status] ?? 'secondary' }}">{{ $p->statusLabel($sw) }}</span>
             @if ($p->status === 'failed' && $p->error)<div class="small text-danger mt-1">{{ $p->error }}</div>@endif
         </div>
+        @if ($p->status === 'failed' && $p->media_path)
+            <form method="POST" action="{{ $b }}/account/workspace/posts/{{ $p->id }}/retry">@csrf
+                <button class="btn btn-sm btn-brand" type="submit"><i class="fas fa-rotate-right me-1"></i>{{ $sw ? 'Jaribu tena' : 'Try again' }}</button>
+            </form>
+        @endif
         @if ($p->status === 'scheduled')
             <form method="POST" action="{{ $b }}/account/workspace/posts/{{ $p->id }}/cancel" onsubmit="return confirm('{{ $sw ? 'Sitisha posti hii?' : 'Cancel this post?' }}')">@csrf
                 <button class="btn btn-sm btn-outline-secondary" type="submit">{{ $sw ? 'Sitisha' : 'Cancel' }}</button>

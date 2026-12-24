@@ -189,6 +189,45 @@ class WorkspaceTikTokTest extends TestCase
         Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/video/init/'));
     }
 
+    public function test_a_slow_motion_video_is_converted_before_upload(): void
+    {
+        $c = $this->customer();
+        $post = $this->duePost($c, $this->connected($c));
+        $this->app->instance(\App\Services\VideoPrep::class, new class extends \App\Services\VideoPrep {
+            public function probe(string $path): ?array { return ['fps' => 120.0, 'codec' => 'h264', 'width' => 1080, 'height' => 1920]; }
+            public function convert(string $from, string $to): string { file_put_contents($to, str_repeat('c', 3000)); return $to; }
+        });
+
+        $this->artisan('workspace:post-due');
+
+        $post->refresh();
+        $this->assertSame('processing', $post->status);
+        $this->assertSame('frame rate 120', $post->settings['converted']);
+        $this->assertStringEndsWith('-tiktok.mp4', $post->media_path);
+        $this->assertSame([3000, 'video/mp4'], [(int) $post->media_size, $post->media_mime]);
+        Storage::disk('local')->assertMissing('workspace/'.$c->id.'/v.mp4');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/video/init/') && $r['source_info']['video_size'] === 3000);
+    }
+
+    public function test_a_tiktok_refusal_is_explained_and_the_post_can_be_tried_again(): void
+    {
+        $c = $this->customer();
+        $post = $this->duePost($c, $this->connected($c));
+        $this->status = 'FAILED';
+        $this->artisan('workspace:post-due');                       // sent
+        $this->travel(2)->minutes();
+        $this->artisan('workspace:post-due');                       // TikTok says FAILED
+        $post->refresh();
+        $this->assertSame('failed', $post->status);
+        $this->assertStringContainsString('TikTok could not fetch the video', $post->error);   // video_pull_failed in plain words
+
+        $this->actingAs($c, 'customer');
+        $this->get('/sw/account/workspace')->assertSee('Jaribu tena');
+        $this->post("/sw/account/workspace/posts/{$post->id}/retry")->assertSessionHas('status');
+        $this->assertSame(['scheduled', 0, null], [$post->fresh()->status, (int) $post->fresh()->attempts, $post->fresh()->error]);
+        $this->post("/sw/account/workspace/posts/{$post->id}/retry")->assertSessionHas('error');   // only failed posts
+    }
+
     public function test_cancel_only_while_scheduled_and_nothing_posts_with_the_switch_off(): void
     {
         $c = $this->customer();
