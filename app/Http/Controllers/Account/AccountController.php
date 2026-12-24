@@ -35,10 +35,6 @@ class AccountController extends Controller
                 $sw ? 'Akaunti moja ya RehoSpace kwa mifumo yako yote.' : 'One RehoSpace account for all your systems.',
                 view('hub.account-signin', ['sw' => $sw, 'way' => $way, 'b' => $this->base($lang), 'fromApp' => $this->fromApp($request)])->render());
         }
-        if (! $customer->name) {
-            return redirect($this->base($lang).'/account/welcome');
-        }
-
         $products = $customer->products()->orderBy('product_key')->orderBy('label')->get();
 
         return $this->page($lang, $sw ? 'Akaunti yangu' : 'My account', $sw ? 'Mifumo yako ya RehoSpace.' : 'Your RehoSpace systems.',
@@ -175,7 +171,7 @@ class AccountController extends Controller
         }
         $request->merge(['email' => $request->filled('email') ? mb_strtolower(trim((string) $request->input('email'))) : null]);
         $data = $request->validate([
-            'name' => 'required|string|max:120',
+            'name' => 'nullable|string|max:120',
             'business_name' => 'nullable|string|max:160',
             'email' => ['nullable', 'email', 'max:190', Rule::unique('customers', 'email')->ignore($customer->id)],
             'lang' => 'required|in:sw,en',
@@ -189,7 +185,7 @@ class AccountController extends Controller
         ] : []);
 
         $customer->fill([
-            'name' => trim($data['name']),
+            'name' => isset($data['name']) ? (trim($data['name']) ?: null) : null,
             'business_name' => isset($data['business_name']) ? trim($data['business_name']) ?: null : null,
             'email' => $data['email'],
             'lang' => $data['lang'],
@@ -218,10 +214,6 @@ class AccountController extends Controller
         $customer->forceFill(['last_login_at' => now()])->save();
         AuditLog::record('account.signed_in', 'customer '.$customer->id);
         OneSignIn::alsoFamilia($request, $customer);
-
-        if (! $customer->name) {
-            return redirect($this->base($lang).'/account/welcome');
-        }
 
         return redirect()->intended($this->base($lang).'/account');
     }

@@ -100,14 +100,14 @@ class CustomerAccountsTest extends TestCase
         $this->assertSame(0, Customer::count());
 
         $this->post('/sw/account/code/confirm', ['code' => '000000'])->assertRedirect();
-        $this->post('/sw/account/code/confirm', ['code' => $this->codeFromSms()])->assertRedirect('/sw/account/welcome');
+        $this->post('/sw/account/code/confirm', ['code' => $this->codeFromSms()])->assertRedirect('/sw/account');
 
         $c = Customer::sole();
         $this->assertSame('255712000001', $c->phone);
         $this->assertSame('signup', $c->source);
-        $this->get('/sw/account')->assertRedirect('/sw/account/welcome');
+        $this->get('/sw/account')->assertOk()->assertSee('Karibu RehoSpace!')->assertSee('Ongeza jina'); // a phone number is enough
 
-        $this->post('/sw/account/welcome', ['name' => 'Asha Juma', 'business_name' => 'Asha Duka'])->assertRedirect('/sw/account');
+        $this->post('/sw/account/details', ['name' => 'Asha Juma', 'business_name' => 'Asha Duka', 'lang' => 'sw'])->assertRedirect('/sw/account/details');
         $this->get('/sw/account')->assertOk()->assertSee('Habari, Asha Juma')->assertSee('Bado hatujaunganisha');
 
         $this->post('/sw/account/signout')->assertRedirect('/sw/account');
@@ -179,8 +179,7 @@ class CustomerAccountsTest extends TestCase
         $this->get('/oauth/authorize?'.$query)->assertRedirect('/sw/account');
         $this->get('/sw/account?way=sms')->assertSee('urudi kwenye mfumo wako');
         $this->post('/sw/account/code', ['phone' => '0712000007']);
-        $this->post('/sw/account/code/confirm', ['code' => $this->codeFromSms()])->assertRedirect('/sw/account/welcome');
-        $back = $this->post('/sw/account/welcome', ['name' => 'Juma'])->assertRedirect()->headers->get('Location');
+        $back = $this->post('/sw/account/code/confirm', ['code' => $this->codeFromSms()])->assertRedirect()->headers->get('Location'); // straight back, no name needed
         $this->assertStringContainsString('/oauth/authorize?', $back);
 
         $callback = $this->get($back)->assertRedirect()->headers->get('Location');
@@ -201,7 +200,7 @@ class CustomerAccountsTest extends TestCase
         app('auth')->forgetGuards();
         $me = $this->withHeader('Authorization', 'Bearer '.$token['access_token'])->getJson('/api/account/me')->assertOk()->json();
         $this->assertSame('255712000007', $me['customer']['phone']);
-        $this->assertSame('Juma', $me['customer']['name']);
+        $this->assertNull($me['customer']['name']); // signed in with the phone only: the app asks for more if it needs it
         $this->assertSame('42', $me['products'][0]['external_ref']);
         $this->assertArrayNotHasKey('password', $me['customer']);
 
@@ -328,7 +327,7 @@ class CustomerAccountsTest extends TestCase
         // Account first: Familia is signed in too, without joining the SMS list.
         $this->post('/sw/account/code', ['phone' => '0712000030']);
         $this->post('/sw/account/code/confirm', ['code' => $this->codeFromSms()]);
-        $this->post('/sw/account/welcome', ['name' => 'Halima']);
+
         $member = \App\Models\Subscriber::sole();
         $this->assertSame('255712000030', $member->phone);
         $this->assertFalse($member->sms_ok);

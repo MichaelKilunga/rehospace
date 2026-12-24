@@ -13,7 +13,7 @@
             <form method="POST" action="{{ $b }}/account/details" class="hub-form">
                 @csrf
                 <label class="form-label fw-semibold" for="dn">{{ $sw ? 'Jina lako' : 'Your name' }}</label>
-                <input id="dn" name="name" class="form-control mb-2" autocomplete="name" value="{{ old('name', $customer->name) }}" required>
+                <input id="dn" name="name" class="form-control mb-2" autocomplete="name" value="{{ old('name', $customer->name) }}">
                 @error('name')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
                 <label class="form-label fw-semibold mt-2" for="db">{{ $sw ? 'Jina la biashara' : 'Business name' }}</label>
                 <input id="db" name="business_name" class="form-control mb-2" autocomplete="organization" value="{{ old('business_name', $customer->business_name) }}">

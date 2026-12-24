@@ -7,7 +7,7 @@
 @endphp
 <section class="page-hero">
     <div class="container">
-        <h1>{{ $sw ? 'Habari, '.$customer->name : 'Hello, '.$customer->name }}</h1>
+        <h1>{{ $customer->name ? ($sw ? 'Habari, '.$customer->name : 'Hello, '.$customer->name) : ($sw ? 'Karibu RehoSpace!' : 'Welcome to RehoSpace!') }}</h1>
         <p class="lead mt-3">{{ $customer->business_name ? $customer->business_name.' · ' : '' }}{{ \App\Support\Phone::pretty($customer->phone) }}</p>
     </div>
     @{{MOUNTAINS}}
@@ -15,6 +15,15 @@
 <section class="section">
     <div class="container" style="max-width:760px">
         @if (session('status'))<div class="alert alert-info">{{ session('status') }}</div>@endif
+        @if (! $customer->name)
+            <div class="hub-dl mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <div class="fw-bold">{{ $sw ? 'Umeingia kwa namba yako ya simu.' : 'You are in with your phone number.' }}</div>
+                    <div class="text-muted small">{{ $sw ? 'Hiyo inatosha kuanza. Ongeza jina lako ukipenda, au huduma itakuomba ikihitaji.' : 'That is enough to start. Add your name when you like, or a service will ask if it needs it.' }}</div>
+                </div>
+                <a class="btn btn-outline-brand" href="{{ $b }}/account/details">{{ $sw ? 'Ongeza jina' : 'Add my name' }}</a>
+            </div>
+        @endif
         <h2 class="h4 mb-3">{{ $sw ? 'Mifumo yangu' : 'My systems' }}</h2>
         @forelse ($products as $p)
             @php $st = $p->currentStatus(); @endphp
