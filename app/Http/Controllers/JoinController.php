@@ -8,6 +8,7 @@ use App\Models\Subscriber;
 use App\Services\FamiliaMail;
 use App\Services\Sms;
 use App\Support\Member;
+use App\Support\OneSignIn;
 use App\Support\Phone;
 use App\Support\SitePage;
 use Illuminate\Http\Request;
@@ -86,6 +87,7 @@ class JoinController extends Controller
         $member->save();
         $request->session()->forget('familia');
         Member::signIn($request, $member);
+        OneSignIn::alsoAccount($request, $member, $lang);
         AuditLog::record('member.signed_in', 'subscriber '.$member->id);
 
         return redirect($request->session()->pull('member_intended', $this->base($lang).'/familia'));
@@ -100,6 +102,7 @@ class JoinController extends Controller
 
             return redirect('/admin/subscribers?status=all');
         }
+        OneSignIn::signOutBoth($request); // one sign-in for Familia and the RehoSpace account
         $request->session()->regenerate();
 
         return redirect($this->base($lang).'/familia');

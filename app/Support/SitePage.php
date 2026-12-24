@@ -147,6 +147,8 @@ class SitePage
         $on = fn (string $switch) => rescue(fn () => Setting::enabled($switch), false, false);
         $signin = rescue(fn () => self::signinOn(), false, false);
         $member = $signin && rescue(fn () => Member::current() !== null, false, false);
+        $accounts = $on('accounts');
+        $customer = $accounts && rescue(fn () => request()->hasSession() && \Illuminate\Support\Facades\Auth::guard('customer')->check(), false, false);
 
         $vars = [
             // Familia ya RehoSpace (switch "subscribers"): the menu entry for members, a band above the footer, and the learner sign-up on Careers.
@@ -154,10 +156,14 @@ class SitePage
                 ? '<a href="'.$b.'/join" class="nav-item nav-link"><i class="fas fa-user-plus me-1"></i>'.($sw ? 'Jiunge Reho' : 'Join Reho').'</a>'
                 : '',
             // Always in view, on phones too (outside the folded menu).
-            '{{NAV_LOGIN}}' => $signin
+            // With RehoSpace accounts on, the button opens the customer's account (/account); otherwise Familia.
+            '{{NAV_LOGIN}}' => $accounts
+                ? '<a href="'.$b.'/account" class="btn btn-sm nav-login"><i class="fas '.($customer ? 'fa-user-circle' : 'fa-sign-in-alt').' me-1"></i>'
+                    .($customer ? ($sw ? 'Akaunti yangu' : 'My account') : ($sw ? 'Ingia' : 'Sign in')).'</a>'
+                : ($signin
                 ? '<a href="'.$b.'/familia" class="btn btn-sm nav-login"><i class="fas '.($member ? 'fa-user-circle' : 'fa-sign-in-alt').' me-1"></i>'
                     .($member ? ($sw ? 'Akaunti' : 'Account') : ($sw ? 'Ingia' : 'Sign in')).'</a>'
-                : '',
+                : ''),
             '{{JOIN_BAND}}' => $familia
                 ? '<div class="join-band"><p><strong>'.($sw ? 'Jiunge na Familia ya RehoSpace' : 'Join the RehoSpace Family').'</strong>'
                     .($sw ? 'Habari, ofa na mafunzo kwa SMS. Acha wakati wowote.' : 'News, offers and learning by SMS. Stop any time.').'</p>'

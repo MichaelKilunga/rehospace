@@ -57,6 +57,7 @@
 
         <div class="d-flex flex-wrap gap-2 mt-4">
             <a class="btn btn-outline-brand" href="{{ $b }}/account/details"><i class="fas fa-user-pen me-1"></i>{{ $sw ? 'Taarifa zangu' : 'My details' }}</a>
+            @if (\App\Support\SitePage::signinOn())<a class="btn btn-outline-brand" href="{{ $b }}/familia"><i class="fas fa-people-roof me-1"></i>{{ $sw ? 'Familia: maktaba na mafunzo' : 'Familia: library and lessons' }}</a>@endif
             <form method="POST" action="{{ $b }}/account/signout">@csrf<button class="btn btn-outline-secondary" type="submit"><i class="fas fa-right-from-bracket me-1"></i>{{ $sw ? 'Toka' : 'Sign out' }}</button></form>
         </div>
     </div>

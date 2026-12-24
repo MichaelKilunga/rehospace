@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Services\Sms;
+use App\Support\OneSignIn;
 use App\Support\Phone;
 use App\Support\SitePage;
 use App\Support\SmsCode;
@@ -204,7 +205,7 @@ class AccountController extends Controller
 
     public function signout(Request $request, string $lang)
     {
-        Auth::guard('customer')->logout();
+        OneSignIn::signOutBoth($request);
         $request->session()->regenerate();
         $request->session()->regenerateToken();
 
@@ -216,6 +217,7 @@ class AccountController extends Controller
         $request->session()->regenerate();
         $customer->forceFill(['last_login_at' => now()])->save();
         AuditLog::record('account.signed_in', 'customer '.$customer->id);
+        OneSignIn::alsoFamilia($request, $customer);
 
         if (! $customer->name) {
             return redirect($this->base($lang).'/account/welcome');

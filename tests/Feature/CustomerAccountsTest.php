@@ -305,4 +305,45 @@ class CustomerAccountsTest extends TestCase
         $this->post("/admin/customers/{$c->id}/links/{$link->id}/delete")->assertRedirect();
         $this->assertSame(0, CustomerProduct::count());
     }
+
+    public function test_the_menu_button_is_the_door_to_the_account(): void
+    {
+        Setting::put('switch.subscribers', '1');
+        $this->get('/sw')->assertSee('href="/sw/familia" class="btn btn-sm nav-login"', false);
+
+        $this->on();
+        $this->get('/sw')->assertSee('href="/sw/account" class="btn btn-sm nav-login"', false)->assertSee('Ingia');
+        $this->get('/sw/familia')->assertSee('Fungua akaunti yangu');
+
+        $this->actingAs(Customer::create(['phone' => '255712000020', 'name' => 'Zawadi']), 'customer');
+        $this->get('/sw')->assertSee('Akaunti yangu');
+        $this->get('/sw/account')->assertSee('Familia: maktaba na mafunzo');
+    }
+
+    public function test_one_sign_in_for_the_account_and_familia(): void
+    {
+        Setting::put('switch.subscribers', '1');
+        $this->on();
+
+        // Account first: Familia is signed in too, without joining the SMS list.
+        $this->post('/sw/account/code', ['phone' => '0712000030']);
+        $this->post('/sw/account/code/confirm', ['code' => $this->codeFromSms()]);
+        $this->post('/sw/account/welcome', ['name' => 'Halima']);
+        $member = \App\Models\Subscriber::sole();
+        $this->assertSame('255712000030', $member->phone);
+        $this->assertFalse($member->sms_ok);
+        $this->assertSame($member->id, session('member_id'));
+
+        // Signing out of one signs out of both.
+        $this->post('/sw/familia/signout');
+        $this->get('/sw/account')->assertSee('Code ya SMS');
+
+        // Familia first: the RehoSpace account is signed in too.
+        $this->post('/sw/familia/signin', ['phone' => '0712000031']);
+        $this->post('/sw/familia/signin/confirm', ['code' => $this->codeFromSms()]);
+        $this->assertTrue(\Illuminate\Support\Facades\Auth::guard('customer')->check());
+        $this->assertSame(1, Customer::where('phone', '255712000031')->count());
+        $this->post('/sw/account/signout');
+        $this->assertNull(session('member_id'));
+    }
 }

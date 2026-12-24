@@ -44,6 +44,13 @@
             </div>
             @endif
         </div>
+        @if (\App\Models\Setting::enabled('accounts'))
+        <div class="hub-dl mt-4 text-center">
+            <h2 class="h5"><i class="fas fa-user-circle me-2"></i>{{ $sw ? 'Mteja wa RehoSpace?' : 'A RehoSpace customer?' }}</h2>
+            <p class="text-muted">{{ $sw ? 'Mifumo yako, malipo na Workspace yako viko kwenye akaunti yako ya RehoSpace.' : 'Your systems, payments and Workspace are in your RehoSpace account.' }}</p>
+            <a class="btn btn-brand btn-lg" href="{{ $b }}/account">{{ $sw ? 'Fungua akaunti yangu' : 'Open my account' }}</a>
+        </div>
+        @endif
         <div class="hub-dl mt-4 text-center">
             <h2 class="h5">{{ $sw ? 'Unataka kuingia kwenye mfumo wako?' : 'Looking for your system\'s login?' }}</h2>
             <p class="text-muted">{{ $sw ? 'Kila mfumo una ukurasa wake wa kuingia. Chagua unaotumia:' : 'Each system has its own sign-in page. Choose the one you use:' }}</p>
