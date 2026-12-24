@@ -164,12 +164,15 @@ class GoogleBusiness
             return $res->json() ?? [];
         }
         $msg = $res->json('error.message') ?? ('HTTP '.$res->status());
+        $low = strtolower((string) $msg);
         if ($res->status() === 401) {
-            $msg = 'Google access ended ('.$msg.'). Connect Google again.';
-        } elseif ($res->status() === 429 || str_contains(strtolower((string) $msg), 'quota')) {
-            $msg = 'Google has not opened Business Profile API access for our project yet (or the daily limit is reached): '.$msg;
-        } elseif ($res->status() === 403 && str_contains(strtolower((string) $msg), 'has not been used') ) {
-            $msg = 'Turn on this Google API in Google Cloud: '.$msg;
+            throw new RuntimeException('Google: access ended ('.$msg.'). Connect Google again.');
+        }
+        // Not our fault and not the post's: Google has not opened the API for the project yet (quota 0, or the
+        // posting API only appears after approval). The poster waits quietly instead of failing (see Poster).
+        if ($res->status() === 429 || str_contains($low, 'quota')
+            || ($res->status() === 403 && (str_contains($low, 'has not been used') || str_contains($low, 'is disabled') || str_contains($low, 'not been enabled')))) {
+            throw new GoogleAccessPending('Google: Business Profile API access is not open for our project yet: '.$msg);
         }
 
         throw new RuntimeException('Google: '.$msg);

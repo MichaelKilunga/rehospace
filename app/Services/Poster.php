@@ -19,6 +19,10 @@ class Poster
 {
     public const GOOGLE_NOT_CONNECTED = 'Google Business Profile is not connected.';
 
+    public const GOOGLE_WAIT_HOURS = 3;
+
+    public const GOOGLE_WAIT_DAYS = 3;
+
     public function __construct(private Meta $meta, private Sms $sms, private LinkedIn $linkedin, private Pinterest $pinterest, private GoogleBusiness $google) {}
 
     public function run(PostTarget $t): void
@@ -60,6 +64,8 @@ class Poster
                 'pinterest' => $this->pinterestPin($t, $account),
                 'google' => $this->googlePost($t, $account),
             };
+        } catch (GoogleAccessPending $e) {
+            $this->googleWaiting($t, $e->getMessage());
         } catch (Throwable $e) {
             $this->failed($t, $e->getMessage());
         }
@@ -169,6 +175,25 @@ class Poster
         [$id, $link] = $this->google->post($acc, Caption::for($t), ($media['kind'] ?? null) === 'image' ? $media['url'] : null,
             $t->post->goUrl('google'), (string) $t->post->lang);
         $this->posted($t, $id, $link);
+    }
+
+    /**
+     * Google has not opened API access yet: the post waits and is tried again every few hours, without
+     * counting as a failure. One SMS a day at most. A post that waited 3 days is skipped (old news).
+     */
+    private function googleWaiting(PostTarget $t, string $error): void
+    {
+        if ($t->post->publish_at && $t->post->publish_at->lt(now()->subDays(self::GOOGLE_WAIT_DAYS))) {
+            $t->update(['status' => 'skipped', 'error' => 'Google access was not open within '.self::GOOGLE_WAIT_DAYS.' days. '.$error, 'next_try_at' => null]);
+
+            return;
+        }
+        $t->update(['status' => 'pending', 'error' => $error, 'attempts' => max(0, $t->attempts - 1), 'next_try_at' => now()->addHours(self::GOOGLE_WAIT_HOURS)]);
+        if (\Illuminate\Support\Facades\Cache::add('google-waiting-sms:'.now('Africa/Dar_es_Salaam')->toDateString(), 1, now()->addDay())) {
+            $this->sms->owner('RehoSpace: Google bado haijafungua API ya Business Profile. Posti za Google zinasubiri na zitajaribiwa tena kila saa '
+                .self::GOOGLE_WAIT_HOURS.'.', 'google-waiting');
+            AuditLog::record('poster.google_waiting', $t->post->code, ['error' => mb_substr($error, 0, 200)]);
+        }
     }
 
     private function posted(PostTarget $t, string $id, ?string $link): void

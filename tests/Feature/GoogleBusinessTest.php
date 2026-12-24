@@ -151,6 +151,37 @@ class GoogleBusinessTest extends TestCase
         $this->assertSame(1, collect(Http::recorded())->filter(fn ($p) => str_contains($p[0]->url(), 'localPosts'))->count());
     }
 
+    public function test_while_google_has_not_opened_access_posts_wait_quietly_with_one_sms_a_day(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory);   // drop setUp's "posted" answers
+        Http::fake([
+            'mybusiness.googleapis.com/*' => Http::response(['error' => ['code' => 429, 'message' => "Quota exceeded for quota metric 'Requests' ... limit 0", 'status' => 'RESOURCE_EXHAUSTED']], 429),
+            'pushsms.rehospace.com/*' => Http::response(['status' => 'success']),
+            '*' => Http::response('ok'),
+        ]);
+        $this->connected();
+        $a = $this->scheduled('PS20', now()->subMinute(), ['google']);
+        $b = $this->scheduled('PS21', now()->subMinutes(2), ['google']);
+        $old = $this->scheduled('PS22', now()->subDays(4), ['google']);
+
+        $this->artisan('hub:post-due');
+
+        foreach ([$a, $b] as $p) {
+            $t = $p->targets()->where('platform', 'google')->first();
+            $this->assertSame('pending', $t->status);
+            $this->assertSame(0, (int) $t->attempts, 'Waiting for Google is not a failure.');
+            $this->assertTrue($t->next_try_at->between(now()->addHours(Poster::GOOGLE_WAIT_HOURS)->subMinute(), now()->addHours(Poster::GOOGLE_WAIT_HOURS)->addMinute()));
+        }
+        $this->assertSame('skipped', $old->targets()->where('platform', 'google')->value('status'));
+        $this->assertSame(1, collect(Http::recorded())->filter(fn ($p) => str_contains($p[0]->url(), 'pushsms'))->count(), 'One SMS for all waiting posts.');
+
+        // Next tries the same day: still no second SMS, still not failed.
+        $this->travel(Poster::GOOGLE_WAIT_HOURS * 60 + 1)->minutes();
+        $this->artisan('hub:post-due');
+        $this->assertSame('pending', $a->targets()->where('platform', 'google')->value('status'));
+        $this->assertLessThanOrEqual(2, collect(Http::recorded())->filter(fn ($p) => str_contains($p[0]->url(), 'pushsms'))->count());
+    }
+
     public function test_summary_drops_phone_numbers_and_keeps_google_length(): void
     {
         $s = GoogleBusiness::summary("Karibu! Piga 0745814072 au +255 745 814 072 au 255745814072.\nOfa ya leo.");
