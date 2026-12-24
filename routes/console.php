@@ -49,3 +49,4 @@ Schedule::command('hub:order-renewals')->dailyAt('06:15')->withoutOverlapping(10
 
 // People who left a number: remind the owner after a day without a call, send due follow-up SMS (daytime only).
 Schedule::command('hub:lead-watch')->hourlyAt(5)->withoutOverlapping(10);
+Schedule::command('workspace:post-due')->everyMinute()->withoutOverlapping(10);

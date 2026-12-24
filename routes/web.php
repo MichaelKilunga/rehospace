@@ -206,6 +206,22 @@ foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
     });
 }
 
+// ---------------------------------------------------------------- RehoSpace Workspace (phase 2W): /account/workspace and /sw/account/workspace
+// Customers connect their own TikTok and schedule posts. Off until the owner switches "workspace" (and "accounts") on.
+Route::middleware([\App\Http\Middleware\AccountsOn::class, \App\Http\Middleware\WorkspaceOn::class])->group(function () {
+    $W = Account\WorkspaceController::class;
+    // One TikTok callback for both languages: it must match the redirect URI registered with TikTok.
+    Route::get('/account/workspace/tiktok/callback', fn (Request $r) => app($W)->callback($r));
+    foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
+        Route::get("$pre/account/workspace", fn (Request $r) => app($W)->index($r, $lang));
+        Route::get("$pre/account/workspace/tiktok/connect", fn (Request $r) => app($W)->connect($r, $lang))->middleware('throttle:10,10');
+        Route::post("$pre/account/workspace/tiktok/{account}/disconnect", fn (Request $r, int $account) => app($W)->disconnect($r, $lang, $account))->whereNumber('account');
+        Route::get("$pre/account/workspace/tiktok/{account}/new", fn (Request $r, int $account) => app($W)->create($r, $lang, $account))->whereNumber('account');
+        Route::post("$pre/account/workspace/tiktok/{account}/new", fn (Request $r, int $account) => app($W)->store($r, $lang, $account))->whereNumber('account')->middleware('throttle:20,60');
+        Route::post("$pre/account/workspace/posts/{post}/cancel", fn (Request $r, int $post) => app($W)->cancel($r, $lang, $post))->whereNumber('post');
+    }
+});
+
 // ---------------------------------------------------------------- Admin: the owner and staff (email + password, or SMS code)
 // Each page is tied to an area and level (App\Support\Access); 'admin:owner' pages are for the owner only.
 Route::prefix('admin')->group(function () {
@@ -406,6 +422,11 @@ Route::prefix('admin')->group(function () {
         Route::post('/academy/learners/{learner}/access', [Admin\AcademyAdminController::class, 'giveAccess'])->whereNumber('learner');
         Route::post('/academy/learners/{learner}/toggle', [Admin\AcademyAdminController::class, 'toggleLearner'])->whereNumber('learner');
         Route::post('/academy/orders/{order}/refund', [Admin\AcademyAdminController::class, 'refund'])->whereNumber('order');
+    });
+    Route::middleware('admin:workspace,view')->get('/workspace', [Admin\WorkspaceController::class, 'index']);
+    Route::middleware('admin:workspace,edit')->group(function () {
+        Route::post('/workspace/posts/{post}/cancel', [Admin\WorkspaceController::class, 'cancel'])->whereNumber('post');
+        Route::post('/workspace/accounts/{account}/disconnect', [Admin\WorkspaceController::class, 'disconnect'])->whereNumber('account');
     });
     Route::middleware('admin:customers,view')->group(function () {
         Route::get('/customers', [Admin\CustomersController::class, 'index']);

@@ -42,6 +42,19 @@
             </div>
         @endforelse
 
+        @if (\App\Models\Setting::enabled('workspace') && ! $products->contains('product_key', 'workspace'))
+            {{-- RehoSpace Workspace (phase 2W): the way in before the customer has connected anything. --}}
+            <div class="hub-dl mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="fw-bold fs-5"><i class="fab fa-tiktok me-1"></i>RehoSpace Workspace</div>
+                        <div class="text-muted">{{ $sw ? 'Panga video za TikTok yako zichapishwe zenyewe kwa wakati unaochagua.' : 'Schedule your TikTok videos to post by themselves at the time you choose.' }}</div>
+                    </div>
+                    <a class="btn btn-brand btn-lg" href="{{ $b }}/account/workspace">{{ $sw ? 'Anza' : 'Start' }}</a>
+                </div>
+            </div>
+        @endif
+
         <div class="d-flex flex-wrap gap-2 mt-4">
             <a class="btn btn-outline-brand" href="{{ $b }}/account/details"><i class="fas fa-user-pen me-1"></i>{{ $sw ? 'Taarifa zangu' : 'My details' }}</a>
             <form method="POST" action="{{ $b }}/account/signout">@csrf<button class="btn btn-outline-secondary" type="submit"><i class="fas fa-right-from-bracket me-1"></i>{{ $sw ? 'Toka' : 'Sign out' }}</button></form>

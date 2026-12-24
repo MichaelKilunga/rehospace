@@ -2,14 +2,17 @@
 
 namespace App\Services;
 
+use App\Models\Customer;
 use App\Models\PlatformAccount;
+use App\Models\WorkspaceAccount;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
  * TikTok Login Kit (web) + Content Posting API, Direct Post with FILE_UPLOAD.
- * Tokens live encrypted in platform_accounts (platform "tiktok"). Access tokens last
+ * Our own account lives encrypted in platform_accounts (platform "tiktok"); customers' accounts in
+ * workspace_accounts (RehoSpace Workspace), with their own callback. Access tokens last
  * 2 hours; every refresh returns a NEW refresh token, which replaces the stored one.
  */
 class TikTok
@@ -32,15 +35,45 @@ class TikTok
         return rtrim(config('site.url'), '/').'/admin/connect/tiktok/callback';
     }
 
-    public function authorizeUrl(string $state): string
+    /** Where TikTok sends a customer back after connecting their own account (one address for both languages). */
+    public function workspaceRedirectUri(): string
+    {
+        return rtrim(config('site.url'), '/').'/account/workspace/tiktok/callback';
+    }
+
+    public function authorizeUrl(string $state, ?string $redirectUri = null): string
     {
         return self::AUTH_URL.'?'.http_build_query([
             'client_key' => $this->key(),
             'scope' => config('hub.tiktok.scopes'),
             'response_type' => 'code',
-            'redirect_uri' => $this->redirectUri(),
+            'redirect_uri' => $redirectUri ?? $this->redirectUri(),
             'state' => $state,
         ]);
+    }
+
+    /**
+     * A customer connects their own TikTok to the workspace. One TikTok account belongs to one customer.
+     */
+    public function connectWorkspace(Customer $customer, string $code): WorkspaceAccount
+    {
+        $t = $this->tokenRequest(['code' => $code, 'grant_type' => 'authorization_code', 'redirect_uri' => $this->workspaceRedirectUri()]);
+        $user = $this->api($t['access_token'])->get(self::API.'user/info/', ['fields' => 'open_id,avatar_url,display_name'])->json('data.user', []);
+        $openId = (string) ($t['open_id'] ?? ($user['open_id'] ?? ''));
+        if ($openId === '') {
+            throw new RuntimeException('TikTok did not say which account this is. Try again.');
+        }
+        $account = WorkspaceAccount::firstOrNew(['platform' => 'tiktok', 'remote_id' => $openId]);
+        if ($account->exists && (int) $account->customer_id !== (int) $customer->id) {
+            throw new RuntimeException('This TikTok account is already connected to another RehoSpace account.');
+        }
+        $account->customer_id = $customer->id;
+        $this->store($account, $t);
+        $account->fill(['name' => $user['display_name'] ?? null, 'enabled' => true]);
+        $account->extra = array_merge($account->extra ?? [], ['avatar' => $user['avatar_url'] ?? null, 'scope' => $t['scope'] ?? null, 'mode' => $this->mode()]);
+        $account->save();
+
+        return $account;
     }
 
     /** Swap the code from the callback for tokens and save the account. */
@@ -63,7 +96,7 @@ class TikTok
     }
 
     /** A valid access token, refreshed when it has under 5 minutes left. */
-    public function token(PlatformAccount $account): string
+    public function token(PlatformAccount|WorkspaceAccount $account): string
     {
         if ($account->token && $account->token_expires_at && $account->token_expires_at->gt(now()->addMinutes(5))) {
             return $account->token;
@@ -79,7 +112,7 @@ class TikTok
     }
 
     /** Latest creator info: nickname, privacy options, interaction limits, max duration. */
-    public function creatorInfo(PlatformAccount $account): array
+    public function creatorInfo(PlatformAccount|WorkspaceAccount $account): array
     {
         $res = $this->api($this->token($account))->post(self::API.'post/publish/creator_info/query/', (object) []);
 
@@ -91,7 +124,7 @@ class TikTok
      *
      * @return string publish_id
      */
-    public function postVideo(PlatformAccount $account, array $postInfo, string $path, string $mime, ?int $size = null): string
+    public function postVideo(PlatformAccount|WorkspaceAccount $account, array $postInfo, string $path, string $mime, ?int $size = null): string
     {
         $size = $size ?: (int) filesize($path);
         if ($size < 1) {
@@ -106,10 +139,17 @@ class TikTok
             throw new RuntimeException($this->explain($res->json('error.code'), $res->json('error.message')));
         }
 
-        $up = Http::timeout(300)->withHeaders([
-            'Content-Type' => $mime,
-            'Content-Range' => 'bytes 0-'.($size - 1).'/'.$size,
-        ])->withBody(fopen($path, 'rb'), $mime)->put($res->json('data.upload_url'));
+        $fh = fopen($path, 'rb');
+        try {
+            $up = Http::timeout(300)->withHeaders([
+                'Content-Type' => $mime,
+                'Content-Range' => 'bytes 0-'.($size - 1).'/'.$size,
+            ])->withBody($fh, $mime)->put($res->json('data.upload_url'));
+        } finally {
+            if (is_resource($fh)) {
+                fclose($fh);   // the scheduler runs many posts in one process: never leave files open
+            }
+        }
         if (! $up->successful()) {
             throw new RuntimeException('The video upload to TikTok failed (HTTP '.$up->status().'). Try again.');
         }
@@ -117,14 +157,14 @@ class TikTok
         return (string) $res->json('data.publish_id');
     }
 
-    public function status(PlatformAccount $account, string $publishId): array
+    public function status(PlatformAccount|WorkspaceAccount $account, string $publishId): array
     {
         $res = $this->api($this->token($account))->post(self::API.'post/publish/status/fetch/', ['publish_id' => $publishId]);
 
         return ['status' => $res->json('data.status'), 'fail_reason' => $res->json('data.fail_reason'), 'error' => $res->json('error.code')];
     }
 
-    public function disconnect(PlatformAccount $account): void
+    public function disconnect(PlatformAccount|WorkspaceAccount $account): void
     {
         if ($account->token) {
             rescue(fn () => Http::asForm()->timeout(20)->post(self::API.'oauth/revoke/', [
@@ -160,7 +200,7 @@ class TikTok
         return $res->json();
     }
 
-    private function store(PlatformAccount $account, array $t): void
+    private function store(PlatformAccount|WorkspaceAccount $account, array $t): void
     {
         $account->token = $t['access_token'];
         $account->refresh_token = $t['refresh_token'] ?? $account->refresh_token;
