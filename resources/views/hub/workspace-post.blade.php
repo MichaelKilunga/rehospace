@@ -97,6 +97,8 @@
             </label>
 
             <button class="btn btn-brand btn-lg w-100 mt-3" id="post-btn" disabled>{{ $sw ? 'Panga posti' : 'Schedule post' }}</button>
+            <div class="progress mt-2" id="up-bar" style="height:10px" hidden><div class="progress-bar" id="up-fill" role="progressbar" style="width:0%"></div></div>
+            <p id="up-note" class="small text-danger mt-1" hidden></p>
             <p class="small text-muted mt-2">{{ $sw
                 ? 'Baada ya kuchapishwa, TikTok inaweza kuchukua dakika chache kuandaa video kabla haijaonekana kwenye akaunti yako.'
                 : 'After it is posted, it may take a few minutes for TikTok to process the video before it appears on your profile.' }}</p>
@@ -121,18 +123,27 @@
     const T = {!! json_encode($t) !!};
     const tooBig = {!! json_encode($sw ? 'Video ni kubwa kuliko '.$maxMb.' MB.' : 'This video is larger than '.$maxMb.' MB.') !!};
     const tooLong = s => {!! json_encode($sw ? 'Video ni ndefu kuliko sekunde ' : 'This video is longer than ') !!} + s + {!! json_encode($sw ? ', kiwango cha akaunti hii.' : ' seconds, the most this account can post.') !!};
-    let videoOk = false;
+    const unreadable = {!! json_encode($sw
+        ? 'Video hii haikusomeka. Ihifadhi kwenye simu kwanza (mfano "Pakua" au "Save to device" kwenye Google Photos), kisha uichague tena.'
+        : 'This video could not be read. Save it to the phone first (for example "Download" or "Save to device" in Google Photos), then choose it again.') !!};
+    let videoOk = false, copy = null;
 
+    // The page keeps its own copy of the video the moment it is chosen. Videos picked from Google Photos or
+    // other cloud galleries can change on the phone before "Schedule" is pressed; the browser then refuses
+    // to send them (ERR_UPLOAD_FILE_CHANGED). The copy in memory cannot change.
     video.addEventListener('change', () => {
-        videoOk = false; vErr.hidden = true; preview.hidden = true;
+        videoOk = false; copy = null; vErr.hidden = true; preview.hidden = true;
         const file = video.files[0];
         if (!file) return update();
         if (file.size > maxBytes) { vErr.textContent = tooBig; vErr.hidden = false; return update(); }
-        preview.src = URL.createObjectURL(file); preview.hidden = false;
-        preview.onloadedmetadata = () => {
-            if (maxSec && preview.duration > maxSec) { vErr.textContent = tooLong(maxSec); vErr.hidden = false; } else { videoOk = true; }
-            update();
-        };
+        file.arrayBuffer().then(buf => {
+            copy = new File([buf], file.name || 'video.mp4', { type: file.type || 'video/mp4' });
+            preview.src = URL.createObjectURL(copy); preview.hidden = false;
+            preview.onloadedmetadata = () => {
+                if (maxSec && preview.duration > maxSec) { vErr.textContent = tooLong(maxSec); vErr.hidden = false; } else { videoOk = true; }
+                update();
+            };
+        }).catch(() => { vErr.textContent = unreadable; vErr.hidden = false; update(); });
     });
 
     function update() {
@@ -152,7 +163,28 @@
     }
     [privacy, disclose, yours, branded, consent, at, ...f.querySelectorAll('input[name=when]')].forEach(el => el.addEventListener('change', update));
     at.addEventListener('input', update);
-    f.addEventListener('submit', () => { btn.disabled = true; btn.textContent = {!! json_encode($sw ? 'Inapakia video…' : 'Uploading video…') !!}; });
+    // Send the copy with a progress bar. The answer is the next page (the workspace, or this form with
+    // the reason it was refused), shown in place.
+    const bar = $('up-bar'), fill = $('up-fill'), upNote = $('up-note');
+    const label = btn.textContent;
+    const failedMsg = {!! json_encode($sw ? 'Imeshindikana kutuma. Angalia intaneti kisha ujaribu tena.' : 'Sending failed. Check the internet and try again.') !!};
+    f.addEventListener('submit', e => {
+        if (!copy) return;   // no copy (very old browser): the normal form post
+        e.preventDefault();
+        const data = new FormData(f);
+        data.set('video', copy, copy.name);
+        btn.disabled = true; btn.textContent = {!! json_encode($sw ? 'Inapakia video…' : 'Uploading video…') !!};
+        bar.hidden = false; upNote.hidden = true; fill.style.width = '0%';
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', f.action);
+        xhr.upload.onprogress = ev => { if (ev.lengthComputable) fill.style.width = Math.round(ev.loaded / ev.total * 100) + '%'; };
+        xhr.onload = () => {
+            history.replaceState(null, '', xhr.responseURL || f.action);
+            document.open(); document.write(xhr.responseText); document.close();
+        };
+        xhr.onerror = () => { bar.hidden = true; upNote.textContent = failedMsg; upNote.hidden = false; btn.textContent = label; update(); };
+        xhr.send(data);
+    });
     update();
 })();
 </script>
