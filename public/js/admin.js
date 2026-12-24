@@ -9,7 +9,7 @@
     const scripted = doc => !!doc.querySelector('#a-main script, #a-scripts script');
     const version = doc => doc.querySelector('meta[name="a-ver"]')?.content;
     // Signing in with an outside service, and files, always use the browser itself.
-    const outside = u => /^\/admin\/(connect\/(tiktok|meta|linkedin|pinterest)\/?$|login|logout)/.test(u.pathname) || /\.csv$/.test(u.pathname);
+    const outside = u => /^\/admin\/(connect\/(tiktok|meta|linkedin|pinterest|google)\/?$|login|logout)/.test(u.pathname) || /\.csv$/.test(u.pathname);
 
     /* ---------- small messages ---------- */
     function toast(text, kind = 'ok') {
