@@ -86,7 +86,7 @@
                 @if (! $acc)
                     <a class="a-btn sm" href="/admin/connect/{{ $key }}">Connect {{ $key === 'meta' ? 'Facebook' : $label }}</a>
                 @else
-                    @if ($key === 'tiktok')<a class="a-btn sm" href="/admin/tiktok/post">Post video</a>@endif
+                    @if ($key === 'tiktok')<a class="a-btn sm" href="/admin/tiktok/post">Post video</a> <a class="a-btn sm ghost" href="/admin/tiktok/auto">TikTok settings</a>@endif
                     <form method="post" action="/admin/connect/{{ $key }}/check">@csrf<button class="a-btn sm ghost">Check</button></form>
                     <a class="a-btn sm {{ $bad ? '' : 'ghost' }}" href="/admin/connect/{{ $key }}">Reconnect</a>
                     @if ($key === 'pinterest')

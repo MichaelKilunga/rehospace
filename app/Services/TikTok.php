@@ -161,7 +161,8 @@ class TikTok
     {
         $res = $this->api($this->token($account))->post(self::API.'post/publish/status/fetch/', ['publish_id' => $publishId]);
 
-        return ['status' => $res->json('data.status'), 'fail_reason' => $res->json('data.fail_reason'), 'error' => $res->json('error.code')];
+        return ['status' => $res->json('data.status'), 'fail_reason' => $res->json('data.fail_reason'), 'error' => $res->json('error.code'),
+            'post_ids' => array_map('strval', (array) $res->json('data.publicaly_available_post_id', []))];   // sic: TikTok's spelling
     }
 
     public function disconnect(PlatformAccount|WorkspaceAccount $account): void

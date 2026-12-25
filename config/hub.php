@@ -101,7 +101,8 @@ return [
     'poster' => [
         'retry_minutes' => [5, 15, 60],
         // Platforms posted by hand from /admin/today (no API, or not approved yet).
-        'manual' => ['tiktok', 'whatsapp', 'threads'],
+        // TikTok posts by itself when the tiktok_auto switch is on and the owner saved their choices.
+        'manual' => ['whatsapp', 'threads'],
     ],
 
     // Puts music into videos before they are posted (App\Services\Music).

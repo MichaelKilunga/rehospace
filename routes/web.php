@@ -517,6 +517,8 @@ Route::prefix('admin')->group(function () {
         Route::get('/connect/tiktok/callback', [Admin\TikTokController::class, 'callback']);
         Route::post('/connect/tiktok/disconnect', [Admin\TikTokController::class, 'disconnect']);
         Route::get('/tiktok/post', [Admin\TikTokController::class, 'create']);
+        Route::get('/tiktok/auto', [Admin\TikTokController::class, 'auto']);
+        Route::post('/tiktok/auto', [Admin\TikTokController::class, 'saveAuto']);
         Route::post('/tiktok/post', [Admin\TikTokController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/tiktok/status/{publishId}', [Admin\TikTokController::class, 'status'])->where('publishId', '[A-Za-z0-9._~-]{1,64}');
     });

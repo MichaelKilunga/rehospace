@@ -23,7 +23,7 @@ class Poster
 
     public const GOOGLE_WAIT_DAYS = 3;
 
-    public function __construct(private Meta $meta, private Sms $sms, private LinkedIn $linkedin, private Pinterest $pinterest, private GoogleBusiness $google) {}
+    public function __construct(private Meta $meta, private Sms $sms, private LinkedIn $linkedin, private Pinterest $pinterest, private GoogleBusiness $google, private TikTok $tiktok) {}
 
     public function run(PostTarget $t): void
     {
@@ -40,7 +40,10 @@ class Poster
             return;
         }
 
-        if (in_array($t->platform, config('hub.poster.manual'), true) || ! $account?->usable() || ! $this->automatic($t->platform)) {
+        // A TikTok video already handed over is followed to the end, even if automatic TikTok was switched off since.
+        $following = $t->platform === 'tiktok' && $t->status === 'posting' && $t->remote_id;
+        if (! $following && (in_array($t->platform, config('hub.poster.manual'), true) || ! $account?->usable() || ! $this->automatic($t->platform)
+            || ($t->platform === 'tiktok' && ! $this->tiktokReady($t, $account)))) {
             if ($t->status === 'pending') {
                 $t->update(['status' => 'manual']);
             }
@@ -63,6 +66,7 @@ class Poster
                 'linkedin' => $this->linkedinPost($t, $account),
                 'pinterest' => $this->pinterestPin($t, $account),
                 'google' => $this->googlePost($t, $account),
+                'tiktok' => $this->tiktokPost($t, $account),
             };
         } catch (GoogleAccessPending $e) {
             $this->googleWaiting($t, $e->getMessage());
@@ -75,7 +79,72 @@ class Poster
     {
         // Pinterest in trial (sandbox) mode: pins only the owner sees, so those posts stay on the hand-posting list.
         return in_array($platform, ['facebook', 'instagram', 'linkedin', 'google'], true)
-            || ($platform === 'pinterest' && ! $this->pinterest->sandbox());
+            || ($platform === 'pinterest' && ! $this->pinterest->sandbox())
+            || ($platform === 'tiktok' && Setting::enabled('tiktok_auto') && self::tiktokChoices() && $this->tiktok->mode() === 'production');
+    }
+
+    /** The owner's standing TikTok choices (privacy, interactions, disclosure), saved once at /admin/tiktok/auto. */
+    public static function tiktokChoices(): ?array
+    {
+        $c = Setting::get('tiktok.auto_choices');
+        $c = is_string($c) ? json_decode($c, true) : $c;
+
+        return is_array($c) && ! empty($c['privacy_level']) ? $c : null;
+    }
+
+    /** Connected in production, and the post has a video (TikTok takes videos only): otherwise it waits on Today. */
+    private function tiktokReady(PostTarget $t, PlatformAccount $acc): bool
+    {
+        return ($acc->extra['mode'] ?? null) === 'production' && $t->post->tiktokVideo() !== null;
+    }
+
+    /**
+     * Hand the video to TikTok with the owner's saved choices, checked against the latest creator info,
+     * then come back each minute until TikTok says it is published.
+     */
+    private function tiktokPost(PostTarget $t, PlatformAccount $acc): void
+    {
+        if ($t->status !== 'posting' || ! $t->remote_id) {
+            $c = self::tiktokChoices();
+            $info = $this->tiktok->creatorInfo($acc);
+            if ($info['error'] !== 'ok') {
+                throw new \RuntimeException($this->tiktok->explain($info['error'], $info['message']));
+            }
+            $creator = $info['data'];
+            if (! in_array($c['privacy_level'], $creator['privacy_level_options'] ?? [], true)) {
+                throw new \RuntimeException('The saved TikTok privacy choice is no longer offered for this account. Choose again under TikTok settings.');
+            }
+            $branded = ! empty($c['branded_content']);
+            $path = public_path('media/'.$t->post->tiktokVideo());
+            $t->update(['status' => 'posting', 'attempts' => $t->attempts + 1]);
+            $id = $this->tiktok->postVideo($acc, [
+                'title' => Caption::for($t),
+                'privacy_level' => $c['privacy_level'],
+                'disable_comment' => ! empty($creator['comment_disabled']) || empty($c['allow_comment']),
+                'disable_duet' => ! empty($creator['duet_disabled']) || empty($c['allow_duet']),
+                'disable_stitch' => ! empty($creator['stitch_disabled']) || empty($c['allow_stitch']),
+                'brand_organic_toggle' => ! empty($c['your_brand']),
+                'brand_content_toggle' => $branded,
+            ], $path, 'video/mp4');
+            if (! empty($creator['creator_username'])) {
+                $acc->update(['extra' => array_merge($acc->extra ?? [], ['username' => $creator['creator_username']])]);
+            }
+            $t->update(['remote_id' => $id, 'next_try_at' => now()->addMinute()]);
+
+            return;
+        }
+
+        $s = $this->tiktok->status($acc, $t->remote_id);
+        if ($s['status'] === 'PUBLISH_COMPLETE') {
+            $video = $s['post_ids'][0] ?? null;
+            $user = $acc->extra['username'] ?? null;
+            $this->posted($t, (string) ($video ?? $t->remote_id), $video && $user ? "https://www.tiktok.com/@$user/video/$video" : null);
+        } elseif ($s['status'] === 'FAILED') {
+            $t->update(['remote_id' => null]);
+            throw new \RuntimeException('TikTok could not publish the video: '.($s['fail_reason'] ?: 'no reason given').'.');
+        } else {
+            $t->update(['next_try_at' => now()->addMinute()]);
+        }
     }
 
     private function facebook(PostTarget $t, PlatformAccount $acc): void

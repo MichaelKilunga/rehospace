@@ -156,6 +156,47 @@ class TikTokController extends Controller
         return redirect('/admin/tiktok/status/'.urlencode($publishId));
     }
 
+    /** The standing choices automatic TikTok posts use. Nothing posts by itself until the owner saves them. */
+    public function auto()
+    {
+        $saved = \App\Services\Poster::tiktokChoices();
+
+        return view('admin.tiktok-auto', [
+            'saved' => $saved,
+            'c' => $saved ?? ['privacy_level' => 'PUBLIC_TO_EVERYONE', 'allow_comment' => true, 'allow_duet' => true, 'allow_stitch' => true,
+                'disclose' => true, 'your_brand' => true, 'branded_content' => false],
+            'on' => \App\Models\Setting::enabled('tiktok_auto'),
+            'account' => PlatformAccount::for('tiktok'),
+            'mode' => $this->tiktok->mode(),
+        ]);
+    }
+
+    public function saveAuto(Request $request)
+    {
+        $data = $request->validate([
+            'privacy_level' => 'required|in:PUBLIC_TO_EVERYONE,MUTUAL_FOLLOW_FRIENDS,FOLLOWER_OF_CREATOR',
+        ], ['privacy_level.required' => 'Choose who can see the videos.']);
+        $disclose = $request->boolean('disclose');
+        $c = $data + [
+            'allow_comment' => $request->boolean('allow_comment'),
+            'allow_duet' => $request->boolean('allow_duet'),
+            'allow_stitch' => $request->boolean('allow_stitch'),
+            'disclose' => $disclose,
+            'your_brand' => $disclose && $request->boolean('your_brand'),
+            'branded_content' => $disclose && $request->boolean('branded_content'),
+        ];
+        if ($disclose && ! $c['your_brand'] && ! $c['branded_content']) {
+            return back()->withInput()->with('error', 'You need to indicate if your content promotes yourself, a third party, or both.');
+        }
+        \App\Models\Setting::put('tiktok.auto_choices', json_encode($c));
+        \App\Models\Setting::put('switch.tiktok_auto', $request->boolean('on') ? '1' : '0');
+        AuditLog::record('tiktok.auto_saved', 'tiktok', $c + ['on' => $request->boolean('on')]);
+
+        return redirect('/admin/tiktok/auto')->with('status', $request->boolean('on')
+            ? 'Saved. Scheduled TikTok videos now go out by themselves with these choices.'
+            : 'Saved. TikTok stays on the Today page until you turn it on.');
+    }
+
     /** A TikTok target of a scheduled post that still waits for a person, or null. */
     private function target(mixed $id): ?PostTarget
     {

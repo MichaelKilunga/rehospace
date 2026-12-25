@@ -44,6 +44,7 @@ class Setting extends Model
         'tools' => 'Free tools: /tools and /sw/zana (profit, receipt, expiry loss, tax, SMS, fee plan)',
         'videos' => 'Videos page: /videos, from YouTube links only',
         'post_music' => 'Music in video posts: our licensed songs are put into videos before they go out (see Music)',
+        'tiktok_auto' => 'TikTok posts by itself: scheduled videos go out with your saved TikTok choices (Admin > TikTok settings); TikTok must be connected',
         'post_music_pictures' => 'Picture posts too: Facebook and Instagram get them as a 30-second video with music',
         'payments_campaign' => 'Digital payments page: /digital-payments and the three-tap check (GN 158C)',
         'academy' => 'Reho Academy: academy pages, sign-ups, payments and reminders',
