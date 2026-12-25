@@ -443,6 +443,10 @@ Route::prefix('admin')->group(function () {
     });
 
     Route::middleware('admin:stats,view')->get('/stats', [Admin\StatsController::class, 'index']);
+    Route::middleware('admin:visitors,view')->group(function () {
+        Route::get('/visitors', [Admin\VisitorsController::class, 'index']);
+        Route::get('/visitors.csv', [Admin\VisitorsController::class, 'export']);
+    });
     Route::middleware('admin:audit,view')->get('/audit', [Admin\AuditController::class, 'index']);
     Route::middleware('admin:server,view')->get('/server', [Admin\ServerController::class, 'index']);
 

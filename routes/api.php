@@ -15,3 +15,7 @@ Route::post('/customers/events', \App\Http\Controllers\Api\CustomerEventControll
     ->middleware([\App\Http\Middleware\AccountsOn::class, 'throttle:300,1']);
 Route::get('/account/me', \App\Http\Controllers\Api\AccountMeController::class)
     ->middleware([\App\Http\Middleware\AccountsOn::class, 'auth:api', 'throttle:120,1']);
+
+// Visits to the public site, reported by public/js/visit.js (switch "visitors"). No session on purpose.
+Route::post('/visit/open', [\App\Http\Controllers\Api\VisitController::class, 'open'])->middleware('throttle:240,1');
+Route::post('/visit/time', [\App\Http\Controllers\Api\VisitController::class, 'time'])->middleware('throttle:480,1');

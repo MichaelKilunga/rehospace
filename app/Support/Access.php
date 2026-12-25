@@ -20,6 +20,7 @@ class Access
         'posts' => ['Posts', 'Calendar and post details', 'Edit captions and times, pause, skip, publish now'],
         'leads' => ['Leads', 'See the list', 'Status, notes, CSV download'],
         'stats' => ['Stats', 'See the numbers', '—'],
+        'visitors' => ['Visitors', 'See the website visitors report, CSV download', '—'],
         'website' => ['Website', 'See pages and history', 'Edit, preview, publish, restore'],
         'audit' => ['Audit log', 'See the log', '—'],
         'server' => ['Server', 'See the server page', '—'],
@@ -37,7 +38,7 @@ class Access
     ];
 
     /** Areas that have nothing to change: "edit" means the same as "view". */
-    public const VIEW_ONLY = ['stats', 'audit', 'server'];
+    public const VIEW_ONLY = ['stats', 'visitors', 'audit', 'server'];
 
     public static function isOwner(): bool
     {
@@ -70,7 +71,7 @@ class Access
     /** First page a staff member may open (their home in the admin). */
     public static function home(): string
     {
-        foreach (['today' => '/admin/today', 'posts' => '/admin/posts', 'leads' => '/admin/leads', 'subscribers' => '/admin/subscribers', 'messages' => '/admin/messages', 'store' => '/admin/store', 'programmes' => '/admin/programmes', 'orders' => '/admin/orders', 'agents' => '/admin/agents', 'partners' => '/admin/partners', 'learning' => '/admin/learning', 'academy' => '/admin/academy', 'customers' => '/admin/customers', 'workspace' => '/admin/workspace', 'stats' => '/admin/stats', 'audit' => '/admin/audit', 'server' => '/admin/server'] as $area => $url) {
+        foreach (['today' => '/admin/today', 'posts' => '/admin/posts', 'leads' => '/admin/leads', 'subscribers' => '/admin/subscribers', 'messages' => '/admin/messages', 'store' => '/admin/store', 'programmes' => '/admin/programmes', 'orders' => '/admin/orders', 'agents' => '/admin/agents', 'partners' => '/admin/partners', 'learning' => '/admin/learning', 'academy' => '/admin/academy', 'customers' => '/admin/customers', 'workspace' => '/admin/workspace', 'stats' => '/admin/stats', 'visitors' => '/admin/visitors', 'audit' => '/admin/audit', 'server' => '/admin/server'] as $area => $url) {
             if (self::can($area)) {
                 return $url;
             }

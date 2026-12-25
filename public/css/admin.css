@@ -278,3 +278,30 @@ h1 { font-size: 1.45rem; letter-spacing: -.01em; }
 .a-table th, .a-table td { padding: .45rem .6rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .a-table th:first-child, .a-table td:first-child { text-align: left; }
 .a-scroll { overflow-x: auto; }
+
+/* Visitors report */
+.v-two { display: grid; gap: 0 1rem; }
+.v-two > *, .v-visit { min-width: 0; }
+@media (min-width: 900px) { .v-two { grid-template-columns: 1fr 1fr; align-items: start; } }
+.v-plot { position: relative; padding-top: 1.1rem; }
+.v-max { position: absolute; top: 0; left: 0; font-size: .75rem; color: var(--mut); }
+.v-cols { display: flex; align-items: stretch; height: 150px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--edge); }
+.v-col { flex: 1 1 0; min-width: 0; position: relative; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; }
+.v-col i { display: block; width: 100%; max-width: 24px; background: var(--v); border-radius: 4px 4px 0 0; }
+.v-col:hover, .v-col:focus-visible { background: var(--lil); }
+.v-col b { display: none; position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); z-index: 3; background: var(--tip); color: #fff; font-size: .78rem; font-weight: 600; line-height: 1.35; padding: .35rem .6rem; border-radius: 8px; white-space: nowrap; pointer-events: none; }
+.v-col b.l { left: 0; transform: none; }
+.v-col b.r { left: auto; right: 0; transform: none; }
+.v-col:hover b, .v-col:focus-visible b { display: block; }
+.v-x { display: flex; font-size: .72rem; color: var(--mut); margin-top: .25rem; }
+.v-x span { flex: 1 1 0; width: 0; white-space: nowrap; text-align: center; overflow: visible; display: flex; justify-content: center; }
+.v-scroll { overflow-x: auto; }
+.v-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.v-table th { text-align: right; font-size: .75rem; color: var(--mut); font-weight: 600; padding: .3rem .4rem; white-space: nowrap; }
+.v-table td { text-align: right; padding: .5rem .4rem; border-top: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.v-table th:first-child, .v-table td:first-child { text-align: left; padding-left: 0; }
+.v-table td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 8rem; width: 55%; }
+.v-table td i { display: block; height: 4px; margin-top: .3rem; background: var(--v); border-radius: 0 4px 4px 0; }
+.v-visit { border-top: 1px solid var(--line); padding: .6rem 0; }
+.v-visit summary { display: flex; justify-content: space-between; align-items: center; gap: .75rem; color: var(--ink); cursor: pointer; margin: 0; }
+.v-visit summary small { display: block; }

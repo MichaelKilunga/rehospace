@@ -20,6 +20,7 @@ class Setting extends Model
         'blog' => 'Blog and share pages',
         'downloads' => 'Public downloads',
         'tracking' => 'Click tracking (/go)',
+        'visitors' => 'Visitors report: count visits to the website with their place, source, pages and time (see Visitors)',
         'poster' => 'Auto-poster',
         'leads_sms' => 'SMS to the owner on each new lead',
         'lead_reply' => 'SMS "we got your request" to each person who leaves a number (one a day per number)',

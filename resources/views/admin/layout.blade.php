@@ -12,7 +12,7 @@
             '/admin' => ['fas fa-house', 'Home', 'owner'], '/admin/today' => ['fas fa-hand-pointer', 'Today', 'today'],
             '/admin/posts' => ['fas fa-calendar-days', 'Posts', 'posts'], '/admin/leads' => ['fas fa-user-group', 'Leads', 'leads'],
             '/admin/videos' => ['fas fa-video', 'Videos', 'posts'], '/admin/music' => ['fas fa-music', 'Music', 'posts'],
-            '/admin/articles' => ['fas fa-newspaper', 'Blog', 'posts'],
+            '/admin/articles' => ['fas fa-newspaper', 'Blog', 'posts'], '/admin/visitors' => ['fas fa-chart-line', 'Visitors', 'visitors'],
         ],
         'People' => [
             '/admin/customers' => ['fas fa-address-book', 'Customers', 'customers'], '/admin/workspace' => ['fas fa-photo-film', 'Workspace', 'workspace'], '/admin/subscribers' => ['fas fa-people-roof', 'Familia', 'subscribers'], '/admin/messages' => ['fas fa-comment-sms', 'Messages', 'messages'],

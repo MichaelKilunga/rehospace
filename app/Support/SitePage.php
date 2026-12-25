@@ -221,6 +221,11 @@ class SitePage
             $out = preg_replace('#href="(index|about|products|services|agents|careers|contact|privacy|terms)\.html#', 'href="'.$base.($lang === 'sw' ? 'sw/' : '').'$1.html', $out);
         }
 
+        // Counts the visit (switch "visitors"); nothing is added for the owner, staff or the admin preview.
+        if (($tag = rescue(fn () => \App\Services\Visitors::tag($page), '', false)) !== '' && ($at = strrpos($out, '</body>')) !== false) {
+            $out = substr_replace($out, $tag, $at, 0);
+        }
+
         return $out;
     }
 
