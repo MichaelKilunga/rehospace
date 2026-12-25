@@ -51,6 +51,10 @@ class Setting extends Model
         'accounts' => 'RehoSpace accounts: customers sign in at /account (SMS code or email + password) and see their products; apps report their owners',
         'accounts_apps' => 'Sign in with RehoSpace: our apps sign customers in through their RehoSpace account (needs RehoSpace accounts on)',
         'account_reminders' => 'Account reminders: SMS 7 days and 1 day before a customer\'s product ends, with a link to their account (needs RehoSpace accounts on)',
+        'offers' => 'Offers: cross-sell suggestions on customers\' account page (one tap to try, each can be hidden); rules in Admin > Offers (needs RehoSpace accounts on)',
+        'bundles' => 'Bundles: products together with a discount, shown on the account page; "I want this" puts the customer on the call list',
+        'referrals' => 'Referrals: customers share an invite link; when the business they bring starts paying, they earn SMS credits (amount in Admin > Offers)',
+        'offer_sms' => 'Offer SMS: staff can send an offer by SMS to the customers it matches (each SMS has a STOP link)',
         'workspace' => 'RehoSpace Workspace: customers connect their own TikTok and schedule posts from /account/workspace (needs RehoSpace accounts on)',
     ];
 

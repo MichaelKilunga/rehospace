@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\AgentSale;
 use App\Models\AuditLog;
+use App\Models\Customer;
+use App\Models\CustomerProduct;
 use App\Models\Earning;
 use App\Models\HubAgent;
 use App\Models\Lead;
@@ -46,6 +48,10 @@ class AgentSales
             }
 
             [$mode, $percent] = HubAgent::rate($d['product'], $agent);
+            // Cross-sale: the customer already used another RehoSpace product -> the lower cross-sale rate, if set
+            if ($agent->kind !== 'customer' && self::isCrossSale($sale) && Setting::get('agents.cross', '') !== '') {
+                [$mode, $percent] = ['cross', min($percent, max(0, min(100, (float) Setting::get('agents.cross'))))];
+            }
             $amount = (int) floor($sale->amount_tzs * $percent / 100);
             $limit = self::limit();
             $count = AgentSale::where('hub_agent_id', $agent->id)->where('product', $sale->product)
@@ -70,6 +76,15 @@ class AgentSales
 
             return $sale;
         });
+    }
+
+    /** The customer (by phone) had another of our products before this sale. */
+    public static function isCrossSale(AgentSale $sale): bool
+    {
+        $customer = $sale->phone ? Customer::byPhone($sale->phone) : null;
+
+        return $customer !== null && CustomerProduct::where('customer_id', $customer->id)
+            ->where('product_key', '!=', $sale->product)->where('created_at', '<=', $sale->happened_at ?? now())->exists();
     }
 
     /** The payment was undone in the system. What was already paid out stays recorded. */

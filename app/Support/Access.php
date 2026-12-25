@@ -34,6 +34,7 @@ class Access
         'learning' => ['Free lessons', 'Courses, lessons and learners', 'Write courses and lessons, publish, tell learners'],
         'academy' => ['Reho Academy', 'Learners, progress, payments', 'Courses and lessons, tracks, prices, terms, give access'],
         'customers' => ['Customers (RehoSpace accounts)', 'Customers and the products each one uses', 'Add customers, change details, link products, put an account on hold'],
+        'offers' => ['Offers and cross-selling', 'Offers, bundles, referrals and the call list', 'Make offers and bundles, send offer SMS, record calls, mark referral SMS given'],
         'workspace' => ['RehoSpace Workspace', 'Customers\' connected social accounts and their posts', 'Cancel a customer\'s scheduled post, disconnect an account'],
     ];
 
@@ -71,7 +72,7 @@ class Access
     /** First page a staff member may open (their home in the admin). */
     public static function home(): string
     {
-        foreach (['today' => '/admin/today', 'posts' => '/admin/posts', 'leads' => '/admin/leads', 'subscribers' => '/admin/subscribers', 'messages' => '/admin/messages', 'store' => '/admin/store', 'programmes' => '/admin/programmes', 'orders' => '/admin/orders', 'agents' => '/admin/agents', 'partners' => '/admin/partners', 'learning' => '/admin/learning', 'academy' => '/admin/academy', 'customers' => '/admin/customers', 'workspace' => '/admin/workspace', 'stats' => '/admin/stats', 'visitors' => '/admin/visitors', 'audit' => '/admin/audit', 'server' => '/admin/server'] as $area => $url) {
+        foreach (['today' => '/admin/today', 'posts' => '/admin/posts', 'leads' => '/admin/leads', 'subscribers' => '/admin/subscribers', 'messages' => '/admin/messages', 'store' => '/admin/store', 'programmes' => '/admin/programmes', 'orders' => '/admin/orders', 'agents' => '/admin/agents', 'partners' => '/admin/partners', 'learning' => '/admin/learning', 'academy' => '/admin/academy', 'customers' => '/admin/customers', 'offers' => '/admin/offers', 'workspace' => '/admin/workspace', 'stats' => '/admin/stats', 'visitors' => '/admin/visitors', 'audit' => '/admin/audit', 'server' => '/admin/server'] as $area => $url) {
             if (self::can($area)) {
                 return $url;
             }

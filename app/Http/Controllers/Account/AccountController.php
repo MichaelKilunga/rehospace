@@ -31,6 +31,9 @@ class AccountController extends Controller
     {
         $sw = $lang === 'sw';
         $customer = $this->customer();
+        if (! $customer && Setting::enabled('referrals') && preg_match('/^[A-Z0-9]{6}$/', strtoupper((string) $request->query('ref')))) {
+            $request->session()->put('ref_code', strtoupper((string) $request->query('ref')));
+        }
         if (! $customer) {
             $way = $request->query('way') === 'sms' || session('way') === 'sms' ? 'sms' : 'email';
 
@@ -40,12 +43,15 @@ class AccountController extends Controller
         }
         $products = $customer->products()->orderBy('product_key')->orderBy('label')->get();
         $have = $products->pluck('product_key')->all();
-        $more = $customer->hide_more ? [] : array_filter(CustomerProduct::MORE, fn ($m) => ! array_intersect($m[0], $have));
+        $offers = \App\Models\Offer::forCustomer($customer, $products);
+        $more = $customer->hide_more ? [] : array_filter(CustomerProduct::MORE, fn ($m, $k) => ! array_intersect($m[0], $have) && ! $offers->contains('product_key', $k), ARRAY_FILTER_USE_BOTH);
+        $bundles = Setting::enabled('bundles') ? \App\Models\Bundle::where('active', true)->get()->filter(fn ($x) => array_diff($x->products, $have))->values() : collect();
+        $invite = Setting::enabled('referrals') ? ['code' => $customer->refCode(), 'credits' => (int) Setting::get('referrals.credits', 0)] : null;
         $news = rescue(fn () => Setting::enabled('blog')
             ? Post::live()->where('type', 'article')->where('lang', $lang)->orderByDesc('publish_at')->limit(3)->get() : collect(), collect(), false);
 
         return $this->page($lang, $sw ? 'Akaunti yangu' : 'My account', $sw ? 'Mifumo yako ya RehoSpace.' : 'Your RehoSpace systems.',
-            view('hub.account', ['sw' => $sw, 'b' => $this->base($lang), 'customer' => $customer, 'products' => $products, 'more' => $more, 'news' => $news])->render());
+            view('hub.account', ['sw' => $sw, 'b' => $this->base($lang), 'customer' => $customer, 'products' => $products, 'more' => $more, 'news' => $news, 'offers' => $offers, 'bundles' => $bundles, 'invite' => $invite])->render());
     }
 
     /** "More from RehoSpace": the customer can hide it, and bring it back from "My details". */
@@ -208,6 +214,8 @@ class AccountController extends Controller
             'email' => $data['email'],
             'lang' => $data['lang'],
             'reminders_off' => $request->has('reminders') ? ! $request->boolean('reminders') : (bool) $customer->reminders_off,
+            'offers_sms_off' => $request->has('offers_sms') ? ! $request->boolean('offers_sms') : (bool) $customer->offers_sms_off,
+            'whatsapp_ok' => $request->has('whatsapp') ? $request->boolean('whatsapp') : (bool) $customer->whatsapp_ok,
         ]);
         if (! empty($data['password'])) {
             $customer->password = $data['password'];
@@ -233,6 +241,7 @@ class AccountController extends Controller
         $customer->forceFill(['last_login_at' => now()])->save();
         AuditLog::record('account.signed_in', 'customer '.$customer->id);
         OneSignIn::alsoFamilia($request, $customer);
+        \App\Support\CrossSell::noteReferral($customer, $request->session()->pull('ref_code'));
 
         return redirect()->intended($this->base($lang).'/account');
     }

@@ -31,6 +31,16 @@
                     <input class="form-check-input" type="checkbox" id="dr" name="reminders" value="1" @checked(! $customer->reminders_off)>
                     <label class="form-check-label" for="dr">{{ $sw ? 'Nikumbushe kwa SMS kifurushi changu kinapokaribia kuisha' : 'Remind me by SMS before my plan ends' }}</label>
                 </div>
+                <div class="form-check mt-2">
+                    <input type="hidden" name="offers_sms" value="0">
+                    <input class="form-check-input" type="checkbox" id="do" name="offers_sms" value="1" @checked(! $customer->offers_sms_off)>
+                    <label class="form-check-label" for="do">{{ $sw ? 'Nitumie ofa na punguzo kwa SMS' : 'Send me offers and discounts by SMS' }}</label>
+                </div>
+                <div class="form-check mt-2">
+                    <input type="hidden" name="whatsapp" value="0">
+                    <input class="form-check-input" type="checkbox" id="dw" name="whatsapp" value="1" @checked($customer->whatsapp_ok)>
+                    <label class="form-check-label" for="dw">{{ $sw ? 'Nitumie ofa kwa WhatsApp pia' : 'Send me offers on WhatsApp too' }}</label>
+                </div>
                 <h2 class="h6 mt-4">{{ $customer->hasPassword() ? ($sw ? 'Badilisha nenosiri' : 'Change password') : ($sw ? 'Weka nenosiri (si lazima)' : 'Set a password (optional)') }}</h2>
                 <p class="small text-muted">{{ $sw ? 'Ukiweka barua pepe na nenosiri, unaweza kuingia bila code ya SMS. Acha wazi kama hutaki kubadilisha.' : 'With an email and a password you can sign in without an SMS code. Leave empty to keep it as it is.' }}</p>
                 <input name="password" type="password" class="form-control mb-2" autocomplete="new-password" placeholder="{{ $sw ? 'Nenosiri jipya (herufi 8 au zaidi)' : 'New password (8 characters or more)' }}">

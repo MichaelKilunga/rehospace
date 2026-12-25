@@ -105,6 +105,8 @@ class CustomerEventController extends Controller
                 $row = CustomerProduct::create($values + ['product_key' => $d['product'], 'external_ref' => $d['external_ref'], 'linked_by' => 'app']);
             }
 
+            \App\Support\CrossSell::maybeEarned($customer, $d['product'], (string) ($d['status'] ?? ''));
+
             return response()->json(['ok' => true, 'customer_id' => $customer->id, 'link_id' => $row->id]);
         });
     }

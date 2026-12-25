@@ -13,6 +13,8 @@
         <div class="a-inline">@foreach ($kinds as $k => $l)<label>{{ $l }} % <input name="rate[{{ $k }}]" type="number" step="0.1" min="0" max="90" value="{{ $rates[$k] }}"></label>@endforeach</div>
         <label class="mt">Payments in our systems: how many payments of one customer earn <input name="app_limit" type="number" min="0" max="1000" value="{{ $appLimit }}"></label>
         <p class="muted small">0 = every payment, for as long as the customer pays. 1 = the first payment only.</p>
+        <label class="mt">Cross-sale rate % <input name="cross" type="number" step="0.1" min="0" max="90" value="{{ \App\Models\Setting::get('agents.cross', '') }}" placeholder="same as above"></label>
+        <p class="muted small">Used when the customer already uses another RehoSpace product (e.g. a RehoPOS owner who now buys PushSMS). Never higher than the normal rate. Empty = the normal rate.</p>
         <label class="mt">Customers who bring customers: their reward % <input name="customer" type="number" step="0.1" min="0" max="90" value="{{ $customerRate }}"></label>
         <p class="muted small">The page where members get their own link opens only when this is above 0 and the "Customers bring customers" switch is on.</p>
         <p class="muted small">0% means no commission. A change applies to orders paid from then on; past earnings never change. The website never shows these numbers.</p>

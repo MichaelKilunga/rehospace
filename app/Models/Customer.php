@@ -26,9 +26,37 @@ class Customer extends Authenticatable implements OAuthenticatable
         'password' => 'hashed',
         'blocked' => 'boolean',
         'hide_more' => 'boolean',
+        'offers_sms_off' => 'boolean',
+        'whatsapp_ok' => 'boolean',
         'reminders_off' => 'boolean',
         'last_login_at' => 'datetime',
     ];
+
+    /** Their invite code for referrals (made the first time it is needed). */
+    public function refCode(): string
+    {
+        if (! $this->ref_code) {
+            do {
+                $code = '';
+                for ($i = 0; $i < 6; $i++) {
+                    $code .= '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[random_int(0, 31)];
+                }
+            } while (static::where('ref_code', $code)->exists());
+            $this->forceFill(['ref_code' => $code])->save();
+        }
+
+        return $this->ref_code;
+    }
+
+    /** The token in the "stop offer SMS" link. */
+    public function stopToken(): string
+    {
+        if (! $this->stop_token) {
+            $this->forceFill(['stop_token' => \Illuminate\Support\Str::random(10)])->save();
+        }
+
+        return $this->stop_token;
+    }
 
     public function products(): HasMany
     {

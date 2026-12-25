@@ -204,8 +204,15 @@ foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
         Route::post("$pre/account/details", fn (Request $r) => app($A)->saveDetails($r, $lang))->middleware('throttle:20,10');
         Route::post("$pre/account/signout", fn (Request $r) => app($A)->signout($r, $lang));
         Route::post("$pre/account/more", fn (Request $r) => app($A)->more($r, $lang));
+        $O = Account\OffersController::class;
+        Route::post("$pre/account/offers/{offer}/go", fn (Request $r, int $offer) => app($O)->go($r, $lang, $offer))->whereNumber('offer');
+        Route::post("$pre/account/offers/{offer}/hide", fn (Request $r, int $offer) => app($O)->hide($r, $lang, $offer))->whereNumber('offer');
+        Route::post("$pre/account/bundles/{bundle}", fn (Request $r, int $bundle) => app($O)->bundle($r, $lang, $bundle))->whereNumber('bundle')->middleware('throttle:10,10');
     });
 }
+
+// Stop link at the end of every offer SMS (works without signing in)
+Route::get('/stop/{token}', fn (string $token) => app(Account\OffersController::class)->stop($token))->where('token', '[A-Za-z0-9]{10}')->middleware('throttle:30,1');
 
 // ---------------------------------------------------------------- RehoSpace Workspace (phase 2W): /account/workspace and /sw/account/workspace
 // Customers connect their own TikTok and schedule posts. Off until the owner switches "workspace" (and "accounts") on.
@@ -441,6 +448,21 @@ Route::prefix('admin')->group(function () {
         Route::post('/customers/{customer}/links', [Admin\CustomersController::class, 'link'])->whereNumber('customer');
         Route::post('/customers/{customer}/links/{link}', [Admin\CustomersController::class, 'updateLink'])->whereNumber(['customer', 'link']);
         Route::post('/customers/{customer}/links/{link}/delete', [Admin\CustomersController::class, 'unlink'])->whereNumber(['customer', 'link']);
+    });
+
+    Route::middleware('admin:offers,view')->group(function () {
+        Route::get('/offers', [Admin\OffersController::class, 'index']);
+        Route::get('/offers/{offer}', [Admin\OffersController::class, 'show'])->whereNumber('offer');
+    });
+    Route::middleware('admin:offers,edit')->group(function () {
+        Route::post('/offers', [Admin\OffersController::class, 'saveOffer']);
+        Route::post('/offers/{offer}', [Admin\OffersController::class, 'saveOffer'])->whereNumber('offer');
+        Route::post('/offers/{offer}/sms', [Admin\OffersController::class, 'sms'])->whereNumber('offer')->middleware('throttle:5,10');
+        Route::post('/offers/{offer}/contact/{customer}', [Admin\OffersController::class, 'contact'])->whereNumber(['offer', 'customer']);
+        Route::post('/bundles', [Admin\OffersController::class, 'saveBundle']);
+        Route::post('/bundles/{bundle}', [Admin\OffersController::class, 'saveBundle'])->whereNumber('bundle');
+        Route::post('/referrals/credits', [Admin\OffersController::class, 'credits']);
+        Route::post('/referrals/{referral}/given', [Admin\OffersController::class, 'give'])->whereNumber('referral');
     });
 
     Route::middleware('admin:stats,view')->get('/stats', [Admin\StatsController::class, 'index']);

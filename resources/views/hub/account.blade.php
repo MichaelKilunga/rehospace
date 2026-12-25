@@ -77,6 +77,57 @@
             </div>
         @endif
 
+        @foreach ($offers ?? [] as $o)
+            {{-- Phase 4: a suggestion from a cross-sell rule. One tap opens the product; "Ficha" hides it for good. --}}
+            <div class="hub-dl mb-3" style="border-left:4px solid #3B1D6E">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="small text-muted">{{ \App\Models\CustomerProduct::PRODUCTS[$o->product_key] ?? $o->product_key }}</div>
+                        <div class="fw-bold fs-5">{{ $o->headline($sw) }}</div>
+                        @if ($o->body($sw))<div class="text-muted">{{ $o->body($sw) }}</div>@endif
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <form method="POST" action="{{ $b }}/account/offers/{{ $o->id }}/go">@csrf<button class="btn btn-brand btn-lg" type="submit">{{ $o->trial ? ($sw ? 'Jaribu bure siku 7' : 'Try free for 7 days') : ($sw ? 'Angalia' : 'Have a look') }}</button></form>
+                        <form method="POST" action="{{ $b }}/account/offers/{{ $o->id }}/hide">@csrf<button class="btn btn-link btn-sm text-muted p-0" type="submit">{{ $sw ? 'Ficha' : 'Hide' }}</button></form>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+
+        @if (($bundles ?? collect())->isNotEmpty())
+            <h2 class="h5 mt-4 mb-2">{{ $sw ? 'Vifurushi vya punguzo' : 'Bundles with a discount' }}</h2>
+            <div class="row g-2 mb-3">
+                @foreach ($bundles as $x)
+                    <div class="col-md-6">
+                        <div class="hub-dl h-100">
+                            <div class="d-flex justify-content-between gap-2">
+                                <div class="fw-bold">{{ $x->name($sw) }}</div>
+                                @if ($x->discount_percent > 0)<span class="badge text-bg-success align-self-start">{{ $sw ? 'Punguzo' : 'Save' }} {{ rtrim(rtrim(number_format($x->discount_percent, 2), '0'), '.') }}%</span>@endif
+                            </div>
+                            <div class="small text-muted">{{ $x->productNames() }}</div>
+                            @if ($x->note($sw))<div class="small">{{ $x->note($sw) }}</div>@endif
+                            <form method="POST" action="{{ $b }}/account/bundles/{{ $x->id }}" class="mt-2">@csrf<button class="btn btn-outline-brand btn-sm" type="submit">{{ $sw ? 'Nataka hiki' : 'I want this' }}</button></form>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        @if (! empty($invite))
+            @php $link = url(($b ?: '').'/account').'?ref='.$invite['code']; $msg = ($sw ? 'Ninatumia RehoSpace kwa biashara yangu. Jaribu nawe: ' : 'I use RehoSpace for my business. Try it too: ').$link; @endphp
+            <div class="hub-dl mb-3">
+                <div class="fw-bold">{{ $sw ? 'Mlete rafiki mwenye biashara' : 'Bring a business friend' }}</div>
+                <div class="text-muted small">{{ $invite['credits'] > 0
+                    ? ($sw ? 'Akianza kulipia mfumo wowote wa RehoSpace, unapata SMS '.number_format($invite['credits']).' bure.' : 'When they start paying for any RehoSpace system, you get '.number_format($invite['credits']).' free SMS.')
+                    : ($sw ? 'Watumie kiungo chako.' : 'Send them your link.') }}</div>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <a class="btn btn-success btn-sm" href="https://wa.me/?text={{ rawurlencode($msg) }}" rel="noopener"><i class="fab fa-whatsapp me-1"></i>WhatsApp</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="sms:?body={{ rawurlencode($msg) }}"><i class="fas fa-comment-sms me-1"></i>SMS</a>
+                    <code class="align-self-center small">{{ $link }}</code>
+                </div>
+            </div>
+        @endif
+
         @if ($more)
             <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
                 <h2 class="h5 mb-0">{{ $sw ? 'Zaidi kutoka RehoSpace' : 'More from RehoSpace' }}</h2>

@@ -11,6 +11,8 @@ Route::post('/leads/install', InstallEventController::class)->middleware('thrott
 Route::post('/agents/events', AgentEventController::class)->middleware('throttle:300,1');
 
 // RehoSpace accounts: our apps report their owners (signed the same way), and read who signed in.
+Route::post('/offers', [\App\Http\Controllers\Api\OffersApiController::class, 'list'])->middleware([\App\Http\Middleware\AccountsOn::class, 'throttle:600,1']);
+Route::post('/offers/hide', [\App\Http\Controllers\Api\OffersApiController::class, 'hide'])->middleware([\App\Http\Middleware\AccountsOn::class, 'throttle:120,1']);
 Route::post('/customers/events', \App\Http\Controllers\Api\CustomerEventController::class)
     ->middleware([\App\Http\Middleware\AccountsOn::class, 'throttle:300,1']);
 Route::get('/account/me', \App\Http\Controllers\Api\AccountMeController::class)

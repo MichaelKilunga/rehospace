@@ -120,7 +120,7 @@ class AgentsAdminController extends Controller
     /** The owner sets the commission. Past earnings keep the rate of their day. */
     public function rates(Request $request)
     {
-        $rules = ['mode' => 'required|in:flat,per_kind', 'flat' => 'nullable|numeric|min:0|max:90', 'app_limit' => 'nullable|integer|min:0|max:1000', 'customer' => 'nullable|numeric|min:0|max:90'];
+        $rules = ['mode' => 'required|in:flat,per_kind', 'flat' => 'nullable|numeric|min:0|max:90', 'app_limit' => 'nullable|integer|min:0|max:1000', 'customer' => 'nullable|numeric|min:0|max:90', 'cross' => 'nullable|numeric|min:0|max:90'];
         foreach (array_keys(self::kinds()) as $k) {
             $rules['rate.'.$k] = 'nullable|numeric|min:0|max:90';
         }
@@ -128,6 +128,7 @@ class AgentsAdminController extends Controller
         Setting::put('agents.mode', $data['mode']);
         Setting::put('agents.flat', (string) ($data['flat'] ?? 0));
         Setting::put('agents.customer', (string) ($data['customer'] ?? 0));
+        Setting::put('agents.cross', isset($data['cross']) ? (string) $data['cross'] : '');
         Setting::put('agents.app_limit', (string) ($data['app_limit'] ?? 0));
         foreach (array_keys(self::kinds()) as $k) {
             Setting::put('agents.rate.'.$k, (string) ($data['rate'][$k] ?? 0));
