@@ -25,6 +25,8 @@ class Customer extends Authenticatable implements OAuthenticatable
     protected $casts = [
         'password' => 'hashed',
         'blocked' => 'boolean',
+        'hide_more' => 'boolean',
+        'reminders_off' => 'boolean',
         'last_login_at' => 'datetime',
     ];
 

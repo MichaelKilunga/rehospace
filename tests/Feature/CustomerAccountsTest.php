@@ -345,4 +345,45 @@ class CustomerAccountsTest extends TestCase
         $this->post('/sw/account/signout');
         $this->assertNull(session('member_id'));
     }
+
+    public function test_the_account_page_shows_renew_computers_more_and_can_hide_more(): void
+    {
+        $this->on();
+        $c = Customer::create(['phone' => '255712000040', 'name' => 'Musa']);
+        $c->products()->create(['product_key' => 'rehopos', 'external_ref' => '5', 'label' => 'Musa Shop', 'status' => 'active',
+            'expires_at' => now()->addDays(3), 'open_url' => 'https://rehopos.com/auth/rehospace', 'meta' => ['shops' => 2]]);
+        $c->products()->create(['product_key' => 'rehopos_offline', 'external_ref' => 'licence-9', 'status' => 'active', 'meta' => ['computers' => 3]]);
+        $this->actingAs($c, 'customer');
+
+        $this->get('/sw/account')->assertOk()->assertSee('Lipia')->assertSee('Kompyuta 3')->assertSee('Maduka 2')
+            ->assertSee('Zaidi kutoka RehoSpace')->assertSee('PillPointOne')->assertDontSee('rehopos.com/register');
+
+        $this->post('/sw/account/more')->assertRedirect('/sw/account');
+        $this->get('/sw/account')->assertDontSee('Zaidi kutoka RehoSpace');
+        $this->get('/sw/account/details')->assertSee('Onyesha tena');
+        $this->post('/sw/account/more?show=1');
+        $this->assertFalse($c->fresh()->hide_more);
+    }
+
+    public function test_expiry_reminders_go_once_and_only_when_switched_on(): void
+    {
+        $this->on();
+        $c = Customer::create(['phone' => '255712000041', 'name' => 'Amina', 'lang' => 'sw']);
+        $p = $c->products()->create(['product_key' => 'pillpointone', 'external_ref' => 'ph-1', 'label' => 'Amina Pharmacy', 'status' => 'active',
+            'expires_at' => now('Africa/Dar_es_Salaam')->addDays(7)->setTime(12, 0)->utc()]);
+        $off = Customer::create(['phone' => '255712000042', 'reminders_off' => true]);
+        $off->products()->create(['product_key' => 'rehopos', 'external_ref' => '9', 'status' => 'active', 'expires_at' => now()->addDays(7)]);
+
+        $this->artisan('hub:account-reminders')->assertSuccessful();
+        $this->assertSame([], $this->sms); // switch off
+
+        Setting::put('switch.account_reminders', '1');
+        $this->artisan('hub:account-reminders')->assertSuccessful();
+        $this->artisan('hub:account-reminders')->assertSuccessful();
+        $this->assertCount(1, $this->sms);
+        $this->assertSame('255712000041', $this->sms[0]['to']);
+        $this->assertStringContainsString('PillPointOne (Amina Pharmacy) kinaisha', $this->sms[0]['message']);
+        $this->assertStringContainsString('/sw/account', $this->sms[0]['message']);
+        $this->assertNotNull($p->fresh()->reminded_key);
+    }
 }

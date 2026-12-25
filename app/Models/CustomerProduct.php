@@ -26,6 +26,34 @@ class CustomerProduct extends Model
 
     public const STATUSES = ['trial', 'active', 'expired', 'suspended', 'cancelled'];
 
+    /**
+     * "More from RehoSpace" on the account page: products the customer does not use yet.
+     * key => [family (keys that count as having it), Swahili line, English line, address]
+     */
+    public const MORE = [
+        'rehopos' => [['rehopos', 'rehopos_offline'], 'Mauzo, stoo na risiti za duka lako kwenye simu.', 'Sales, stock and receipts for your shop, on your phone.', 'https://rehopos.com/register'],
+        'pillpointone' => [['pillpointone', 'pms_offline'], 'Mfumo wa duka la dawa: dawa, muda wa kuisha na mauzo.', 'For pharmacies: medicines, expiry dates and sales.', 'https://pillpointone.com'],
+        'pushsms' => [['pushsms'], 'Tuma SMS kwa wateja wako wote kwa jina la biashara yako.', 'Send SMS to all your customers under your business name.', 'https://pushsms.rehospace.com'],
+        'daycare' => [['daycare'], 'Daycare na shule za awali: watoto, ada na wazazi.', 'Daycares and nursery schools: children, fees and parents.', 'https://daycare.rehospace.com'],
+    ];
+
+    /** Ends within this many days: the tile says so and offers "Lipia". */
+    public const SOON_DAYS = 7;
+
+    public function endsSoon(): bool
+    {
+        return $this->expires_at && in_array($this->currentStatus(), ['active', 'trial'], true)
+            && $this->expires_at->lte(now()->addDays(self::SOON_DAYS));
+    }
+
+    /** Where "Lipia / Renew" goes: the product's own renew page when it told us one, else its sign-in. */
+    public function renewUrl(): ?string
+    {
+        $url = $this->meta['renew_url'] ?? $this->open_url;
+
+        return is_string($url) && str_starts_with($url, 'https://') ? $url : null;
+    }
+
     protected $guarded = ['id'];
 
     protected $casts = [

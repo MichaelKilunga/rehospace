@@ -26,6 +26,11 @@
                     <option value="en" @selected(old('lang', $customer->lang) === 'en')>English</option>
                 </select>
 
+                <div class="form-check mt-2">
+                    <input type="hidden" name="reminders" value="0">
+                    <input class="form-check-input" type="checkbox" id="dr" name="reminders" value="1" @checked(! $customer->reminders_off)>
+                    <label class="form-check-label" for="dr">{{ $sw ? 'Nikumbushe kwa SMS kifurushi changu kinapokaribia kuisha' : 'Remind me by SMS before my plan ends' }}</label>
+                </div>
                 <h2 class="h6 mt-4">{{ $customer->hasPassword() ? ($sw ? 'Badilisha nenosiri' : 'Change password') : ($sw ? 'Weka nenosiri (si lazima)' : 'Set a password (optional)') }}</h2>
                 <p class="small text-muted">{{ $sw ? 'Ukiweka barua pepe na nenosiri, unaweza kuingia bila code ya SMS. Acha wazi kama hutaki kubadilisha.' : 'With an email and a password you can sign in without an SMS code. Leave empty to keep it as it is.' }}</p>
                 <input name="password" type="password" class="form-control mb-2" autocomplete="new-password" placeholder="{{ $sw ? 'Nenosiri jipya (herufi 8 au zaidi)' : 'New password (8 characters or more)' }}">
@@ -33,6 +38,9 @@
                 @error('password')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
                 <button class="btn btn-brand btn-lg w-100 mt-3" type="submit">{{ $sw ? 'Hifadhi' : 'Save' }}</button>
             </form>
+            @if ($customer->hide_more)
+                <form method="POST" action="{{ $b }}/account/more?show=1" class="text-center mt-3">@csrf<button class="btn btn-link btn-sm p-0" type="submit">{{ $sw ? 'Onyesha tena "Zaidi kutoka RehoSpace"' : 'Show "More from RehoSpace" again' }}</button></form>
+            @endif
             <p class="text-center small mt-3 mb-0"><a href="{{ $b }}/account">{{ $sw ? 'Rudi kwenye akaunti' : 'Back to my account' }}</a></p>
         </div>
     </div>

@@ -35,12 +35,25 @@
                         <div class="small mt-1">
                             <span class="badge text-bg-{{ $colour[$st] ?? 'secondary' }}">{{ $label[$st] ?? $st }}</span>
                             @if ($p->plan)<span class="ms-1">{{ $p->plan }}</span>@endif
-                            @if ($p->expires_at)<span class="ms-1 text-muted">· {{ $sw ? 'hadi' : 'until' }} {{ $p->expires_at->timezone('Africa/Dar_es_Salaam')->format('d/m/Y') }}</span>@endif
+                            @if ($p->expires_at)<span class="ms-1 {{ $p->endsSoon() ? 'text-danger fw-semibold' : 'text-muted' }}">· {{ $sw ? 'hadi' : 'until' }} {{ $p->expires_at->timezone('Africa/Dar_es_Salaam')->format('d/m/Y') }}</span>@endif
                         </div>
+                        @php $m = $p->meta ?? []; @endphp
+                        @if (! empty($m['computers']) || isset($m['sms_balance']) || ! empty($m['shops']))
+                            <div class="small text-muted mt-1">
+                                @if (! empty($m['shops']) && $m['shops'] > 1)<span class="me-2"><i class="fas fa-store me-1"></i>{{ $sw ? 'Maduka '.$m['shops'] : $m['shops'].' shops' }}</span>@endif
+                                @if (! empty($m['computers']))<span class="me-2"><i class="fas fa-desktop me-1"></i>{{ $sw ? 'Kompyuta '.$m['computers'] : $m['computers'].' '.($m['computers'] == 1 ? 'computer' : 'computers') }}</span>@endif
+                                @if (isset($m['sms_balance']))<span class="me-2"><i class="fas fa-comment-sms me-1"></i>{{ $sw ? 'SMS '.number_format((int) $m['sms_balance']) : number_format((int) $m['sms_balance']).' SMS' }}</span>@endif
+                            </div>
+                        @endif
                     </div>
-                    @if ($p->open_url)
-                        <a class="btn btn-brand btn-lg" href="{{ $p->open_url }}" rel="noopener">{{ $sw ? 'Fungua' : 'Open' }}</a>
-                    @endif
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (($st === 'expired' || $p->endsSoon()) && $p->renewUrl())
+                            <a class="btn btn-warning btn-lg fw-semibold" href="{{ $p->renewUrl() }}" rel="noopener">{{ $sw ? 'Lipia' : 'Renew' }}</a>
+                        @endif
+                        @if ($p->open_url)
+                            <a class="btn btn-brand btn-lg" href="{{ $p->open_url }}" rel="noopener">{{ $sw ? 'Fungua' : 'Open' }}</a>
+                        @endif
+                    </div>
                 </div>
             </div>
         @empty
@@ -62,6 +75,30 @@
                     <a class="btn btn-brand btn-lg" href="{{ $b }}/account/workspace">{{ $sw ? 'Anza' : 'Start' }}</a>
                 </div>
             </div>
+        @endif
+
+        @if ($more)
+            <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+                <h2 class="h5 mb-0">{{ $sw ? 'Zaidi kutoka RehoSpace' : 'More from RehoSpace' }}</h2>
+                <form method="POST" action="{{ $b }}/account/more">@csrf<button class="btn btn-link btn-sm text-muted p-0" type="submit">{{ $sw ? 'Ficha' : 'Hide' }}</button></form>
+            </div>
+            <div class="row g-2 mb-3">
+                @foreach ($more as $key => $m)
+                    <div class="col-md-6">
+                        <a class="hub-dl d-block h-100 text-decoration-none" href="{{ $m[3] }}" rel="noopener">
+                            <div class="fw-bold">{{ \App\Models\CustomerProduct::PRODUCTS[$key] }}</div>
+                            <div class="small text-muted">{{ $sw ? $m[1] : $m[2] }}</div>
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        @if ($news->isNotEmpty())
+            <h2 class="h5 mt-4 mb-2">{{ $sw ? 'Habari na mafunzo' : 'News and tips' }}</h2>
+            @foreach ($news as $n)
+                <a class="hub-dl d-block mb-2 text-decoration-none" href="{{ $n->pageUrl() }}"><span class="fw-semibold">{{ $n->title }}</span></a>
+            @endforeach
         @endif
 
         <div class="d-flex flex-wrap gap-2 mt-4">

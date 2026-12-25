@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Account;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Customer;
+use App\Models\CustomerProduct;
+use App\Models\Post;
+use App\Models\Setting;
 use App\Services\Sms;
 use App\Support\OneSignIn;
 use App\Support\Phone;
@@ -36,9 +39,24 @@ class AccountController extends Controller
                 view('hub.account-signin', ['sw' => $sw, 'way' => $way, 'b' => $this->base($lang), 'fromApp' => $this->fromApp($request)])->render());
         }
         $products = $customer->products()->orderBy('product_key')->orderBy('label')->get();
+        $have = $products->pluck('product_key')->all();
+        $more = $customer->hide_more ? [] : array_filter(CustomerProduct::MORE, fn ($m) => ! array_intersect($m[0], $have));
+        $news = rescue(fn () => Setting::enabled('blog')
+            ? Post::live()->where('type', 'article')->where('lang', $lang)->orderByDesc('publish_at')->limit(3)->get() : collect(), collect(), false);
 
         return $this->page($lang, $sw ? 'Akaunti yangu' : 'My account', $sw ? 'Mifumo yako ya RehoSpace.' : 'Your RehoSpace systems.',
-            view('hub.account', ['sw' => $sw, 'b' => $this->base($lang), 'customer' => $customer, 'products' => $products])->render());
+            view('hub.account', ['sw' => $sw, 'b' => $this->base($lang), 'customer' => $customer, 'products' => $products, 'more' => $more, 'news' => $news])->render());
+    }
+
+    /** "More from RehoSpace": the customer can hide it, and bring it back from "My details". */
+    public function more(Request $request, string $lang)
+    {
+        $customer = $this->customer();
+        if ($customer) {
+            $customer->update(['hide_more' => ! $request->boolean('show')]);
+        }
+
+        return redirect($this->base($lang).($request->boolean('show') ? '/account/details' : '/account'));
     }
 
     public function password(Request $request, string $lang)
@@ -189,6 +207,7 @@ class AccountController extends Controller
             'business_name' => isset($data['business_name']) ? trim($data['business_name']) ?: null : null,
             'email' => $data['email'],
             'lang' => $data['lang'],
+            'reminders_off' => $request->has('reminders') ? ! $request->boolean('reminders') : (bool) $customer->reminders_off,
         ]);
         if (! empty($data['password'])) {
             $customer->password = $data['password'];

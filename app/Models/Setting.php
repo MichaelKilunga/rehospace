@@ -49,6 +49,7 @@ class Setting extends Model
         'academy' => 'Reho Academy: academy pages, sign-ups, payments and reminders',
         'accounts' => 'RehoSpace accounts: customers sign in at /account (SMS code or email + password) and see their products; apps report their owners',
         'accounts_apps' => 'Sign in with RehoSpace: our apps sign customers in through their RehoSpace account (needs RehoSpace accounts on)',
+        'account_reminders' => 'Account reminders: SMS 7 days and 1 day before a customer\'s product ends, with a link to their account (needs RehoSpace accounts on)',
         'workspace' => 'RehoSpace Workspace: customers connect their own TikTok and schedule posts from /account/workspace (needs RehoSpace accounts on)',
     ];
 

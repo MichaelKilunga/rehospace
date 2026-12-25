@@ -54,3 +54,6 @@ Schedule::command('hub:lead-watch')->hourlyAt(5)->withoutOverlapping(10);
 Schedule::call(fn () => \App\Services\Visitors::prune())->name('visitors-prune')->dailyAt('00:40');
 
 Schedule::command('workspace:post-due')->everyMinute()->withoutOverlapping(10);
+
+// RehoSpace accounts: "your plan ends in 7 days / tomorrow" by SMS (switch account_reminders, off).
+Schedule::command('hub:account-reminders')->dailyAt('09:15')->timezone('Africa/Dar_es_Salaam')->withoutOverlapping(30);

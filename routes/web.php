@@ -203,6 +203,7 @@ foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
         Route::get("$pre/account/details", fn (Request $r) => app($A)->details($r, $lang));
         Route::post("$pre/account/details", fn (Request $r) => app($A)->saveDetails($r, $lang))->middleware('throttle:20,10');
         Route::post("$pre/account/signout", fn (Request $r) => app($A)->signout($r, $lang));
+        Route::post("$pre/account/more", fn (Request $r) => app($A)->more($r, $lang));
     });
 }
 
