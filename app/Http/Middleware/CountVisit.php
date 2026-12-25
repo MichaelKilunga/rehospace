@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Visitors;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,10 +18,14 @@ class CountVisit
 
     public function terminate(Request $request, Response $response): void
     {
+        if ($request->isMethod('GET') && ! $request->is('admin', 'admin/*', 'api/*', 'up') && Visitors::isRobot((string) $request->userAgent())) {
+            rescue(fn () => Visitors::robot($request));
+
+            return;
+        }
         if (! $request->isMethod('GET') || $response->getStatusCode() !== 200 || $request->is('admin', 'admin/*', 'api/*', 'up', 'x/*')
             || ! str_contains((string) $response->headers->get('Content-Type'), 'text/html')
-            || preg_match('/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|curl|wget|python|monitor|headless|lighthouse/i', (string) $request->userAgent())
-            || (string) $request->userAgent() === '') {
+            || Visitors::isRobot((string) $request->userAgent())) {
             return;
         }
         // The owner and staff looking at their own site are not visitors.

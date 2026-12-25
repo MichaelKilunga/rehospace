@@ -25,7 +25,20 @@ class Visitors
 
     public const KEEP_VISITOR_DAYS = 100;
 
-    public const BOTS = '/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp\/|telegram|curl|wget|python|monitor|headless|lighthouse/i';
+    public const BOTS = '/(?<!cu)bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp\/|telegram|curl|wget|python|monitor|headless|lighthouse/i';
+
+    /** Robots by name: pattern => [name, kind]. The first match wins. */
+    public const ROBOTS = [
+        'Googlebot|Google-|GoogleOther|AdsBot' => ['Google', 'Search engine'], 'bingbot|BingPreview' => ['Bing', 'Search engine'], 'Yandex' => ['Yandex', 'Search engine'],
+        'DuckDuck' => ['DuckDuckGo', 'Search engine'], 'Applebot' => ['Apple', 'Search engine'], 'Baidu' => ['Baidu', 'Search engine'], 'PetalBot' => ['Petal (Huawei)', 'Search engine'],
+        'GPTBot|OAI-SearchBot|ChatGPT' => ['ChatGPT', 'AI'], 'ClaudeBot|Claude-|anthropic' => ['Claude', 'AI'], 'Perplexity' => ['Perplexity', 'AI'], 'CCBot' => ['Common Crawl', 'AI'],
+        'Bytespider|TikTokSpider' => ['TikTok / ByteDance', 'AI'], 'Amazonbot' => ['Amazon', 'AI'], 'meta-external|facebookexternalhit|facebookcatalog' => ['Facebook', 'Link preview'],
+        'WhatsApp\/' => ['WhatsApp', 'Link preview'], 'Telegram' => ['Telegram', 'Link preview'], 'Twitterbot' => ['X (Twitter)', 'Link preview'], 'LinkedInBot' => ['LinkedIn', 'Link preview'],
+        'Pinterest' => ['Pinterest', 'Link preview'], 'Slackbot|Discordbot' => ['Slack / Discord', 'Link preview'],
+        'Ahrefs' => ['Ahrefs', 'SEO tool'], 'Semrush' => ['Semrush', 'SEO tool'], 'MJ12bot' => ['Majestic', 'SEO tool'], 'DotBot|rogerbot' => ['Moz', 'SEO tool'],
+        'monitor|UptimeRobot|Pingdom' => ['Uptime checks', 'Monitoring'], 'headless|lighthouse' => ['Automated browser', 'Program'],
+        'curl|wget|python|go-http|java\/|okhttp|node-fetch|axios|libwww' => ['Scripts and scanners', 'Program'],
+    ];
 
     public const SOURCES = [
         'facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'whatsapp' => 'WhatsApp', 'google' => 'Google',
@@ -68,9 +81,31 @@ class Visitors
 
     public static function counts(Request $r): bool
     {
-        $ua = (string) $r->userAgent();
+        return ! self::isRobot((string) $r->userAgent()) && Setting::enabled('visitors');
+    }
 
-        return $ua !== '' && ! preg_match(self::BOTS, $ua) && Setting::enabled('visitors');
+    public static function isRobot(string $ua): bool
+    {
+        return trim($ua) === '' || preg_match(self::BOTS, $ua) || preg_match('/go-http|java\/|okhttp|node-fetch|axios|libwww|meta-external|Google-|GoogleOther|ChatGPT/i', $ua);
+    }
+
+    /** One more page opened by a robot today. Only its name is kept. */
+    public static function robot(Request $r, ?string $name = null, string $kind = 'Program'): void
+    {
+        $ua = (string) $r->userAgent();
+        if (! Setting::enabled('visitors') || (str_contains($ua, 'curl') && in_array($r->ip(), ['127.0.0.1', '::1'], true))) {
+            return;      // our own server's health checks
+        }
+        if (! $name) {
+            [$name, $kind] = trim($ua) === '' ? ['No name given', 'Program'] : ['Other robots', 'Other'];
+            foreach (self::ROBOTS as $rx => $is) {
+                if (preg_match('/'.$rx.'/i', $ua)) {
+                    [$name, $kind] = $is;
+                    break;
+                }
+            }
+        }
+        DB::table('robot_hits')->upsert([['day' => now()->timezone(self::TZ)->toDateString(), 'name' => $name, 'kind' => $kind, 'n' => 1]], ['day', 'name'], ['n' => DB::raw('robot_hits.n + 1')]);
     }
 
     public static function visitorOf(Request $r): string
@@ -124,6 +159,7 @@ class Visitors
             Visit::whereKey($view->visit_id)->update(array_filter([
                 'last_at' => now(), 'seconds' => $more ? DB::raw('seconds + '.$more) : null,
                 'whatsapp' => ($d['a'] ?? '') === 'whatsapp' ?: null, 'called' => ($d['a'] ?? '') === 'call' ?: null,
+                'human' => (! empty($d['h']) || ! empty($d['a'])) ?: null,
             ]));
         });
     }
@@ -132,7 +168,7 @@ class Visitors
     public static function markLead(Request $r): void
     {
         if (self::counts($r) && ! $r->is('admin', 'admin/*', 'api/*')) {
-            self::current($r)?->update(['left_number' => true]);
+            self::current($r)?->update(['left_number' => true, 'human' => true]);
         }
     }
 
@@ -141,6 +177,7 @@ class Visitors
         $old = now()->subMonths(self::KEEP_MONTHS);
         VisitPage::where('created_at', '<', $old)->delete();
         Visit::where('started_at', '<', $old)->delete();
+        DB::table('robot_hits')->where('day', '<', $old->toDateString())->delete();
         Visit::where('started_at', '<', now()->subDays(self::KEEP_VISITOR_DAYS))->where('visitor', '!=', '')->update(['visitor' => '']);
     }
 

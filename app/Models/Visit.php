@@ -12,7 +12,7 @@ class Visit extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['started_at' => 'datetime', 'last_at' => 'datetime', 'whatsapp' => 'boolean', 'called' => 'boolean', 'left_number' => 'boolean'];
+    protected $casts = ['started_at' => 'datetime', 'last_at' => 'datetime', 'human' => 'boolean', 'whatsapp' => 'boolean', 'called' => 'boolean', 'left_number' => 'boolean'];
 
     public function views(): HasMany
     {

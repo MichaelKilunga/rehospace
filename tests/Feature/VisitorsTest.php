@@ -37,9 +37,9 @@ class VisitorsTest extends TestCase
             $server + ['HTTP_USER_AGENT' => self::PHONE, 'HTTP_CF_IPCOUNTRY' => 'TZ', 'HTTP_CF_IPCITY' => 'Morogoro']);
     }
 
-    private function time(int $n, int $s, string $action = '')
+    private function time(int $n, int $s, string $action = '', bool $human = false)
     {
-        return $this->call('POST', '/api/visit/time', ['k' => $this->key($n), 's' => $s, 'a' => $action], [], [], ['HTTP_USER_AGENT' => self::PHONE]);
+        return $this->call('POST', '/api/visit/time', array_filter(['k' => $this->key($n), 's' => (string) $s, 'a' => $action, 'h' => $human ? '1' : ''], fn ($v) => $v !== ''), [], [], ['HTTP_USER_AGENT' => self::PHONE]);
     }
 
     public function test_nothing_is_added_or_counted_while_the_switch_is_off(): void
@@ -141,13 +141,35 @@ class VisitorsTest extends TestCase
         $this->open(2, [], ['HTTP_USER_AGENT' => self::PC, 'HTTP_CF_IPCOUNTRY' => 'KE', 'HTTP_CF_IPCITY' => '=1+1']);
 
         foreach ([1, 7, 30, 90] as $d) {
-            $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get("/admin/visitors?days=$d")->assertOk()->assertSee('Morogoro, Tanzania')->assertSee('TikTok')->assertSee('Kenya');
+            $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get("/admin/visitors?who=all&days=$d")->assertOk()->assertSee('Morogoro, Tanzania')->assertSee('TikTok')->assertSee('Kenya');
         }
-        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin/visitors?country=KE')->assertOk()->assertDontSee('Morogoro');
-        $csv = $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin/visitors.csv?days=7')->assertOk()->streamedContent();
+        $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin/visitors?who=all&country=KE')->assertOk()->assertDontSee('Morogoro');
+        $csv = $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin/visitors.csv?who=all&days=7')->assertOk()->streamedContent();
         $this->assertStringContainsString('Morogoro', $csv);
         $this->assertStringContainsString("'=1+1", $csv);
         $this->assertStringNotContainsString(Visit::first()->visitor, $csv);
+    }
+
+    public function test_people_unconfirmed_visits_and_robots_are_kept_apart(): void
+    {
+        $cubot = 'Mozilla/5.0 (Linux; Android 12; CUBOT NOTE 20) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36';
+        $this->open(1, [], ['HTTP_USER_AGENT' => $cubot]);          // a phone brand, not a robot
+        $this->time(1, 0, '', true);
+        $this->open(2);                                              // opened, nobody did anything
+        $this->open(3, ['auto' => '1'], ['HTTP_USER_AGENT' => self::PC]);
+        $this->get('/', ['User-Agent' => 'Mozilla/5.0 (compatible; Googlebot/2.1)'])->assertOk();
+        $this->get('/products', ['User-Agent' => 'Mozilla/5.0 (compatible; Googlebot/2.1)']);
+        $this->get('/', ['User-Agent' => 'WhatsApp/2.23']);
+        $this->get('/', ['User-Agent' => 'python-requests/2.31']);
+
+        $this->assertSame([true, false], Visit::orderBy('id')->get()->map(fn ($v) => $v->human)->all());
+        $this->assertEquals(['Automated browser' => 1, 'Google' => 2, 'Scripts and scanners' => 1, 'WhatsApp' => 1], DB::table('robot_hits')->orderBy('name')->pluck('n', 'name')->all());
+
+        $owner = fn (string $q) => $this->withSession(['owner' => true, 'owner_since' => time(), 'owner_epoch' => 0])->get('/admin/visitors'.$q)->assertOk();
+        foreach (['' => 1, '?who=unsure' => 1, '?who=all' => 2, '?who[]=x' => 1] as $q => $n) {
+            $this->assertSame($n, $owner($q)->viewData('now')->visits, $q);
+        }
+        $owner('')->assertViewHas('robotTotal', 5)->assertSee('Search engine');
     }
 
     public function test_text_numbers_from_mysql_become_numbers(): void

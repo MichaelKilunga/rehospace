@@ -16,13 +16,13 @@ class VisitController extends Controller
     public function open(Request $request)
     {
         return $this->take($request, ['page' => ['required', 'string', 'max:120', 'regex:#^/[A-Za-z0-9/_{}?.-]*$#'],
-            'post' => ['nullable', 'string', 'max:16'], 'via' => ['nullable', 'string', 'max:24'], 'from' => ['nullable', 'string', 'max:500']],
-            fn ($d) => Visitors::open($request, $d));
+            'post' => ['nullable', 'string', 'max:16'], 'via' => ['nullable', 'string', 'max:24'], 'from' => ['nullable', 'string', 'max:500'], 'auto' => ['nullable', 'in:1']],
+            fn ($d) => empty($d['auto']) ? Visitors::open($request, $d) : Visitors::robot($request, 'Automated browser'));
     }
 
     public function time(Request $request)
     {
-        return $this->take($request, ['s' => ['required', 'integer', 'min:0', 'max:86400'], 'a' => ['nullable', 'in:whatsapp,call']],
+        return $this->take($request, ['s' => ['required', 'integer', 'min:0', 'max:86400'], 'a' => ['nullable', 'in:whatsapp,call'], 'h' => ['nullable', 'in:1']],
             fn ($d) => Visitors::time($d));
     }
 

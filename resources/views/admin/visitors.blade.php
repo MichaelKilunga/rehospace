@@ -27,14 +27,19 @@
 <nav class="a-pills" aria-label="Period">
     @foreach ($periods as $d => $label)<a href="{{ $link(['days' => $d]) }}" @class(['on' => $d === $days])>{{ $label }}</a>@endforeach
 </nav>
+<nav class="a-tabs v-who" aria-label="Who">
+    @foreach ($who as $k => $label)<a href="{{ $link(['who' => $k]) }}" @class(['on' => $filters['who'] === $k])>{{ $label }}<small>{{ number_format($split[$k]) }} {{ $split[$k] === 1 ? 'visit' : 'visits' }}</small></a>@endforeach
+    <a href="#robots">Robots<small>{{ number_format($robotTotal) }} pages opened</small></a>
+</nav>
+<p class="muted small">Real people touched, scrolled, typed or moved the mouse. "Not confirmed" opened a page and did nothing: a quick look or a hidden robot. Robots are never mixed into the numbers below.</p>
 <form class="a-card a-inline" method="get" action="/admin/visitors">
-    <input type="hidden" name="days" value="{{ $days }}">
+    <input type="hidden" name="days" value="{{ $days }}"><input type="hidden" name="who" value="{{ $filters['who'] }}">
     @foreach (['country' => 'Every country', 'source' => 'Every source', 'device' => 'Every device'] as $k => $all)
         <select name="{{ $k }}" aria-label="{{ ucfirst($k) }}"><option value="">{{ $all }}</option>
             @foreach ($options[$k] as $v => $name)<option value="{{ $v }}" @selected(($filters[$k] ?? '') === (string) $v)>{{ $name }}</option>@endforeach</select>
     @endforeach
     <button class="a-btn sm">Show</button>
-    @if ($filters)<a class="a-btn sm ghost" href="/admin/visitors?days={{ $days }}">Clear</a>@endif
+    @if (count($filters) > 1)<a class="a-btn sm ghost" href="/admin/visitors?days={{ $days }}&who={{ $filters['who'] }}">Clear</a>@endif
 </form>
 
 <div class="a-stats">
@@ -128,6 +133,16 @@
     <p class="muted small">App downloads in this period, from everywhere: {{ number_format($downloads) }}.</p>
 </section>
 
+<section class="a-card" id="robots">
+    <h2>Robots</h2>
+    @if ($robots->isEmpty())<p class="muted">No robots in this period yet.</p>@else
+    @php $max = max(1, $robots->max('n')); @endphp
+    <div class="v-scroll"><table class="v-table"><thead><tr><th>Robot</th><th>What it is</th><th>Pages opened</th></tr></thead><tbody>
+        @foreach ($robots as $r)<tr><td>{{ $r->name }}<i style="width:{{ max(1, round($r->n / $max * 100)) }}%"></i></td><td>{{ $r->kind }}</td><td>{{ number_format($r->n) }}</td></tr>@endforeach
+    </tbody></table></div>
+    <p class="muted small">Search engine robots are good: they put us on Google. Link previews appear when someone shares our link in WhatsApp or Facebook. The country, source and device choices do not apply to robots.</p>@endif
+</section>
+
 <section class="a-card">
     <h2>Latest visits</h2>
     @forelse ($recent as $v)
@@ -140,5 +155,5 @@
         <p class="muted">No visits in this period yet.</p>
     @endforelse
 </section>
-<p class="muted small">Times are East Africa time. Your own visits are not counted while you are signed in here, and known robots are left out. People are counted by a scrambled form of their address and browser, so two people sharing one network and phone type can count as one. Visits are kept for 12 months.</p>
+<p class="muted small">Times are East Africa time. Your own visits are not counted while you are signed in here, People are counted by a scrambled form of their address and browser, so two people sharing one network and phone type can count as one. Visits are kept for 12 months.</p>
 @endsection

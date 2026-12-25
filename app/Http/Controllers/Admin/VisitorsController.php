@@ -18,18 +18,24 @@ class VisitorsController extends Controller
 {
     public const PERIODS = [1 => 'Today', 7 => '7 days', 30 => '30 days', 90 => '90 days'];
 
+    public const WHO = ['people' => 'Real people', 'unsure' => 'Not confirmed', 'all' => 'Both'];
+
     public function index(Request $request)
     {
         [$days, $from, $filters] = $this->read($request);
         $now = CarbonImmutable::now();
         $base = $this->visits($from, $now, $filters);
+        $robots = DB::table('robot_hits')->where('day', '>=', $from->timezone(Visitors::TZ)->toDateString())
+            ->selectRaw('name, kind, sum(n) as n')->groupBy('name', 'kind')->orderByDesc('n')->get();
 
         return view('admin.visitors', [
-            'on' => Setting::enabled('visitors'), 'days' => $days, 'periods' => self::PERIODS, 'filters' => $filters,
+            'on' => Setting::enabled('visitors'), 'days' => $days, 'periods' => self::PERIODS, 'filters' => $filters, 'who' => self::WHO,
+            'split' => collect(self::WHO)->map(fn ($l, $k) => $this->visits($from, $now, ['who' => $k] + $filters)->count()),
+            'robots' => $robots, 'robotTotal' => (int) $robots->sum('n'),
             'now' => $this->totals($base),
             // The same length of time just before, up to the same hour, so "today" is compared fairly.
             'before' => $this->totals($this->visits($from->subDays($days), $now->subDays($days), $filters)),
-            'online' => Visit::where('last_at', '>=', $now->subMinutes(2))->count(),
+            'online' => Visit::where('human', true)->where('last_at', '>=', $now->subMinutes(2))->count(),
             'chart' => $days === 1 ? $this->byHour($base) : $this->byDay($base, $from, $days),
             'hours' => $this->byHour($base),
             'countries' => $this->group($base, 'country', 12), 'cities' => $this->cities($base),
@@ -58,13 +64,13 @@ class VisitorsController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // Excel reads UTF-8
-            fputcsv($out, ['Started', 'Country', 'City', 'Source', 'Website', 'Post', 'First page', 'Last page', 'Pages', 'Seconds', 'Device', 'System', 'WhatsApp', 'Call', 'Left a number']);
+            fputcsv($out, ['Started', 'Country', 'City', 'Source', 'Website', 'Post', 'First page', 'Last page', 'Pages', 'Seconds', 'Device', 'System', 'WhatsApp', 'Call', 'Left a number', 'Real person']);
             // A leading = + - @ would run as a formula in Excel.
             $cell = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v;
             foreach ($rows->lazyById(500) as $v) {
                 fputcsv($out, array_map($cell, [$v->started_at->timezone(Visitors::TZ)->format('Y-m-d H:i'), Visitors::countryName($v->country), $v->city,
                     Visitors::SOURCES[$v->source] ?? $v->source, $v->source_host, $v->post_code, $v->landing, $v->exit_page, $v->pages, $v->seconds,
-                    $v->device, $v->system, $v->whatsapp ? 'yes' : '', $v->called ? 'yes' : '', $v->left_number ? 'yes' : '']));
+                    $v->device, $v->system, $v->whatsapp ? 'yes' : '', $v->called ? 'yes' : '', $v->left_number ? 'yes' : '', $v->human ? 'yes' : 'not confirmed']));
             }
             fclose($out);
         }, 'visitors-'.now()->timezone(Visitors::TZ)->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
@@ -76,12 +82,19 @@ class VisitorsController extends Controller
         $days = array_key_exists($days, self::PERIODS) ? $days : 7;
         $filters = array_filter(collect(['country', 'source', 'device'])->mapWithKeys(fn ($k) => [$k => is_string($v = $request->query($k)) ? mb_substr($v, 0, 24) : ''])->all());
 
+        $who = $request->query('who');
+        $filters['who'] = is_string($who) && isset(self::WHO[$who]) ? $who : 'people';
+
         return [$days, CarbonImmutable::now(Visitors::TZ)->startOfDay()->subDays($days - 1)->utc(), $filters];
     }
 
     private function visits($from, $to, array $filters): Builder
     {
+        $who = $filters['who'] ?? 'people';
+        unset($filters['who']);
+
         return Visit::where('started_at', '>=', $from)->where('started_at', '<=', $to)
+            ->when($who !== 'all', fn ($q) => $q->where('human', $who === 'people'))
             ->when($filters, fn ($q) => $q->where($filters));
     }
 

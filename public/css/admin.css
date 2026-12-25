@@ -305,3 +305,8 @@ h1 { font-size: 1.45rem; letter-spacing: -.01em; }
 .v-visit { border-top: 1px solid var(--line); padding: .6rem 0; }
 .v-visit summary { display: flex; justify-content: space-between; align-items: center; gap: .75rem; color: var(--ink); cursor: pointer; margin: 0; }
 .v-visit summary small { display: block; }
+
+.v-who { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 640px) { .v-who { grid-template-columns: repeat(4, 1fr); } }
+.v-who a { padding: .5rem; }
+.v-who small { display: block; font-weight: 500; color: var(--mut); }
