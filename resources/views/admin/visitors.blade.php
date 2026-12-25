@@ -8,7 +8,7 @@
     $clock = fn ($s) => Visitors::clock($s);
     $pct = fn ($n, $of) => $of ? round($n / $of * 100).'%' : '0%';
     $change = function ($a, $b) {
-        if (! $b) return '';
+        if ((float) $b == 0) return '';
         $d = round(($a - $b) / $b * 100);
         return $d == 0 ? 'same as before' : ($d > 0 ? '▲ '.$d.'% more' : '▼ '.abs($d).'% less');
     };

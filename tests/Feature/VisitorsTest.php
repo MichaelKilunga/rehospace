@@ -150,6 +150,12 @@ class VisitorsTest extends TestCase
         $this->assertStringNotContainsString(Visit::first()->visitor, $csv);
     }
 
+    public function test_text_numbers_from_mysql_become_numbers(): void
+    {
+        $this->assertSame(['visits' => 0, 'seconds' => 0, 'pages' => 0, 'avg' => 12.5],
+            (array) \App\Http\Controllers\Admin\VisitorsController::numbers((object) ['visits' => 0, 'seconds' => '0.0000', 'pages' => null, 'avg' => '12.5000']));
+    }
+
     public function test_old_visits_are_removed(): void
     {
         $this->open(1);

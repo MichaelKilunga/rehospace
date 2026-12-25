@@ -89,9 +89,16 @@ class VisitorsController extends Controller
     {
         $t = (clone $q)->selectRaw('count(*) as visits, count(distinct visitor) as visitors, coalesce(sum(pages), 0) as pages, coalesce(avg(seconds), 0) as seconds,
             sum(case when pages = 1 and seconds < 10 then 1 else 0 end) as quick, sum(whatsapp) as whatsapp, sum(called) as called, sum(left_number) as leads')->toBase()->first();
+        $t = self::numbers($t);
         $t->returning = DB::query()->fromSub((clone $q)->select('visitor')->groupBy('visitor')->havingRaw('count(distinct day) > 1'), 'r')->count();
 
         return $t;
+    }
+
+    /** MySQL gives sums and averages as text ("0.0000" is not empty, so it can't be tested for zero): make them numbers. */
+    public static function numbers(object $row): object
+    {
+        return (object) array_map(fn ($v) => (float) $v == (int) $v ? (int) $v : (float) $v, (array) $row);
     }
 
     /** One row per value: visits, average time, and how many asked something (WhatsApp, call or a number left). */
