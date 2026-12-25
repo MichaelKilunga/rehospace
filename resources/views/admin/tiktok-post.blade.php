@@ -20,9 +20,19 @@
         <div class="a-alert bad">{{ $blocked }}</div>
     @else
     <form method="post" action="/admin/tiktok/post" enctype="multipart/form-data" id="tt-form">@csrf
-        <label for="video">Video (MP4, MOV or WebM, up to {{ $maxMb }} MB)</label>
-        <input type="file" id="video" name="video" accept="video/mp4,video/quicktime,video/webm" required>
-        <video id="preview" class="a-preview" controls playsinline hidden></video>
+        @if ($target)
+            <input type="hidden" name="target" value="{{ $target->id }}">
+            <p class="muted small">Post {{ $target->post->code }}: once TikTok takes it, it is marked as posted on the Today page.</p>
+        @endif
+        @if ($serverVideo)
+            <label for="video">Video: the one ready for {{ $target->post->code }} (or choose another below)</label>
+            <input type="file" id="video" name="video" accept="video/mp4,video/quicktime,video/webm">
+            <video id="preview" class="a-preview" controls playsinline src="{{ $serverVideo }}" data-server="{{ $serverVideo }}"></video>
+        @else
+            <label for="video">Video (MP4, MOV or WebM, up to {{ $maxMb }} MB)</label>
+            <input type="file" id="video" name="video" accept="video/mp4,video/quicktime,video/webm" required>
+            <video id="preview" class="a-preview" controls playsinline hidden></video>
+        @endif
         <p id="video-error" class="a-err" hidden></p>
 
         <label for="title">Caption</label>
@@ -78,17 +88,23 @@
     const music = {!! json_encode($music) !!}, bc = {!! json_encode($bc) !!};
     let videoOk = false;
 
+    const checkLength = () => {
+        if (maxSec && preview.duration > maxSec) { vErr.textContent = 'This video is longer than ' + maxSec + ' seconds, the most this account can post.'; vErr.hidden = false; }
+        else { videoOk = true; }
+        update();
+    };
+    const server = preview.dataset.server;
+    if (server) { preview.onloadedmetadata = checkLength; if (preview.readyState >= 1) checkLength(); }
     video.addEventListener('change', () => {
         videoOk = false; vErr.hidden = true; preview.hidden = true;
         const file = video.files[0];
-        if (!file) return update();
+        if (!file) {
+            if (server) { preview.onloadedmetadata = checkLength; preview.src = server; preview.hidden = false; }
+            return update();
+        }
         if (file.size > maxBytes) { vErr.textContent = 'This video is larger than {{ $maxMb }} MB.'; vErr.hidden = false; return update(); }
+        preview.onloadedmetadata = checkLength;
         preview.src = URL.createObjectURL(file); preview.hidden = false;
-        preview.onloadedmetadata = () => {
-            if (maxSec && preview.duration > maxSec) { vErr.textContent = 'This video is longer than ' + maxSec + ' seconds, the most this account can post.'; vErr.hidden = false; }
-            else { videoOk = true; }
-            update();
-        };
     });
 
     function update() {

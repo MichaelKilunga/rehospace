@@ -120,6 +120,25 @@ class Post extends Model
         return ['kind' => 'video', 'path' => $m['path']];
     }
 
+    /**
+     * The video file to offer on the TikTok posting screen: the post's own video (with music when
+     * ready), else the 30-second picture-with-music copy. Null when there is none: the owner uploads one.
+     */
+    public function tiktokVideo(): ?string
+    {
+        $m = $this->mediaFor('tiktok');
+        if (($m['kind'] ?? null) === 'video') {
+            return $m['path'];
+        }
+        $c = $this->music_media;
+        if ($c && ($c['from'] ?? null) === 'image' && empty($c['meta_only']) && $this->music !== 'none'
+            && Setting::enabled('post_music') && is_file(public_path('media/'.$c['path']))) {
+            return $c['path'];
+        }
+
+        return null;
+    }
+
     /** The YouTube link to post instead of a picture: only when the post has no video file of its own. */
     public function youtubeToPost(): ?string
     {

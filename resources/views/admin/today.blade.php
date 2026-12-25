@@ -4,6 +4,7 @@
 @section('content')
 @php
     $canToday = \App\Support\Access::can('today', 'edit');
+    $tiktokOn = (bool) \App\Models\PlatformAccount::for('tiktok');
     $tz = \App\Http\Controllers\Admin\PostsController::TZ;
     $icons = ['facebook' => 'fab fa-facebook', 'instagram' => 'fab fa-instagram', 'threads' => 'fab fa-threads', 'linkedin' => 'fab fa-linkedin',
         'pinterest' => 'fab fa-pinterest', 'tiktok' => 'fab fa-tiktok', 'whatsapp' => 'fab fa-whatsapp'];
@@ -77,6 +78,7 @@
                         @if ($canToday && $t->canRetry())
                             <form method="post" action="/admin/targets/{{ $t->id }}/retry">@csrf<button class="a-btn sm"><i class="fas fa-rotate-right"></i> Try now</button></form>
                         @endif
+                        @if ($t->platform === 'tiktok' && $canToday && $tiktokOn)<a class="a-btn sm" href="/admin/tiktok/post?target={{ $t->id }}"><i class="fab fa-tiktok"></i> Post to TikTok</a>@endif
                         @if ($m)<button type="button" class="a-btn sm ghost" data-share="{{ parse_url($m['url'], PHP_URL_PATH) }}" data-caption="cap-{{ $t->id }}" hidden><i class="fas fa-share-nodes"></i> <span>Share to {{ $name }}</span></button>@endif
                         <button type="button" class="a-btn sm ghost" data-copy="cap-{{ $t->id }}"><i class="fas fa-copy"></i> <span>Copy caption</span></button>
                         @if ($m)<a class="a-btn sm ghost" href="{{ $m['url'] }}" download><i class="fas fa-download"></i> {{ $m['kind'] === 'video' ? 'Download video' : 'Download image' }}</a>@endif

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\PlatformAccount;
+use App\Models\PostTarget;
+use App\Support\Caption;
 use App\Services\TikTok;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -73,12 +75,16 @@ class TikTokController extends Controller
         } catch (Throwable $e) {
             return redirect('/admin')->with('error', $e->getMessage());
         }
+        $target = $this->target($request->query('target'));
+        $file = $target?->post->tiktokVideo();
 
         return view('admin.tiktok-post', [
+            'target' => $target,
+            'serverVideo' => $file ? rtrim(config('site.url'), '/').'/media/'.ltrim($file, '/') : null,
             'account' => $account,
             'creator' => $info['data'],
             'blocked' => $info['error'] !== 'ok' ? $this->tiktok->explain($info['error'], $info['message']) : null,
-            'title' => (string) $request->query('caption', ''),
+            'title' => $target ? Caption::for($target) : (string) $request->query('caption', ''),
             'maxMb' => config('hub.tiktok.max_upload_mb'),
             'mode' => $this->tiktok->mode(),
         ]);
@@ -90,8 +96,11 @@ class TikTokController extends Controller
         abort_unless($account, 404);
         $maxKb = config('hub.tiktok.max_upload_mb') * 1024;
 
+        $target = $this->target($request->input('target'));
+        $serverFile = ($p = $target?->post->tiktokVideo()) ? public_path('media/'.$p) : null;
+
         $data = $request->validate([
-            'video' => "required|file|mimetypes:video/mp4,video/quicktime,video/webm|max:$maxKb",
+            'video' => ($serverFile ? 'nullable' : 'required')."|file|mimetypes:video/mp4,video/quicktime,video/webm|max:$maxKb",
             'title' => 'nullable|string|max:2200',
             'privacy_level' => 'required|string',
             'allow_comment' => 'nullable|boolean',
@@ -132,15 +141,27 @@ class TikTokController extends Controller
             'brand_content_toggle' => $branded,
         ];
 
+        // A chosen file wins; else the post's own video from the Today page.
         $file = $request->file('video');
+        [$path, $mime, $size] = $file ? [$file->getRealPath(), $file->getMimeType(), $file->getSize()]
+            : [$serverFile, 'video/mp4', (int) filesize($serverFile)];
         try {
-            $publishId = $this->tiktok->postVideo($account, $postInfo, $file->getRealPath(), $file->getMimeType(), $file->getSize());
+            $publishId = $this->tiktok->postVideo($account, $postInfo, $path, $mime, $size);
         } catch (Throwable $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
-        AuditLog::record('tiktok.posted', $publishId, ['privacy' => $data['privacy_level'], 'size' => $file->getSize()]);
+        AuditLog::record('tiktok.posted', $publishId, ['privacy' => $data['privacy_level'], 'size' => $size, 'post' => $target?->post->code]);
+        $target?->update(['status' => 'posted', 'posted_at' => now(), 'error' => null, 'remote_id' => $publishId]);
 
         return redirect('/admin/tiktok/status/'.urlencode($publishId));
+    }
+
+    /** A TikTok target of a scheduled post that still waits for a person, or null. */
+    private function target(mixed $id): ?PostTarget
+    {
+        $t = $id ? PostTarget::with('post')->where('platform', 'tiktok')->find((int) $id) : null;
+
+        return $t && $t->needsHand() ? $t : null;
     }
 
     public function status(Request $request, string $publishId)

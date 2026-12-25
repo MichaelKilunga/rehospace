@@ -191,6 +191,40 @@ class AdminTikTokTest extends TestCase
         $this->get('/admin/tiktok/post')->assertOk()->assertSee('daily post limit')->assertDontSee('id="tt-form"', false);
     }
 
+    public function test_a_post_from_today_opens_with_its_video_and_caption_and_is_marked_posted(): void
+    {
+        $this->fakeTikTok();
+        $this->signIn();
+        $this->connectedAccount();
+        $dir = public_path('media/tt-test');
+        @mkdir($dir, 0777, true);
+        file_put_contents("$dir/tt01.mp4", str_repeat('v', 4096));
+        try {
+            $post = \App\Models\Post::create(['type' => 'social', 'code' => 'TT01', 'slug' => 'tt01', 'product' => 'rehopos', 'lang' => 'sw', 'title' => 'TT01',
+                'caption' => 'Mauzo bila intaneti', 'status' => 'published', 'publish_at' => now(), 'media' => [['path' => 'tt-test/tt01.mp4', 'kind' => 'video']]]);
+            $t = $post->targets()->create(['platform' => 'tiktok', 'status' => 'manual']);
+
+            $this->get('/admin/today?post='.$post->id)->assertOk()->assertSee('/admin/tiktok/post?target='.$t->id, false);
+            $html = $this->get('/admin/tiktok/post?target='.$t->id)->assertOk()->getContent();
+            $this->assertStringContainsString('media/tt-test/tt01.mp4', $html);
+            $this->assertStringContainsString('Mauzo bila intaneti', $html);
+            $this->assertMatchesRegularExpression('#<option value="" selected disabled>#', $html);   // still no default privacy
+
+            $this->post('/admin/tiktok/post', ['target' => $t->id, 'title' => 'Mauzo bila intaneti', 'privacy_level' => 'SELF_ONLY'])
+                ->assertRedirect('/admin/tiktok/status/v_pub_1');
+            Http::assertSent(fn ($r) => $r->method() === 'PUT' && $r->hasHeader('Content-Range', 'bytes 0-4095/4096'));
+            $t->refresh();
+            $this->assertSame('posted', $t->status);
+            $this->assertSame('v_pub_1', $t->remote_id);
+
+            // Already posted: the screen no longer offers that post's video, and a file is needed again.
+            $this->post('/admin/tiktok/post', ['target' => $t->id, 'privacy_level' => 'SELF_ONLY'])->assertSessionHasErrors('video');
+        } finally {
+            @unlink("$dir/tt01.mp4");
+            @rmdir($dir);
+        }
+    }
+
     private function connectedAccount(): PlatformAccount
     {
         return PlatformAccount::create(['platform' => 'tiktok', 'name' => 'RehoSpace', 'remote_id' => 'oid', 'token' => 'live-at',
