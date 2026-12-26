@@ -35,4 +35,33 @@
 
     <p class="muted small mt">Webhook link for Snippe (optional, payments are also checked every 5 minutes): <code>{{ $webhook }}</code></p>
 </section>
+
+<h2 id="apps">Payments from our apps</h2>
+@if (! $central)<div class="a-alert warn">Central payments are switched off (Home page, "Central payments"). Until you turn it on, RehoPOS, PillPointOne, PushSMS and Daycare take payments with their own Snippe setup, as before. Each app also has its own switch in its super-admin settings.</div>@endif
+<p class="muted small">Subscriptions, SMS top-ups and licences paid inside our apps. The owner stays on the app's pay screen; the money comes here with the key above, and the app is told to activate. If the hub cannot be reached, the app uses its own Snippe, so owners are never stuck.</p>
+@if ($stuck)<div class="a-alert warn">{{ $stuck }} {{ $stuck === 1 ? 'payment has' : 'payments have' }} ended but the app has not confirmed yet. We keep retrying; press "Check again" to retry now.</div>@endif
+<div class="a-card"><strong>Paid this month:</strong>
+    @forelse ($monthTotals as $app => $t)
+        <span class="a-chip ok">{{ \App\Models\HubPayment::APPS[$app] ?? $app }}: {{ \App\Models\StoreProduct::money((int) $t->total) }} ({{ $t->n }})</span>
+    @empty
+        <span class="muted">nothing yet.</span>
+    @endforelse
+    @if ($monthTotals->count() > 1)<span class="a-chip">All: {{ \App\Models\StoreProduct::money((int) $monthTotals->sum('total')) }}</span>@endif
+</div>
+<nav class="a-pills">
+    <a href="/admin/payments#apps" @class(['on' => ! request('app')])>All</a>
+    @foreach (\App\Models\HubPayment::APPS as $k => $v)<a href="/admin/payments?app={{ $k }}#apps" @class(['on' => request('app') === $k])>{{ $v }}</a>@endforeach
+</nav>
+@forelse ($appPayments as $p)
+    <div class="a-card a-row">
+        <span><strong>{{ $p->appName() }} · {{ $p->kindName() }} · {{ \App\Models\StoreProduct::money($p->amount_tzs) }}</strong>
+            <small class="muted">{{ $p->created_at->timezone('Africa/Dar_es_Salaam')->format('d M Y H:i') }} · {{ \App\Support\Phone::pretty($p->phone) }}{{ $p->payer_name ? ' · '.$p->payer_name : '' }}{{ $p->description ? ' · '.$p->description : '' }} · {{ $p->reference }}{{ $p->app_reference ? ' (app: '.$p->app_reference.')' : '' }}{{ $p->status !== 'pending' && ! $p->notified_at ? ' · app not told yet'.($p->notify_error ? ': '.$p->notify_error : '') : '' }}</small></span>
+        <span class="a-chip {{ ['completed' => 'ok', 'pending' => 'warn', 'amount_mismatch' => 'warn'][$p->status] ?? 'off' }}">{{ ['completed' => 'Paid', 'pending' => 'Waiting', 'failed' => 'Failed', 'expired' => 'Not paid', 'amount_mismatch' => 'Paid short'][$p->status] ?? $p->status }}</span>
+        @if ($p->status === 'pending' || ! $p->notified_at)
+            <form method="post" action="/admin/payments/app/{{ $p->id }}/check">@csrf<button class="a-btn sm ghost">Check again</button></form>
+        @endif
+    </div>
+@empty
+    <div class="a-card"><p class="muted">No payments from the apps yet.</p></div>
+@endforelse
 @endsection

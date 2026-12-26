@@ -6,7 +6,7 @@
     $sw = fn ($k) => \App\Models\Setting::enabled($k) ? 'ON' : 'OFF';
 @endphp
 <div class="a-head"><h1>Offers and cross-selling</h1></div>
-<div class="a-note mb">Switches (Home page): Offers <strong>{{ $sw('offers') }}</strong> · Bundles <strong>{{ $sw('bundles') }}</strong> · Referrals <strong>{{ $sw('referrals') }}</strong> · Offer SMS <strong>{{ $sw('offer_sms') }}</strong>. Customers see nothing while a switch is off.</div>
+<div class="a-note mb">Switches (Home page): Offers <strong>{{ $sw('offers') }}</strong> · Bundles <strong>{{ $sw('bundles') }}</strong> · Referrals <strong>{{ $sw('account_referrals') }}</strong> · Offer SMS <strong>{{ $sw('offer_sms') }}</strong>. Customers see nothing while a switch is off.</div>
 @if (session('status'))<div class="a-alert">{{ session('status') }}</div>@endif
 @foreach ($errors->all() as $e)<p class="a-err">{{ $e }}</p>@endforeach
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\HubPayment;
 use App\Models\Setting;
 use App\Services\Sms;
 use App\Services\Snippe;
@@ -22,6 +23,12 @@ class PaymentsController extends Controller
             'ending' => $key !== '' ? substr($key, -4) : null,
             'webhook' => rtrim((string) config('site.url'), '/').'/webhooks/snippe',
             'changed' => AuditLog::whereIn('action', ['payments.snippe_saved', 'payments.snippe_removed'])->latest('id')->first(),
+            'central' => Setting::enabled('central_payments'),
+            'appPayments' => HubPayment::when(in_array(request('app'), array_keys(HubPayment::APPS), true), fn ($q) => $q->where('app', request('app')))
+                ->latest('id')->limit(100)->get(),
+            'monthTotals' => HubPayment::where('status', 'completed')->where('completed_at', '>=', now()->timezone('Africa/Dar_es_Salaam')->startOfMonth()->utc())
+                ->selectRaw('app, count(*) n, sum(amount_tzs) total')->groupBy('app')->get()->keyBy('app'),
+            'stuck' => HubPayment::where('status', '!=', 'pending')->whereNull('notified_at')->count(),
         ]);
     }
 
@@ -62,5 +69,18 @@ class PaymentsController extends Controller
         AuditLog::record('payments.snippe_removed', 'admin key removed');
 
         return back()->with('status', 'The key saved here was removed.'.((string) config('services.snippe.api_key') !== '' ? ' The key in the server settings (.env) is used now.' : ' Payments are off until a key is added.'));
+    }
+
+    /** Asks Snippe again about one app payment (and tells the app when it has ended). */
+    public function checkApp(HubPayment $payment, \App\Services\HubPayments $payments)
+    {
+        $payments->sync($payment);
+        $p = $payment->fresh();
+        if ($p->status !== 'pending' && ! $p->notified_at) {
+            $payments->notify($p);
+        }
+        $p = $p->fresh();
+
+        return back()->with('status', $p->reference.': '.$p->status.($p->notified_at ? ', the app knows.' : ($p->status === 'pending' ? '.' : ', the app has not answered yet'.($p->notify_error ? ' ('.$p->notify_error.')' : '').'.')));
     }
 }

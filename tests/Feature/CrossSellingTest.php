@@ -135,7 +135,7 @@ class CrossSellingTest extends TestCase
 
     public function test_a_referral_earns_sms_when_the_new_business_pays(): void
     {
-        Setting::put('switch.referrals', '1');
+        Setting::put('switch.account_referrals', '1');
         Setting::put('referrals.credits', '200');
         $by = $this->shop();
         $code = $by->refCode();

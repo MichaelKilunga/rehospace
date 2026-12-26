@@ -31,6 +31,9 @@ Schedule::call(fn () => app(\App\Services\AccountHealth::class)->watch())->name(
 // Familia ya RehoSpace: send waiting message SMS in batches.
 Schedule::command('hub:send-messages')->everyMinute()->withoutOverlapping(10);
 
+// Central payments: follow app payments whose webhook was missed, retell apps that did not answer.
+Schedule::command('hub:payments-tick')->everyTwoMinutes()->withoutOverlapping(10);
+
 // Learning store: check pending payments with Snippe, close the stale ones.
 Schedule::command('hub:store-sync')->everyMinute()->withoutOverlapping(10);
 

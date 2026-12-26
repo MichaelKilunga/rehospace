@@ -31,7 +31,7 @@ class AccountController extends Controller
     {
         $sw = $lang === 'sw';
         $customer = $this->customer();
-        if (! $customer && Setting::enabled('referrals') && preg_match('/^[A-Z0-9]{6}$/', strtoupper((string) $request->query('ref')))) {
+        if (! $customer && Setting::enabled('account_referrals') && preg_match('/^[A-Z0-9]{6}$/', strtoupper((string) $request->query('ref')))) {
             $request->session()->put('ref_code', strtoupper((string) $request->query('ref')));
         }
         if (! $customer) {
@@ -46,7 +46,7 @@ class AccountController extends Controller
         $offers = \App\Models\Offer::forCustomer($customer, $products);
         $more = $customer->hide_more ? [] : array_filter(CustomerProduct::MORE, fn ($m, $k) => ! array_intersect($m[0], $have) && ! $offers->contains('product_key', $k), ARRAY_FILTER_USE_BOTH);
         $bundles = Setting::enabled('bundles') ? \App\Models\Bundle::where('active', true)->get()->filter(fn ($x) => array_diff($x->products, $have))->values() : collect();
-        $invite = Setting::enabled('referrals') ? ['code' => $customer->refCode(), 'credits' => (int) Setting::get('referrals.credits', 0)] : null;
+        $invite = Setting::enabled('account_referrals') ? ['code' => $customer->refCode(), 'credits' => (int) Setting::get('referrals.credits', 0)] : null;
         $news = rescue(fn () => Setting::enabled('blog')
             ? Post::live()->where('type', 'article')->where('lang', $lang)->orderByDesc('publish_at')->limit(3)->get() : collect(), collect(), false);
 

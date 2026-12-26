@@ -53,8 +53,9 @@ class Setting extends Model
         'account_reminders' => 'Account reminders: SMS 7 days and 1 day before a customer\'s product ends, with a link to their account (needs RehoSpace accounts on)',
         'offers' => 'Offers: cross-sell suggestions on customers\' account page (one tap to try, each can be hidden); rules in Admin > Offers (needs RehoSpace accounts on)',
         'bundles' => 'Bundles: products together with a discount, shown on the account page; "I want this" puts the customer on the call list',
-        'referrals' => 'Referrals: customers share an invite link; when the business they bring starts paying, they earn SMS credits (amount in Admin > Offers)',
+        'account_referrals' => 'Account referrals: customers share an invite link; when the business they bring starts paying, they earn SMS credits (amount in Admin > Offers)',
         'offer_sms' => 'Offer SMS: staff can send an offer by SMS to the customers it matches (each SMS has a STOP link)',
+        'central_payments' => 'Central payments: subscriptions, SMS top-ups and licences paid in our apps go through RehoSpace\'s Snippe key here, listed under Payments (each app also has its own switch; apps use their own Snippe while this is off)',
         'workspace' => 'RehoSpace Workspace: customers connect their own TikTok and schedule posts from /account/workspace (needs RehoSpace accounts on)',
     ];
 

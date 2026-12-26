@@ -21,3 +21,8 @@ Route::get('/account/me', \App\Http\Controllers\Api\AccountMeController::class)
 // Visits to the public site, reported by public/js/visit.js (switch "visitors"). No session on purpose.
 Route::post('/visit/open', [\App\Http\Controllers\Api\VisitController::class, 'open'])->middleware('throttle:240,1');
 Route::post('/visit/time', [\App\Http\Controllers\Api\VisitController::class, 'time'])->middleware('throttle:480,1');
+
+// Central payments: our apps send RehoSpace's own income (subscriptions, SMS, licences) through the hub.
+// Signed the same way; switch "central_payments" (status keeps answering for payments already started).
+Route::post('/payments/push', [\App\Http\Controllers\Api\HubPaymentsApiController::class, 'push'])->middleware('throttle:120,1');
+Route::post('/payments/status', [\App\Http\Controllers\Api\HubPaymentsApiController::class, 'status'])->middleware('throttle:600,1');

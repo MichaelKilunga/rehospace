@@ -91,6 +91,16 @@ return [
 
     // Google Business Profile (RehoSpace's own profile). Posting works only after Google approves
     // Business Profile API access for the project; the OAuth client is a "Web application" client.
+    // Central payments: where to tell each app "check payment X now" (signed POST {reference, status}).
+    'payments' => [
+        'apps' => [
+            'rehopos' => env('HUB_PAY_NOTIFY_REHOPOS', 'https://rehopos.com/api/hub/payments/notify'),
+            'pillpointone' => env('HUB_PAY_NOTIFY_PILLPOINTONE', 'https://pillpointone.com/api/hub/payments/notify'),
+            'pushsms' => env('HUB_PAY_NOTIFY_PUSHSMS', 'https://pushsms.rehospace.com/api/hub/payments/notify'),
+            'daycare' => env('HUB_PAY_NOTIFY_DAYCARE', 'https://daycare.rehospace.com/api/hub/payments/notify'),
+        ],
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),

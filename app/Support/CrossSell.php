@@ -16,7 +16,7 @@ final class CrossSell
     /** A new account opened from someone's invite link. Only brand-new accounts with no products count. */
     public static function noteReferral(Customer $customer, ?string $code): void
     {
-        if (! $code || ! Setting::enabled('referrals') || $customer->created_at?->lt(now()->subMinutes(30))
+        if (! $code || ! Setting::enabled('account_referrals') || $customer->created_at?->lt(now()->subMinutes(30))
             || $customer->products()->exists() || Referral::where('referred_id', $customer->id)->exists()) {
             return;
         }
@@ -30,7 +30,7 @@ final class CrossSell
     /** An app reported that a referred business pays: the one who brought them has earned SMS credits. */
     public static function maybeEarned(Customer $customer, string $productKey, string $status): void
     {
-        if ($status !== 'active' || ! Setting::enabled('referrals')) {
+        if ($status !== 'active' || ! Setting::enabled('account_referrals')) {
             return;
         }
         $r = Referral::where('referred_id', $customer->id)->where('status', 'waiting')->first();

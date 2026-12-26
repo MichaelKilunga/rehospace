@@ -222,6 +222,13 @@ class StoreController extends Controller
             app(\App\Services\ClientOrders::class)->sync($client);
         }
 
+        // Central payments from our apps (RehoPOS, PillPointOne, PushSMS, Daycare).
+        $app = \App\Models\HubPayment::where('status', 'pending')
+            ->where(fn ($q) => $q->where('reference', (string) $ref)->orWhere('gateway_reference', (string) $gateway))->first();
+        if ($app) {
+            app(\App\Services\HubPayments::class)->sync($app);
+        }
+
         return response()->json(['ok' => true]);
     }
 
