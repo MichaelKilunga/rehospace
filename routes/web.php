@@ -527,6 +527,7 @@ Route::prefix('admin')->group(function () {
         Route::post('/payments/snippe', [Admin\PaymentsController::class, 'save'])->middleware('throttle:10,10');
         Route::post('/payments/snippe/test', [Admin\PaymentsController::class, 'test'])->middleware('throttle:10,10');
         Route::post('/payments/snippe/remove', [Admin\PaymentsController::class, 'remove']);
+        Route::post('/payments/app/{payment}/check', [Admin\PaymentsController::class, 'checkApp'])->whereNumber('payment')->middleware('throttle:30,1');
 
         Route::get('/security', [Admin\SecurityController::class, 'index']);
         Route::post('/security/totp/start', [Admin\SecurityController::class, 'start']);
