@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
-use App\Http\Middleware\ConfirmSignIn;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\CustomerProduct;
@@ -36,13 +35,11 @@ class AccountController extends Controller
             $request->session()->put('ref_code', strtoupper((string) $request->query('ref')));
         }
         if (! $customer) {
-            $app = $this->app($request);
-            // Someone opening an account has no password yet: straight to the phone number.
-            $way = $request->query('way') === 'sms' || session('way') === 'sms' || ($app['new'] && $request->query('way') !== 'email') ? 'sms' : 'email';
+            $way = $request->query('way') === 'sms' || session('way') === 'sms' ? 'sms' : 'email';
 
             return $this->page($lang, $sw ? 'Ingia kwenye akaunti yako' : 'Sign in to your account',
                 $sw ? 'Akaunti moja ya RehoSpace kwa mifumo yako yote.' : 'One RehoSpace account for all your systems.',
-                view('hub.account-signin', ['sw' => $sw, 'way' => $way, 'b' => $this->base($lang), 'fromApp' => $this->fromApp($request), 'app' => $app])->render());
+                view('hub.account-signin', ['sw' => $sw, 'way' => $way, 'b' => $this->base($lang), 'fromApp' => $this->fromApp($request)])->render());
         }
         $products = $customer->products()->orderBy('product_key')->orderBy('label')->get();
         $have = $products->pluck('product_key')->all();
@@ -241,9 +238,6 @@ class AccountController extends Controller
     private function signedIn(Request $request, string $lang, Customer $customer)
     {
         $request->session()->regenerate();
-        if ($this->fromApp($request)) {
-            $request->session()->put(ConfirmSignIn::DONE, true); // they have just signed in: no second question
-        }
         $customer->forceFill(['last_login_at' => now()])->save();
         AuditLog::record('account.signed_in', 'customer '.$customer->id);
         OneSignIn::alsoFamilia($request, $customer);
@@ -275,48 +269,6 @@ class AccountController extends Controller
     private function fromApp(Request $request): bool
     {
         return str_contains((string) $request->session()->get('url.intended'), '/oauth/authorize');
-    }
-
-    /** The app someone is signing in to, by the name we gave it, and whether they came to open an account. */
-    private function app(Request $request): array
-    {
-        if (! $this->fromApp($request)) {
-            return ['name' => null, 'new' => false];
-        }
-        parse_str((string) parse_url((string) $request->session()->get('url.intended'), PHP_URL_QUERY), $q);
-        $id = is_string($q['client_id'] ?? null) ? $q['client_id'] : '';
-
-        return ['name' => rescue(fn () => app(\Laravel\Passport\ClientRepository::class)->findActive($id)?->name, null, false), 'new' => ($q['new'] ?? '') === '1'];
-    }
-
-    /** Already signed in here, and an app asked us to make sure who it is. */
-    public function continueForm(Request $request, string $lang)
-    {
-        $c = $this->customer();
-        if (! $c || ! $this->fromApp($request)) {
-            return redirect($this->base($lang).'/account');
-        }
-        $sw = $lang === 'sw';
-        $app = $this->app($request);
-        $title = $app['new'] ? ($sw ? 'Fungua akaunti' : 'Open an account') : ($sw ? 'Ingia' : 'Sign in');
-
-        return $this->page($lang, $title, $title, view('hub.account-continue', ['sw' => $sw, 'b' => $this->base($lang), 'app' => $app, 'c' => $c])->render());
-    }
-
-    public function continueAs(Request $request, string $lang)
-    {
-        if (! $this->customer() || ! $this->fromApp($request)) {
-            return redirect($this->base($lang).'/account');
-        }
-        if ($request->input('as') === 'other') {
-            OneSignIn::signOutBoth($request);
-            $request->session()->regenerate();
-
-            return redirect($this->base($lang).'/account?way=sms'); // url.intended stays: back to the app after signing in
-        }
-        $request->session()->put(ConfirmSignIn::DONE, true);
-
-        return redirect()->intended($this->base($lang).'/account');
     }
 
     private function base(string $lang): string

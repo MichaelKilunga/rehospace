@@ -1,10 +1,10 @@
 <link href="/css/hub.css?v={{ substr(md5_file(public_path('css/hub.css')), 0, 8) }}" rel="stylesheet">
 <section class="page-hero tight">
     <div class="container">
-        <h1>{{ $app['name'] ? ($app['new'] ? ($sw ? 'Fungua akaunti: ' : 'Open an account: ') : ($sw ? 'Ingia: ' : 'Sign in: ')).$app['name'] : ($sw ? 'Akaunti ya RehoSpace' : 'RehoSpace account') }}</h1>
-        <p class="lead mt-3">{{ $app['new'] ? ($sw ? 'Andika namba yako ya simu. Tutakutumia code kwa SMS.' : 'Enter your phone number. We will send you a code by SMS.') : ($fromApp
+        <h1>{{ $sw ? 'Akaunti ya RehoSpace' : 'RehoSpace account' }}</h1>
+        <p class="lead mt-3">{{ $fromApp
             ? ($sw ? 'Ingia mara moja tu, kisha urudi kwenye mfumo wako moja kwa moja.' : 'Sign in once, and you go straight back to your system.')
-            : ($sw ? 'Akaunti moja kwa mifumo yako yote ya RehoSpace: RehoPOS, PillPointOne, PushSMS na mingine.' : 'One account for all your RehoSpace systems: RehoPOS, PillPointOne, PushSMS and more.')) }}</p>
+            : ($sw ? 'Akaunti moja kwa mifumo yako yote ya RehoSpace: RehoPOS, PillPointOne, PushSMS na mingine.' : 'One account for all your RehoSpace systems: RehoPOS, PillPointOne, PushSMS and more.') }}</p>
     </div>
     @{{MOUNTAINS}}
 </section>
@@ -13,12 +13,10 @@
         @if (session('status'))<div class="alert alert-info">{{ session('status') }}</div>@endif
         @if (session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
         <div class="hub-dl">
-            @unless ($app['new'] && $way === 'sms')
             <div class="row g-2 mb-4" role="tablist">
                 <div class="col-6"><a role="tab" aria-selected="{{ $way === 'email' ? 'true' : 'false' }}" class="btn btn-lg w-100 {{ $way === 'email' ? 'btn-brand' : 'btn-outline-brand' }}" href="{{ $b }}/account"><i class="fas fa-envelope me-1"></i>{{ $sw ? 'Barua pepe' : 'Email' }}</a></div>
                 <div class="col-6"><a role="tab" aria-selected="{{ $way === 'sms' ? 'true' : 'false' }}" class="btn btn-lg w-100 {{ $way === 'sms' ? 'btn-brand' : 'btn-outline-brand' }}" href="{{ $b }}/account?way=sms"><i class="fas fa-mobile-screen me-1"></i>{{ $sw ? 'Code ya SMS' : 'SMS code' }}</a></div>
             </div>
-            @endunless
 
             @if ($way === 'email')
                 <form method="POST" action="{{ $b }}/account/password" class="hub-form">

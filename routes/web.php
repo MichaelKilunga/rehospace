@@ -198,8 +198,6 @@ foreach (['en' => '', 'sw' => '/sw'] as $lang => $pre) {
         Route::post("$pre/account/code", fn (Request $r) => app()->call([app($A), 'sendCode'], ['request' => $r, 'lang' => $lang]))->middleware('throttle:6,10');
         Route::get("$pre/account/code", fn (Request $r) => app($A)->codeForm($r, $lang));
         Route::post("$pre/account/code/confirm", fn (Request $r) => app($A)->confirm($r, $lang))->middleware('throttle:15,10');
-        Route::get("$pre/account/continue", fn (Request $r) => app($A)->continueForm($r, $lang));
-        Route::post("$pre/account/continue", fn (Request $r) => app($A)->continueAs($r, $lang));
         Route::get("$pre/account/welcome", fn (Request $r) => app($A)->welcome($r, $lang));
         Route::post("$pre/account/welcome", fn (Request $r) => app($A)->saveWelcome($r, $lang));
         Route::get("$pre/account/details", fn (Request $r) => app($A)->details($r, $lang));
