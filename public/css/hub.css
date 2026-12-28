@@ -83,3 +83,5 @@
     .topbar,.site-header,.page-hero,.site-footer,.m-bar,.wa-float,.wa-hint,.back-to-top,.no-print,.tool-cur,.tool-do,[data-add],.tool-del{display:none!important}
     .tool{border:0;box-shadow:none;padding:0}.tool-out{background:#fff;border:0}body{padding:0}
 }
+/* Signing in on a phone: the field and the button come first, not the banner. */
+@media(max-width:767px){.page-hero.tight{padding:1rem 0}.page-hero.tight h1{font-size:1.5rem;margin:0}.page-hero.tight .lead,.page-hero.tight .hero-mountains{display:none}.page-hero.tight+.section{padding:1rem 0 2.5rem}}

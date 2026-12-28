@@ -1,5 +1,5 @@
 <link href="/css/hub.css?v={{ substr(md5_file(public_path('css/hub.css')), 0, 8) }}" rel="stylesheet">
-<section class="page-hero">
+<section class="page-hero tight">
     <div class="container">
         <h1>{{ $sw ? 'Karibu RehoSpace!' : 'Welcome to RehoSpace!' }}</h1>
         <p class="lead mt-3">{{ $sw ? 'Akaunti yako iko tayari. Tuambie jina lako tukutambue.' : 'Your account is ready. Tell us your name so we know you.' }}</p>

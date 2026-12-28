@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\CountVisit::class);
+        $middleware->appendToGroup('web', \App\Http\Middleware\ConfirmSignIn::class);
         $middleware->alias(['admin' => \App\Http\Middleware\AdminAccess::class]);
         // "Sign in with RehoSpace" (/oauth/authorize) sends a signed-out customer to the account sign-in page,
         // in Swahili unless the app asks for English (ui_locales=en). After signing in they go back to the app.
