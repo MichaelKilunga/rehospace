@@ -44,7 +44,7 @@ class AccountController extends Controller
         $products = $customer->products()->orderBy('product_key')->orderBy('label')->get();
         $have = $products->pluck('product_key')->all();
         $offers = \App\Models\Offer::forCustomer($customer, $products);
-        $more = $customer->hide_more ? [] : array_filter(CustomerProduct::MORE, fn ($m, $k) => ! array_intersect($m[0], $have) && ! $offers->contains('product_key', $k), ARRAY_FILTER_USE_BOTH);
+        $more = $customer->hide_more ? [] : array_filter(CustomerProduct::MORE, fn ($m, $k) => ($k !== 'pango' || Setting::enabled('pango')) && ! array_intersect($m[0], $have) && ! $offers->contains('product_key', $k), ARRAY_FILTER_USE_BOTH);
         $bundles = Setting::enabled('bundles') ? \App\Models\Bundle::where('active', true)->get()->filter(fn ($x) => array_diff($x->products, $have))->values() : collect();
         $invite = Setting::enabled('account_referrals') ? ['code' => $customer->refCode(), 'credits' => (int) Setting::get('referrals.credits', 0)] : null;
         $news = rescue(fn () => Setting::enabled('blog')

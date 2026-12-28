@@ -56,6 +56,7 @@ class Setting extends Model
         'account_referrals' => 'Account referrals: customers share an invite link; when the business they bring starts paying, they earn SMS credits (amount in Admin > Offers)',
         'offer_sms' => 'Offer SMS: staff can send an offer by SMS to the customers it matches (each SMS has a STOP link)',
         'central_payments' => 'Central payments: subscriptions, SMS top-ups and licences paid in our apps go through RehoSpace\'s Snippe key here, listed under Payments (each app also has its own switch; apps use their own Snippe while this is off)',
+        'pango' => 'Pango (rent reminders, pango.rehospace.com): shown on the account page, the workspace and the digital payments check. Turn on when Pango is open to everyone',
         'workspace' => 'RehoSpace Workspace: customers connect their own TikTok and schedule posts from /account/workspace (needs RehoSpace accounts on)',
     ];
 

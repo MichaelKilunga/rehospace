@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** One payment of RehoSpace's own income, started by an app and taken by the hub (see App\Services\HubPayments). */
 class HubPayment extends Model
 {
-    public const APPS = ['rehopos' => 'RehoPOS', 'pillpointone' => 'PillPointOne', 'pushsms' => 'PushSMS', 'daycare' => 'Daycare'];
+    public const APPS = ['rehopos' => 'RehoPOS', 'pillpointone' => 'PillPointOne', 'pushsms' => 'PushSMS', 'daycare' => 'Daycare', 'pango' => 'Pango'];
 
     public const KINDS = ['subscription' => 'Subscription', 'sms' => 'SMS top-up', 'wallet' => 'Wallet top-up', 'licence' => 'Licence'];
 

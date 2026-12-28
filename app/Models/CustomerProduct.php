@@ -21,6 +21,7 @@ class CustomerProduct extends Model
         'pushsms' => 'PushSMS',
         'daycare' => 'DaycareMIS',
         'afyadigito' => 'AfyaDigito',
+        'pango' => 'Pango',
         'workspace' => 'RehoSpace Workspace',
     ];
 
@@ -35,6 +36,7 @@ class CustomerProduct extends Model
         'pillpointone' => [['pillpointone', 'pms_offline'], 'Mfumo wa duka la dawa: dawa, muda wa kuisha na mauzo.', 'For pharmacies: medicines, expiry dates and sales.', 'https://pillpointone.com'],
         'pushsms' => [['pushsms'], 'Tuma SMS kwa wateja wako wote kwa jina la biashara yako.', 'Send SMS to all your customers under your business name.', 'https://pushsms.rehospace.com'],
         'daycare' => [['daycare'], 'Daycare na shule za awali: watoto, ada na wazazi.', 'Daycares and nursery schools: children, fees and parents.', 'https://daycare.rehospace.com'],
+        'pango' => [['pango'], 'Wapangaji wanakumbushwa kodi kwa SMS, nawe unajua nani amelipa.', 'Tenants are reminded of rent by SMS, and you know who has paid.', 'https://pango.rehospace.com'],
     ];
 
     /** Ends within this many days: the tile says so and offers "Lipia". */

@@ -98,6 +98,7 @@ return [
             'pillpointone' => env('HUB_PAY_NOTIFY_PILLPOINTONE', 'https://pillpointone.com/api/hub/payments/notify'),
             'pushsms' => env('HUB_PAY_NOTIFY_PUSHSMS', 'https://pushsms.rehospace.com/api/hub/payments/notify'),
             'daycare' => env('HUB_PAY_NOTIFY_DAYCARE', 'https://daycare.rehospace.com/api/hub/payments/notify'),
+            'pango' => env('HUB_PAY_NOTIFY_PANGO', 'https://pango.rehospace.com/api/hub/payments/notify'),
         ],
     ],
 

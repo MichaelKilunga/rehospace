@@ -56,6 +56,10 @@
             <a class="small" href="{{ $b }}/account/workspace/tiktok/connect">{{ $sw ? '+ Unganisha akaunti nyingine ya TikTok' : '+ Connect another TikTok account' }}</a>
         @endif
 
+        @if (\App\Models\Setting::enabled('pango'))
+            <a class="hub-dl d-flex align-items-center gap-3 mt-4 text-decoration-none" href="https://pango.rehospace.com"><i class="fas fa-house fa-lg"></i><span><strong class="d-block">Pango</strong>{{ $sw ? 'Kumbusho la kodi kwa SMS' : 'Rent reminders by SMS' }}</span></a>
+        @endif
+
         <h2 class="h4 mt-5 mb-3">{{ $sw ? 'Zinazokuja' : 'Coming up' }}</h2>
         @forelse ($upcoming as $p)
             @include('hub.workspace-post-row', ['p' => $p])

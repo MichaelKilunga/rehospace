@@ -16,6 +16,8 @@
             $sw ? 'RehoPOS inaandika kila mauzo, inatoa risiti na kukuonyesha faida ya siku, hata mtandao ukikatika. Tuzungumze uone kama inaufaa mgahawa au hoteli yako.' : 'RehoPOS records every sale, gives a receipt and shows the day\'s profit, even when the internet is down. Talk to us to see if it fits your restaurant or hotel.', ...$call],
         'venue' => ['fa-calendar-check', $sw ? 'Jua nani amelipa na nani bado' : 'Know who has paid and who has not',
             $sw ? 'Tunatengeneza mfumo wa kupokea malipo ya ukumbi au uanachama kwa simu, wenye risiti na orodha ya waliolipa.' : 'We build systems that take venue or membership payments by phone, with receipts and a list of who has paid.', ...$call],
+        'rent' => ['fa-house', $sw ? 'Jua nani amelipa kodi na nani bado' : 'Know who has paid rent and who has not',
+            $sw ? 'Pango inawakumbusha wapangaji kwa SMS, inaandaa mikataba na inakuonyesha faida ya kila mwezi.' : 'Pango reminds tenants by SMS, prepares contracts and shows your profit every month.', 'https://pango.rehospace.com', $sw ? 'Fungua Pango' : 'Open Pango'],
         'custom' => ['fa-diagram-project', $sw ? 'Mfumo unaofuata kazi yako' : 'A system that fits your work',
             $sw ? 'Tueleze unavyopokea malipo leo. Tutakushauri njia rahisi ya kuanza, hata kama ni Lipa Namba na kumbukumbu nzuri tu kwa sasa.' : 'Tell us how you take payments today. We will suggest the simplest way to start, even if that is only a pay number and good records for now.', ...$call],
         'shop' => ['fa-store', $sw ? 'Jua duka lako limeingiza nini leo' : 'Know what your shop made today',

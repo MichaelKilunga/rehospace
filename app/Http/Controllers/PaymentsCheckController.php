@@ -23,10 +23,15 @@ class PaymentsCheckController extends Controller
         $desc = $sw ? 'Tangazo la Serikali Na. 158C linataka ada za shule, hoteli, migahawa, kodi za nyumba na malipo mengine yapokelewe kidijitali. Angalia kama linakuhusu na cha kufanya.'
             : 'Government Notice 158C requires school fees, hotels, restaurants, rent and other payments to be electronic. Check whether it applies to you and what to do.';
 
+        $answer = PaymentRules::answer($kind, $pick('ni'));
+        if ($answer && $kind === 'kodi' && Setting::enabled('pango')) {
+            $answer['offer'] = 'rent';
+        }
+
         $res = SitePage::response($lang, $sw ? 'malipo-kidijitali' : 'digital-payments', $title, $desc, view('hub.payments-check', [
             'sw' => $sw,
             'kind' => $kind,
-            'answer' => PaymentRules::answer($kind, $pick('ni')),
+            'answer' => $answer,
             'late' => now('Africa/Dar_es_Salaam')->toDateString() > PaymentRules::DEADLINE,
         ])->render(), ['en' => '/digital-payments', 'sw' => '/sw/malipo-kidijitali']);
 

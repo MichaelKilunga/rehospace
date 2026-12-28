@@ -13,7 +13,7 @@ class Lead extends Model
     /** Where a visitor can leave a number. */
     public const SOURCES = ['blog', 'share', 'contact', 'agent', 'kit', 'talent', 'payments', 'solution', 'tool', 'video'];
 
-    public const PRODUCT_NAMES = ['rehopos' => 'RehoPOS', 'pillpointone' => 'PillPointOne', 'daycare' => 'DaycareMIS', 'pushsms' => 'PushSMS'];
+    public const PRODUCT_NAMES = ['rehopos' => 'RehoPOS', 'pillpointone' => 'PillPointOne', 'daycare' => 'DaycareMIS', 'pushsms' => 'PushSMS', 'pango' => 'Pango'];
 
     /** Follow-up SMS go out this many days after the request. */
     public const FOLLOWUP_DAYS = [1, 3, 7];
