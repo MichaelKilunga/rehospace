@@ -20,7 +20,7 @@ class CustomerProduct extends Model
         'pms_offline' => 'PillPointOne (offline)',
         'pushsms' => 'PushSMS',
         'daycare' => 'DaycareMIS',
-        'afyadigito' => 'AfyaDigito',
+        'afyadigito' => 'TeleHealth', // renamed from AfyaDigito 1 Jan 2027; the key stays
         'pango' => 'Pango',
         'workspace' => 'RehoSpace Workspace',
     ];
