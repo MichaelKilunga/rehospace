@@ -9,6 +9,9 @@
 </section>
 <section class="section">
     <div class="container">
+        @if ($product === 'rehopos')
+            <div class="row mb-5">@include('hub.phone-app')</div>
+        @endif
         <div class="row g-5">
             <div class="col-lg-6">
                 <div class="hub-dl">

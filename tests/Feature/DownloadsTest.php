@@ -43,6 +43,18 @@ class DownloadsTest extends TestCase
             ->assertSee('name="p" value="tiktok"', false);
     }
 
+    public function test_the_phone_app_is_offered_only_when_switched_on(): void
+    {
+        foreach (['/download', '/sw/download', '/download/rehopos'] as $page) {
+            $this->get($page)->assertOk()->assertDontSee('rehopos.com/app', false);
+        }
+        Setting::put('switch.rehopos_app', '1');
+        foreach (['/download', '/sw/download', '/download/rehopos'] as $page) {
+            $this->get($page)->assertOk()->assertSee('href="https://rehopos.com/app"', false);
+        }
+        $this->get('/download/pillpointone')->assertDontSee('rehopos.com/app', false);
+    }
+
     public function test_giving_name_and_phone_creates_a_code_lead_and_sms(): void
     {
         Setting::put('switch.downloads', '1');

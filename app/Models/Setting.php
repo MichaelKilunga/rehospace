@@ -19,6 +19,7 @@ class Setting extends Model
     public const SWITCHES = [
         'blog' => 'Blog and share pages',
         'downloads' => 'Public downloads',
+        'rehopos_app' => 'RehoPOS phone app: show the Android app on the download pages (the file itself is on rehopos.com/app)',
         'tracking' => 'Click tracking (/go)',
         'visitors' => 'Visitors report: count visits to the website with their place, source, pages and time (see Visitors)',
         'poster' => 'Auto-poster',

@@ -10,6 +10,7 @@
 <section class="section">
     <div class="container">
         <div class="row g-4">
+            @include('hub.phone-app')
             @foreach ($apps as $key => $app)
                 <div class="col-md-6">
                     <div class="hub-dl">
