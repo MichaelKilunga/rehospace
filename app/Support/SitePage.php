@@ -164,6 +164,8 @@ class SitePage
                 ? '<a href="'.$b.'/familia" class="btn btn-sm nav-login"><i class="fas '.($member ? 'fa-user-circle' : 'fa-sign-in-alt').' me-1"></i>'
                     .($member ? ($sw ? 'Akaunti' : 'Account') : ($sw ? 'Ingia' : 'Sign in')).'</a>'
                 : ''),
+            // "Resources" ("Jifunze"): blog, videos, tools and learning, each only while its switch is on. No menu at all when none is.
+            '{{NAV_RESOURCES}}' => self::resourcesMenu($lang, $on),
             '{{JOIN_BAND}}' => $familia
                 ? '<div class="join-band"><p><strong>'.($sw ? 'Jiunge na Familia ya RehoSpace' : 'Join the RehoSpace Family').'</strong>'
                     .($sw ? 'Habari, ofa na mafunzo kwa SMS. Acha wakati wowote.' : 'News, offers and learning by SMS. Stop any time.').'</p>'
@@ -183,9 +185,9 @@ class SitePage
             '{{TOOLS_BAND}}' => $on('tools')
                 ? '<a class="notice-band alt" href="'.($sw ? '/sw/zana' : '/tools').'"><i class="fas fa-calculator"></i><span><strong>'.($sw ? 'Zana za bure kwa biashara yako.' : 'Free tools for your business.').'</strong> '.($sw ? 'Faida, risiti, kodi, ada na SMS. Bila kujisajili.' : 'Profit, receipts, tax, fees and SMS. No sign-up.').'</span><i class="fas fa-arrow-right"></i></a>' : '',
             '{{NAV_TOOLS}}' => $on('tools')
-                ? '<li><a class="dropdown-item" href="'.($sw ? '/sw/zana' : '/tools').'"><i class="fas fa-calculator"></i>'.($sw ? 'Zana za bure' : 'Free tools').'</a></li>' : '',
-            '{{FOOT_EXTRA}}' => ($on('tools') ? '<li><a href="'.($sw ? '/sw/zana' : '/tools').'"><i class="fas fa-angle-right"></i>'.($sw ? 'Zana za Bure' : 'Free Tools').'</a></li>' : '')
-                .($on('videos') && rescue(fn () => \App\Http\Controllers\VideoController::any(), false, false) ? '<li><a href="'.$b.'/videos"><i class="fas fa-angle-right"></i>'.($sw ? 'Video' : 'Videos').'</a></li>' : ''),
+                ? '<a class="dropdown-item" href="'.($sw ? '/sw/zana' : '/tools').'"><i class="fas fa-calculator"></i>'.($sw ? 'Zana za bure' : 'Free tools').'<small>'.($sw ? 'Faida, risiti, kodi na zaidi' : 'Profit, receipts, tax and more').'</small></a>' : '',
+            '{{FOOT_EXTRA}}' => ($on('tools') ? '<li><a href="'.($sw ? '/sw/zana' : '/tools').'">'.($sw ? 'Zana za Bure' : 'Free Tools').'</a></li>' : '')
+                .($on('videos') && rescue(fn () => \App\Http\Controllers\VideoController::any(), false, false) ? '<li><a href="'.$b.'/videos">'.($sw ? 'Video' : 'Videos').'</a></li>' : ''),
             '{{TITLE}}' => $title,
             '{{DESC}}' => $desc,
             '{{PAGE}}' => "$page.html",
@@ -227,6 +229,29 @@ class SitePage
         }
 
         return $out;
+    }
+
+    /** The "Resources" menu (Swahili "Jifunze"): only the parts whose switch is on; empty when none is. */
+    private static function resourcesMenu(string $lang, \Closure $on): string
+    {
+        $sw = $lang === 'sw';
+        $b = $sw ? '/sw' : '';
+        $items = array_filter([
+            $on('blog') ? [$b.'/blog', 'fa-newspaper', $sw ? 'Blogu' : 'Blog', $sw ? 'Makala kwa wafanyabiashara' : 'Articles for business owners'] : null,
+            $on('videos') && rescue(fn () => \App\Http\Controllers\VideoController::any(), false, false)
+                ? [$b.'/videos', 'fa-circle-play', 'Video'.($sw ? '' : 's'), $sw ? 'Video fupi za jinsi ya kufanya' : 'Short how-to videos'] : null,
+            $on('learning') ? [$b.'/learn', 'fa-book-open-reader', $sw ? 'Masomo ya bure' : 'Free lessons', $sw ? 'Kozi fupi kwa SMS na mtandaoni' : 'Short courses by SMS and online'] : null,
+            $on('academy') ? [$b.'/academy', 'fa-laptop-code', 'Reho Academy', $sw ? 'Kompyuta na programming, darasa kila wiki' : 'Computer and programming classes, live every week'] : null,
+            $on('store') ? [$b.'/store', 'fa-book', $sw ? 'Duka la mafunzo' : 'Learning store', $sw ? 'Vitabu, workbook na vipindi' : 'E-books, workbooks and sessions'] : null,
+            $on('subscribers') ? [$b.'/join', 'fa-user-plus', $sw ? 'Familia ya RehoSpace' : 'The RehoSpace Family', $sw ? 'Habari na ofa kwa SMS, bure' : 'News and offers by SMS, free'] : null,
+        ]);
+        if (! $items) {
+            return '';
+        }
+        $links = implode('', array_map(fn ($i) => '<a class="dropdown-item" href="'.$i[0].'"><i class="fas '.$i[1].'"></i>'.$i[2].'<small>'.$i[3].'</small></a>', $items));
+
+        return '<div class="nav-item dropdown"><a href="'.$items[array_key_first($items)][0].'" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">'
+            .($sw ? 'Jifunze' : 'Resources').'</a><div class="dropdown-menu mega-menu mega-resources">'.$links.'</div></div>';
     }
 
     /** Swap the site-wide OG/Twitter image and type for a page's own. */

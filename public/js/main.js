@@ -151,6 +151,11 @@
     // Current year in footer
     document.querySelectorAll("[data-year]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
 
+    // Phones: the footer's link lists start folded, so the footer stays short.
+    if (window.matchMedia && window.matchMedia("(max-width: 767.98px)").matches) {
+        document.querySelectorAll(".foot-col[open]").forEach(function (d) { d.removeAttribute("open"); });
+    }
+
     // Agent application form (/agents): posted to the hub, thank-you note shown in place
     document.querySelectorAll("[data-lead-form]").forEach(function (f) {
         var box = f.parentNode;

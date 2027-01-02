@@ -114,12 +114,12 @@ class WebsiteEditorTest extends TestCase
         $this->withSession($this->owner);
         $head = SitePage::file('en', '_head');
         $this->post('/admin/website/en/_head', ['html' => str_replace('</body>', '', $head).'<!-- x -->', 'action' => 'draft']);
-        $edited = str_replace('{{NAV_BLOG}}', '{{NAV_BLOG}}<span>New menu word</span>', $head);
+        $edited = str_replace('{{NAV_RESOURCES}}', '{{NAV_RESOURCES}}<span>New menu word</span>', $head);
         $this->post('/admin/website/en/_head', ['html' => $edited, 'action' => 'publish'])->assertSessionHas('status');
         $this->get('/about')->assertSee('New menu word');
         $this->get('/sw/about')->assertDontSee('New menu word');
 
-        $this->post('/admin/website/en/_head', ['html' => str_replace('{{NAV_BLOG}}', '', $head), 'action' => 'publish'])->assertSessionHas('check_warnings');
+        $this->post('/admin/website/en/_head', ['html' => str_replace('{{NAV_RESOURCES}}', '', $head), 'action' => 'publish'])->assertSessionHas('check_warnings');
     }
 
     public function test_hidden_page_answers_404_and_leaves_the_sitemap(): void

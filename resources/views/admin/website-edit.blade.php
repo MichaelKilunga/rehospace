@@ -37,7 +37,7 @@
         <label for="w-desc">Description (shown under the title on Google)</label>
         <textarea id="w-desc" name="description" rows="2" maxlength="400" @disabled(! $canEdit)>{{ old('description', $description) }}</textarea>
     @else
-        <p class="muted small">This part is on every page. Words in double curly brackets, like <code>&#123;&#123;BASE&#125;&#125;</code> and <code>&#123;&#123;NAV_BLOG&#125;&#125;</code>, are filled in by the site: keep them.</p>
+        <p class="muted small">This part is on every page. Words in double curly brackets, like <code>&#123;&#123;BASE&#125;&#125;</code> and <code>&#123;&#123;NAV_RESOURCES&#125;&#125;</code>, are filled in by the site: keep them.</p>
     @endif
     <label for="w-html">HTML</label>
     <textarea id="w-html" name="html" rows="30" spellcheck="false" @disabled(! $canEdit)>{{ old('html', $html) }}</textarea>

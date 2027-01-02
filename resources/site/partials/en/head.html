@@ -67,25 +67,7 @@
 </head>
 
 <body>
-    <!-- Topbar -->
-    <div class="topbar py-2 d-none d-md-block">
-        <div class="container d-flex justify-content-between align-items-center">
-            <div class="d-flex gap-4">
-                <span class="tb-address"><i class="fas fa-location-dot me-2"></i>Kihonda Mizani, Morogoro, Tanzania</span>
-                <a href="tel:+255745814072"><i class="fas fa-phone me-2"></i>+255 745 814 072</a>                <a href="mailto:info@rehospace.com"><i class="fas fa-envelope me-2"></i>info@rehospace.com</a>
-                <span class="tb-hours"><i class="fas fa-clock me-2"></i>Mon – Sat: 8:00 AM – 6:00 PM</span>
-            </div>
-            <div class="social">
-                <a href="https://www.facebook.com/rehospace" target="_blank" rel="noopener" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-                <a href="https://www.instagram.com/rehospace" target="_blank" rel="noopener" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-                <a href="https://www.tiktok.com/@rehospace" target="_blank" rel="noopener" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
-                <a href="https://www.youtube.com/@rehospace" target="_blank" rel="noopener" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
-                <a href="https://www.linkedin.com/company/rehospace" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Header / Navigation -->
+    <!-- Header / Navigation: five menus, the language, sign-in and one main action -->
     <header class="site-header">
         <div class="container">
             <nav class="navbar navbar-expand-lg" aria-label="Main navigation">
@@ -93,42 +75,67 @@
                     <img src="{{BASE}}img/logo-icon.webp" width="96" height="44" alt="RehoSpace mountain mark">
                     <span class="brand-text">RehoSpace<small>Enhancing Life Digitally</small></span>
                 </a>
-                {{NAV_LOGIN}}
+                <div class="nav-end">
+                    <a href="{{ALT_URL}}" hreflang="sw" lang="sw" class="lang-switch" title="Soma kwa Kiswahili"><i class="fas fa-globe"></i>SW</a>
+                    {{NAV_LOGIN}}
+                </div>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="mainNav">
                     <div class="navbar-nav mx-auto">
-                        <div class="nav-item dropdown">
-                            <a href="products.html" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">Products</a>
-                            <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" href="products.html"><i class="fas fa-layer-group"></i>All products</a></li>
-                                <li><a class="dropdown-item" href="products.html#pillpointone"><i class="fas fa-prescription-bottle-medical"></i>PillPointOne<small>Pharmacy system</small></a></li>
-                                <li><a class="dropdown-item" href="products.html#rehopos"><i class="fas fa-cash-register"></i>RehoPOS<small>Shop sales &amp; stock</small></a></li>
-                                <li><a class="dropdown-item" href="products.html#daycaremis"><i class="fas fa-children"></i>DaycareMIS<small>Daycare &amp; school</small></a></li>
-                                <li><a class="dropdown-item" href="products.html#pushsms"><i class="fas fa-comment-sms"></i>PushSMS<small>Bulk SMS &amp; forms</small></a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="/download"><i class="fas fa-download"></i>Download free apps</a></li>
-                                {{NAV_TOOLS}}
-                            </ul>
+                        <div class="nav-item dropdown mega">
+                            <a href="/solutions" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">Solutions</a>
+                            <div class="dropdown-menu mega-menu">
+                                <p class="mega-title">What business do you run?</p>
+                                <div class="mega-grid">
+                                    <a class="dropdown-item" href="/solutions/pharmacy"><i class="fas fa-prescription-bottle-medical"></i>Pharmacy<small>Stock, expiry dates and profit</small></a>
+                                    <a class="dropdown-item" href="/solutions/shop"><i class="fas fa-store"></i>Shop or supermarket<small>Sales, stock and debts</small></a>
+                                    <a class="dropdown-item" href="/solutions/hardware"><i class="fas fa-screwdriver-wrench"></i>Hardware shop<small>By the bag, the kilo or the piece</small></a>
+                                    <a class="dropdown-item" href="/solutions/agro-dealer"><i class="fas fa-seedling"></i>Agro-dealer<small>Seed, fertiliser and the season</small></a>
+                                    <a class="dropdown-item" href="/solutions/school"><i class="fas fa-school"></i>School or daycare<small>Fees, attendance, SMS to parents</small></a>
+                                    <a class="dropdown-item" href="/solutions/restaurant"><i class="fas fa-utensils"></i>Restaurant or cafe<small>Every sale and the day's profit</small></a>
+                                    <a class="dropdown-item" href="/solutions/church-sacco"><i class="fas fa-people-group"></i>Church, mosque, SACCOS<small>One SMS reaches every member</small></a>
+                                    <a class="dropdown-item" href="/solutions/clinic"><i class="fas fa-house-medical"></i>Clinic<small>Pharmacy stock and SMS reminders</small></a>
+                                </div>
+                                <div class="mega-foot">
+                                    <a href="/solutions">See all solutions <i class="fas fa-arrow-right"></i></a>
+                                    <a href="services.html">Something else? We build it for you <i class="fas fa-arrow-right"></i></a>
+                                </div>
+                            </div>
                         </div>
-                        <a href="/solutions" class="nav-item nav-link">For your business</a>
+                        <div class="nav-item dropdown mega">
+                            <a href="products.html" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">Products</a>
+                            <div class="dropdown-menu mega-menu mega-products">
+                                <div class="mega-grid two">
+                                    <a class="dropdown-item" href="products.html#pillpointone"><i class="fas fa-prescription-bottle-medical"></i>PillPointOne<small>Pharmacy system</small></a>
+                                    <a class="dropdown-item" href="products.html#rehopos"><i class="fas fa-cash-register"></i>RehoPOS<small>Shop sales &amp; stock</small></a>
+                                    <a class="dropdown-item" href="products.html#daycaremis"><i class="fas fa-children"></i>DaycareMIS<small>Daycare &amp; school</small></a>
+                                    <a class="dropdown-item" href="products.html#pushsms"><i class="fas fa-comment-sms"></i>PushSMS<small>Bulk SMS &amp; forms</small></a>
+                                </div>
+                                <div class="mega-side">
+                                    <p class="mega-title">Try before you pay</p>
+                                    <a class="dropdown-item" href="/download"><i class="fas fa-download"></i>Download free apps<small>Work without internet</small></a>
+                                    {{NAV_TOOLS}}
+                                    <a class="dropdown-item" href="products.html"><i class="fas fa-layer-group"></i>All products<small>Prices and what each one does</small></a>
+                                </div>
+                            </div>
+                        </div>
                         <a href="services.html" class="nav-item nav-link">Services</a>
-                        {{NAV_BLOG}}
+                        {{NAV_RESOURCES}}
                         <div class="nav-item dropdown">
                             <a href="about.html" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">Company</a>
-                            <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" href="about.html"><i class="fas fa-mountain"></i>About us</a></li>
-                                <li><a class="dropdown-item" href="careers.html"><i class="fas fa-graduation-cap"></i>Careers &amp; training</a></li>
-                                <li><a class="dropdown-item" href="agents.html"><i class="fas fa-handshake"></i>Become an agent</a></li>
-                                <li><a class="dropdown-item" href="contact.html"><i class="fas fa-phone"></i>Contact</a></li>
-                            </ul>
+                            <div class="dropdown-menu mega-menu mega-company">
+                                <a class="dropdown-item" href="about.html"><i class="fas fa-mountain"></i>About us</a>
+                                <a class="dropdown-item" href="careers.html"><i class="fas fa-graduation-cap"></i>Careers &amp; training</a>
+                                <a class="dropdown-item" href="agents.html"><i class="fas fa-handshake"></i>Become an agent</a>
+                                <a class="dropdown-item" href="contact.html"><i class="fas fa-location-dot"></i>Contact &amp; directions</a>
+                                <div class="mega-call">
+                                    <a href="tel:+255745814072"><i class="fas fa-phone"></i>+255 745 814 072</a>
+                                    <small>Mon – Sat, 8:00 – 18:00</small>
+                                </div>
+                            </div>
                         </div>
-                        {{NAV_FAMILIA}}
-                    </div>
-                    <div class="nav-cta mt-3 mt-lg-0">
-                        <a href="{{ALT_URL}}" hreflang="sw" lang="sw" class="lang-switch" title="Soma kwa Kiswahili"><i class="fas fa-globe"></i>SW</a>
-                        <a href="https://wa.me/255745814072?text=Hello%20RehoSpace%2C%20I%20would%20like%20to%20book%20a%20free%20demo." target="_blank" rel="noopener" class="btn btn-brand btn-sm"><i class="fab fa-whatsapp me-2"></i>Free demo</a>
                     </div>
                 </div>
             </nav>

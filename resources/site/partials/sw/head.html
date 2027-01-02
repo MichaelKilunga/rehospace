@@ -67,25 +67,7 @@
 </head>
 
 <body>
-    <!-- Topbar -->
-    <div class="topbar py-2 d-none d-md-block">
-        <div class="container d-flex justify-content-between align-items-center">
-            <div class="d-flex gap-4">
-                <span class="tb-address"><i class="fas fa-location-dot me-2"></i>Kihonda Mizani, Morogoro, Tanzania</span>
-                <a href="tel:+255745814072"><i class="fas fa-phone me-2"></i>+255 745 814 072</a>                <a href="mailto:info@rehospace.com"><i class="fas fa-envelope me-2"></i>info@rehospace.com</a>
-                <span class="tb-hours"><i class="fas fa-clock me-2"></i>Jumatatu – Jumamosi: 8:00 asubuhi – 6:00 jioni</span>
-            </div>
-            <div class="social">
-                <a href="https://www.facebook.com/rehospace" target="_blank" rel="noopener" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-                <a href="https://www.instagram.com/rehospace" target="_blank" rel="noopener" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-                <a href="https://www.tiktok.com/@rehospace" target="_blank" rel="noopener" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
-                <a href="https://www.youtube.com/@rehospace" target="_blank" rel="noopener" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
-                <a href="https://www.linkedin.com/company/rehospace" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Header / Navigation -->
+    <!-- Header / Navigation: menyu tano, lugha, kuingia na hatua moja kuu -->
     <header class="site-header">
         <div class="container">
             <nav class="navbar navbar-expand-lg" aria-label="Menyu kuu">
@@ -93,42 +75,67 @@
                     <img src="{{BASE}}img/logo-icon.webp" width="96" height="44" alt="Alama ya mlima ya RehoSpace">
                     <span class="brand-text">RehoSpace<small>Enhancing Life Digitally</small></span>
                 </a>
-                {{NAV_LOGIN}}
+                <div class="nav-end">
+                    <a href="{{ALT_URL}}" hreflang="en" lang="en" class="lang-switch" title="Read in English"><i class="fas fa-globe"></i>EN</a>
+                    {{NAV_LOGIN}}
+                </div>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Fungua menyu">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="mainNav">
                     <div class="navbar-nav mx-auto">
-                        <div class="nav-item dropdown">
-                            <a href="products.html" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">Bidhaa</a>
-                            <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" href="products.html"><i class="fas fa-layer-group"></i>Bidhaa zote</a></li>
-                                <li><a class="dropdown-item" href="products.html#pillpointone"><i class="fas fa-prescription-bottle-medical"></i>PillPointOne<small>Mfumo wa duka la dawa</small></a></li>
-                                <li><a class="dropdown-item" href="products.html#rehopos"><i class="fas fa-cash-register"></i>RehoPOS<small>Mauzo na stoo ya duka</small></a></li>
-                                <li><a class="dropdown-item" href="products.html#daycaremis"><i class="fas fa-children"></i>DaycareMIS<small>Daycare na shule</small></a></li>
-                                <li><a class="dropdown-item" href="products.html#pushsms"><i class="fas fa-comment-sms"></i>PushSMS<small>SMS kwa wingi na fomu</small></a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="/sw/download"><i class="fas fa-download"></i>Pakua mifumo bure</a></li>
-                                {{NAV_TOOLS}}
-                            </ul>
+                        <div class="nav-item dropdown mega">
+                            <a href="/sw/suluhisho" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">Suluhisho</a>
+                            <div class="dropdown-menu mega-menu">
+                                <p class="mega-title">Unafanya biashara gani?</p>
+                                <div class="mega-grid">
+                                    <a class="dropdown-item" href="/sw/suluhisho/duka-la-dawa"><i class="fas fa-prescription-bottle-medical"></i>Duka la dawa<small>Stoo, expiry na faida</small></a>
+                                    <a class="dropdown-item" href="/sw/suluhisho/duka"><i class="fas fa-store"></i>Duka au supermarket<small>Mauzo, stoo na madeni</small></a>
+                                    <a class="dropdown-item" href="/sw/suluhisho/hardware"><i class="fas fa-screwdriver-wrench"></i>Duka la hardware<small>Kwa mfuko, kwa kilo au kwa kipande</small></a>
+                                    <a class="dropdown-item" href="/sw/suluhisho/pembejeo"><i class="fas fa-seedling"></i>Pembejeo za kilimo<small>Mbegu, mbolea na msimu</small></a>
+                                    <a class="dropdown-item" href="/sw/suluhisho/shule"><i class="fas fa-school"></i>Shule au daycare<small>Ada, mahudhurio na SMS kwa wazazi</small></a>
+                                    <a class="dropdown-item" href="/sw/suluhisho/mgahawa"><i class="fas fa-utensils"></i>Mgahawa au cafe<small>Kila mauzo na faida ya siku</small></a>
+                                    <a class="dropdown-item" href="/sw/suluhisho/taasisi"><i class="fas fa-people-group"></i>Kanisa, msikiti, SACCOS<small>SMS moja inawafikia wanachama wote</small></a>
+                                    <a class="dropdown-item" href="/sw/suluhisho/kliniki"><i class="fas fa-house-medical"></i>Kliniki<small>Dawa za kliniki na vikumbusho vya SMS</small></a>
+                                </div>
+                                <div class="mega-foot">
+                                    <a href="/sw/suluhisho">Ona suluhisho zote <i class="fas fa-arrow-right"></i></a>
+                                    <a href="services.html">Unahitaji kitu kingine? Tunakutengenezea <i class="fas fa-arrow-right"></i></a>
+                                </div>
+                            </div>
                         </div>
-                        <a href="/sw/suluhisho" class="nav-item nav-link">Kwa biashara yako</a>
+                        <div class="nav-item dropdown mega">
+                            <a href="products.html" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">Bidhaa</a>
+                            <div class="dropdown-menu mega-menu mega-products">
+                                <div class="mega-grid two">
+                                    <a class="dropdown-item" href="products.html#pillpointone"><i class="fas fa-prescription-bottle-medical"></i>PillPointOne<small>Mfumo wa duka la dawa</small></a>
+                                    <a class="dropdown-item" href="products.html#rehopos"><i class="fas fa-cash-register"></i>RehoPOS<small>Mauzo na stoo ya duka</small></a>
+                                    <a class="dropdown-item" href="products.html#daycaremis"><i class="fas fa-children"></i>DaycareMIS<small>Daycare na shule</small></a>
+                                    <a class="dropdown-item" href="products.html#pushsms"><i class="fas fa-comment-sms"></i>PushSMS<small>SMS kwa wingi na fomu</small></a>
+                                </div>
+                                <div class="mega-side">
+                                    <p class="mega-title">Jaribu kabla ya kulipa</p>
+                                    <a class="dropdown-item" href="/sw/download"><i class="fas fa-download"></i>Pakua mifumo bure<small>Inafanya kazi bila intaneti</small></a>
+                                    {{NAV_TOOLS}}
+                                    <a class="dropdown-item" href="products.html"><i class="fas fa-layer-group"></i>Bidhaa zote<small>Bei na kazi ya kila mfumo</small></a>
+                                </div>
+                            </div>
+                        </div>
                         <a href="services.html" class="nav-item nav-link">Huduma</a>
-                        {{NAV_BLOG}}
+                        {{NAV_RESOURCES}}
                         <div class="nav-item dropdown">
                             <a href="about.html" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">Kampuni</a>
-                            <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" href="about.html"><i class="fas fa-mountain"></i>Kuhusu sisi</a></li>
-                                <li><a class="dropdown-item" href="careers.html"><i class="fas fa-graduation-cap"></i>Mafunzo na ajira</a></li>
-                                <li><a class="dropdown-item" href="agents.html"><i class="fas fa-handshake"></i>Kuwa wakala</a></li>
-                                <li><a class="dropdown-item" href="contact.html"><i class="fas fa-phone"></i>Wasiliana nasi</a></li>
-                            </ul>
+                            <div class="dropdown-menu mega-menu mega-company">
+                                <a class="dropdown-item" href="about.html"><i class="fas fa-mountain"></i>Kuhusu sisi</a>
+                                <a class="dropdown-item" href="careers.html"><i class="fas fa-graduation-cap"></i>Mafunzo na ajira</a>
+                                <a class="dropdown-item" href="agents.html"><i class="fas fa-handshake"></i>Kuwa wakala</a>
+                                <a class="dropdown-item" href="contact.html"><i class="fas fa-location-dot"></i>Wasiliana nasi</a>
+                                <div class="mega-call">
+                                    <a href="tel:+255745814072"><i class="fas fa-phone"></i>+255 745 814 072</a>
+                                    <small>Jumatatu – Jumamosi, 8:00 asubuhi – 6:00 jioni</small>
+                                </div>
+                            </div>
                         </div>
-                        {{NAV_FAMILIA}}
-                    </div>
-                    <div class="nav-cta mt-3 mt-lg-0">
-                        <a href="{{ALT_URL}}" hreflang="en" lang="en" class="lang-switch" title="Read in English"><i class="fas fa-globe"></i>EN</a>
-                        <a href="https://wa.me/255745814072?text=Habari%20RehoSpace%2C%20ningependa%20kupata%20demo%20ya%20bure." target="_blank" rel="noopener" class="btn btn-brand btn-sm"><i class="fab fa-whatsapp me-2"></i>Demo bure</a>
                     </div>
                 </div>
             </nav>
