@@ -5,13 +5,7 @@
         : ['trial' => 'Trial', 'active' => 'Active', 'expired' => 'Expired', 'suspended' => 'On hold', 'cancelled' => 'Cancelled'];
     $colour = ['trial' => 'info', 'active' => 'success', 'expired' => 'danger', 'suspended' => 'warning', 'cancelled' => 'secondary'];
 @endphp
-<section class="page-hero">
-    <div class="container">
-        <h1>{{ $customer->name ? ($sw ? 'Habari, '.$customer->name : 'Hello, '.$customer->name) : ($sw ? 'Karibu RehoSpace!' : 'Welcome to RehoSpace!') }}</h1>
-        <p class="lead mt-3">{{ $customer->business_name ? $customer->business_name.' · ' : '' }}{{ \App\Support\Phone::pretty($customer->phone) }}</p>
-    </div>
-    @{{MOUNTAINS}}
-</section>
+@include('hub.partials.account-bar', ['accWidth' => 760])
 <section class="section">
     <div class="container" style="max-width:760px">
         @if (session('status'))<div class="alert alert-info">{{ session('status') }}</div>@endif
@@ -152,10 +146,5 @@
             @endforeach
         @endif
 
-        <div class="d-flex flex-wrap gap-2 mt-4">
-            <a class="btn btn-outline-brand" href="{{ $b }}/account/details"><i class="fas fa-user-pen me-1"></i>{{ $sw ? 'Taarifa zangu' : 'My details' }}</a>
-            @if (\App\Support\SitePage::signinOn())<a class="btn btn-outline-brand" href="{{ $b }}/familia"><i class="fas fa-people-roof me-1"></i>{{ $sw ? 'Familia: maktaba na mafunzo' : 'Familia: library and lessons' }}</a>@endif
-            <form method="POST" action="{{ $b }}/account/signout">@csrf<button class="btn btn-outline-secondary" type="submit"><i class="fas fa-right-from-bracket me-1"></i>{{ $sw ? 'Toka' : 'Sign out' }}</button></form>
-        </div>
     </div>
 </section>

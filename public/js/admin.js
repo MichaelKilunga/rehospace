@@ -280,8 +280,29 @@
         try { localStorage.setItem('a-theme', el.dataset.theme); } catch (e) {}
     }
 
+    /* ---------- menu groups: the one you are in opens, and the ones you opened stay open ---------- */
+    const kept = () => { try { return JSON.parse(localStorage.getItem('a-groups') || '[]'); } catch (e) { return []; } };
+    function groups() {
+        const open = kept();
+        $$('#a-side details[data-group]').forEach(d => { if (open.includes(d.dataset.group)) d.open = true; });
+    }
+    document.addEventListener('click', e => {
+        const d = e.target.closest('#a-side summary')?.parentElement;
+        if (!d?.dataset.group) return;
+        setTimeout(() => {
+            const open = new Set(kept());
+            d.open ? open.add(d.dataset.group) : open.delete(d.dataset.group);
+            try { localStorage.setItem('a-groups', JSON.stringify([...open])); } catch (err) {}
+        });
+    });
+
     /* ---------- after every page ---------- */
+    // A link to a folded part of the page (/admin#switches) opens it.
+    function unfold() { const d = location.hash && document.getElementById(location.hash.slice(1)); if (d?.tagName === 'DETAILS') { d.open = true; d.scrollIntoView(); } }
+    addEventListener('hashchange', unfold);
     function ready() {
+        groups();
+        unfold();
         flashes();
         if (canShare()) $$('[data-share]').forEach(b => { b.hidden = false; });
         const on = $('.t-item.on');

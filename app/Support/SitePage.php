@@ -159,14 +159,15 @@ class SitePage
             // With RehoSpace accounts on, the button opens the customer's account (/account); otherwise Familia.
             '{{NAV_LOGIN}}' => $accounts
                 ? '<a href="'.$b.'/account" class="btn btn-sm nav-login"><i class="fas '.($customer ? 'fa-user-circle' : 'fa-sign-in-alt').' me-1"></i>'
-                    .($customer ? ($sw ? 'Akaunti yangu' : 'My account') : ($sw ? 'Ingia' : 'Sign in')).'</a>'
+                    .($customer ? '<span class="nav-login-long">'.($sw ? 'Akaunti yangu' : 'My account').'</span>' : ($sw ? 'Ingia' : 'Sign in')).'</a>'
                 : ($signin
                 ? '<a href="'.$b.'/familia" class="btn btn-sm nav-login"><i class="fas '.($member ? 'fa-user-circle' : 'fa-sign-in-alt').' me-1"></i>'
                     .($member ? ($sw ? 'Akaunti' : 'Account') : ($sw ? 'Ingia' : 'Sign in')).'</a>'
                 : ''),
             // "Resources" ("Jifunze"): blog, videos, tools and learning, each only while its switch is on. No menu at all when none is.
             '{{NAV_RESOURCES}}' => self::resourcesMenu($lang, $on),
-            '{{JOIN_BAND}}' => $familia
+            // Not shown to someone who is already a member.
+            '{{JOIN_BAND}}' => $familia && ! $member
                 ? '<div class="join-band"><p><strong>'.($sw ? 'Jiunge na Familia ya RehoSpace' : 'Join the RehoSpace Family').'</strong>'
                     .($sw ? 'Habari, ofa na mafunzo kwa SMS. Acha wakati wowote.' : 'News, offers and learning by SMS. Stop any time.').'</p>'
                     .'<a href="'.$b.'/join" class="btn btn-brand"><i class="fas fa-user-plus me-2"></i>'.($sw ? 'Jiunge bure' : 'Join free').'</a></div>'

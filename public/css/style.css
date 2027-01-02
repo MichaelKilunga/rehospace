@@ -670,3 +670,5 @@ body { overflow-x: hidden; }
 }
 .join-band .btn { background: #fff; color: var(--rs-purple); border-color: #fff; font-weight: 600; }
 .join-band .btn:hover { background: var(--rs-lilac); color: var(--rs-purple); }
+
+@media (max-width: 479.98px) { .nav-login-long { display: none; } .nav-login .me-1 { margin-right: 0 !important; } }

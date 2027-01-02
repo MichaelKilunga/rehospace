@@ -15,14 +15,7 @@
 <div class="alert alert-warning text-center mb-0 rounded-0"><i class="fas fa-user-secret me-1"></i> Viewing as this member. Changes and paying are turned off.
     <form method="POST" action="{{ $b }}/familia/signout" class="d-inline">@csrf<button class="btn btn-sm btn-dark ms-2">Stop viewing</button></form></div>
 @endif
-<section class="page-hero">
-    <div class="container">
-        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $b }}/academy">Reho Academy</a></li><li class="breadcrumb-item active" aria-current="page">{{ $sw ? 'Akaunti' : 'Account' }}</li></ol></nav>
-        <h1>{{ $sw ? 'Akaunti ya Reho Academy' : 'Reho Academy account' }}</h1>
-        <p class="lead mt-3">{{ $m->name ?: \App\Support\Phone::pretty($m->phone) }}</p>
-    </div>
-    @{{MOUNTAINS}}
-</section>
+@include('hub.partials.account-bar', ['accWidth' => 960, 'accTitle' => $sw ? 'Akaunti ya Reho Academy' : 'Reho Academy account'])
 <section class="section">
     <div class="container" style="max-width:900px">
         @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif

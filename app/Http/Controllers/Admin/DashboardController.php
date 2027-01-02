@@ -8,6 +8,8 @@ use App\Models\Download;
 use App\Models\InstallEvent;
 use App\Models\Lead;
 use App\Models\Click;
+use App\Models\CustomerProduct;
+use App\Models\Earning;
 use App\Models\PlatformAccount;
 use App\Models\Post;
 use App\Models\PostTarget;
@@ -75,6 +77,15 @@ class DashboardController extends Controller
 
         $dayStart = now()->timezone($tz)->startOfDay()->utc();
 
+        // Money in, read from the same tables as the Money page.
+        $local = now()->timezone($tz);
+        $monthStart = $local->copy()->startOfMonth();
+        $lastMonth = $monthStart->copy()->subMonth();
+        $money = MoneyController::payments($lastMonth->copy()->utc());
+        $sum = fn ($from, $to = null) => (int) $money->filter(fn ($p) => $p['at']->gte($from) && (! $to || $p['at']->lt($to)))->sum('amount');
+        $ends = CustomerProduct::with('customer')->whereIn('status', ['active', 'trial'])->whereNotNull('expires_at')
+            ->whereBetween('expires_at', [now(), now()->addDays(CustomerProduct::SOON_DAYS)])->orderBy('expires_at');
+
         return view('admin.dashboard', [
             'checks' => $checks,
             'upcoming' => Post::where('type', 'social')->whereIn('status', ['scheduled', 'draft'])
@@ -94,6 +105,15 @@ class DashboardController extends Controller
                 'Installs (7 days)' => InstallEvent::where('event', 'install_registered')->where('created_at', '>=', $since)->count(),
                 'Licences bought (7 days)' => InstallEvent::where('event', 'licence_bought')->where('created_at', '>=', $since)->count(),
             ],
+            'money' => [
+                'week' => $sum($local->copy()->startOfWeek(\Carbon\Carbon::MONDAY)->utc()),
+                'month' => $sum($monthStart->copy()->utc()),
+                'last' => $sum($lastMonth->copy()->utc(), $monthStart->copy()->utc()),
+                'monthName' => $monthStart->format('F'),
+            ],
+            'ending' => (clone $ends)->limit(6)->get(),
+            'endingCount' => $ends->count(),
+            'owed' => (int) Earning::where('status', 'owed')->sum('amount_tzs'),
             'calls' => Lead::toCall()->limit(5)->get(),
             'waiting' => Lead::toCall()->count(),
         ]);

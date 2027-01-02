@@ -9,11 +9,7 @@
     $pay = ['owed' => $sw ? 'Utalipwa' : 'To be paid', 'paid' => $sw ? 'Umelipwa' : 'Paid', 'void' => $sw ? 'Imefutwa' : 'Cancelled'];
     $v = fn ($k) => old($k, $p?->$k);
 @endphp
-<section class="page-hero"><div class="container">
-    <h1>{{ $partner ? ($sw ? 'Mshirika wa RehoSpace' : 'RehoSpace Partner') : ($sw ? 'Wasifu wangu wa kazi' : 'My work profile') }}</h1>
-    @if (! $p)<p class="lead mt-3">{{ $partner ? ($sw ? 'Una ujuzi lakini wateja wanataka kampuni? Fanya kazi chini ya jina la RehoSpace.' : 'You have the skills but clients want a company? Work under the RehoSpace name.') : ($sw ? 'Jaza wasifu wako ili kampuni zinazotafuta watu zikuone.' : 'Fill in your profile so companies looking for people can find you.') }}</p>@endif</div>
-    @{{MOUNTAINS}}
-</section>
+@include('hub.partials.account-bar', ['accWidth' => 760, 'accTitle' => $partner ? ($sw ? 'Mshirika wa RehoSpace' : 'RehoSpace Partner') : ($sw ? 'Wasifu wangu wa kazi' : 'My work profile'), 'accLead' => $p ? null : ($partner ? ($sw ? 'Una ujuzi lakini wateja wanataka kampuni? Fanya kazi chini ya jina la RehoSpace.' : 'You have the skills but clients want a company? Work under the RehoSpace name.') : ($sw ? 'Jaza wasifu wako ili kampuni zinazotafuta watu zikuone.' : 'Fill in your profile so companies looking for people can find you.'))])
 <section class="section"><div class="container" style="max-width:760px">
     @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
     @if (session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif

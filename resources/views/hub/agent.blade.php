@@ -5,11 +5,7 @@
     $lead = ['new' => $sw ? 'Tutampigia' : 'We will call', 'contacted' => $sw ? 'Tunaongea naye' : 'In talks', 'won' => $sw ? 'Amenunua' : 'Bought', 'lost' => $sw ? 'Hakununua' : 'Did not buy'];
     $pay = ['owed' => $sw ? 'Utalipwa' : 'To be paid', 'paid' => $sw ? 'Umelipwa' : 'Paid', 'void' => $sw ? 'Imefutwa' : 'Cancelled'];
 @endphp
-<section class="page-hero"><div class="container">
-    <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $b }}/familia">{{ $sw ? 'Akaunti yangu' : 'My account' }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ $sw ? 'Wakala' : 'Agent' }}</li></ol></nav>
-    <h1>{{ $a?->kind === 'customer' ? ($sw ? 'Alika, upate zawadi' : 'Bring others, get rewarded') : ($sw ? 'Wakala wa RehoSpace' : 'RehoSpace agent') }}</h1></div>
-    @{{MOUNTAINS}}
-</section>
+@include('hub.partials.account-bar', ['accWidth' => 860, 'accTitle' => $a?->kind === 'customer' ? ($sw ? 'Alika, upate zawadi' : 'Bring others, get rewarded') : ($sw ? 'Wakala wa RehoSpace' : 'RehoSpace agent')])
 <section class="section"><div class="container" style="max-width:860px">
     @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
     @if (! $a)

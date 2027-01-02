@@ -2,6 +2,29 @@
 @section('title', 'Home')
 @section('wide', '1')
 @section('content')
+@php
+    $tzNow = now()->timezone('Africa/Dar_es_Salaam');
+    $hello = $tzNow->hour < 12 ? 'Good morning' : ($tzNow->hour < 17 ? 'Good afternoon' : 'Good evening');
+    $tzs = fn ($n) => 'TZS '.number_format($n);
+    $badAcc = collect($accounts)->contains(fn ($a) => ($a->extra['health']['ok'] ?? null) === false);
+@endphp
+<div class="h-greet">
+    <div><h1>{{ $hello }}</h1><p>{{ $tzNow->format('l j F Y') }} · {{ $checks ? count($checks).' '.(count($checks) === 1 ? 'thing needs' : 'things need').' you' : 'everything is fine' }}</p></div>
+    <div class="a-actions wrap">
+        <a class="a-btn sm ghost" href="/admin/orders/new"><i class="fas fa-file-invoice"></i> New order</a>
+        <a class="a-btn sm" href="/admin/posts/new"><i class="fas fa-plus"></i> New post</a>
+    </div>
+</div>
+
+<div class="h-kpis">
+    <a class="h-kpi" href="/admin/money"><span><i class="fas fa-sack-dollar"></i>Money in this week</span><strong>{{ $tzs($money['week']) }}</strong><small>Since Monday</small></a>
+    <a class="h-kpi" href="/admin/money"><span><i class="fas fa-calendar"></i>{{ $money['monthName'] }} so far</span><strong>{{ $tzs($money['month']) }}</strong><small>Last month: {{ $tzs($money['last']) }}</small></a>
+    <a @class(['h-kpi', 'bad' => $waiting > 0]) href="/admin/leads?status=new"><span><i class="fas fa-phone-volume"></i>Leads to call</span><strong>{{ number_format($waiting) }}</strong><small>{{ number_format($stats['Leads (7 days)']) }} new in 7 days</small></a>
+    <a class="h-kpi" href="/admin/customers"><span><i class="fas fa-hourglass-half"></i>Plans ending</span><strong>{{ number_format($endingCount) }}</strong><small>In the next {{ \App\Models\CustomerProduct::SOON_DAYS }} days</small></a>
+</div>
+
+<div class="h-cols">
+<div>
 @if ($calls->isNotEmpty())
 <section class="a-card" id="calls">
     <div class="a-head"><h2>Who to call now</h2><a class="a-link small" href="/admin/leads?status=new">All {{ $waiting }} waiting</a></div>
@@ -31,14 +54,6 @@
     <div class="a-alert ok"><i class="fas fa-circle-check"></i> Everything is fine.</div>
 @endif
 
-<div class="a-stats">
-    @foreach ($today as $label => $n)
-        <div class="a-stat"><strong>{{ number_format($n) }}</strong><span>{{ $label }}</span></div>
-    @endforeach
-</div>
-
-<div class="a-cols">
-<div>
 <section class="a-card">
     <div class="a-head"><h2>Coming up</h2><a class="a-link small" href="/admin/posts">All posts</a></div>
     @forelse ($upcoming as $p)
@@ -51,16 +66,51 @@
         <p class="muted">No posts scheduled.</p>
     @endforelse
 </section>
-<div class="a-stats">
-    @foreach ($stats as $label => $n)
-        <div class="a-stat"><strong>{{ number_format($n) }}</strong><span>{{ $label }}</span></div>
-    @endforeach
+
+<section class="a-card">
+    <div class="a-head"><h2>Activity</h2><a class="a-link small" href="/admin/stats">Stats</a></div>
+    <div class="h-act">
+        @foreach ($today + $stats as $label => $n)
+            @continue($label === 'Leads not answered')
+            <div><span>{{ $label }}</span><strong>{{ number_format($n) }}</strong></div>
+        @endforeach
+    </div>
+</section>
 </div>
 
-</div>
 <div>
-<section class="a-card" id="accounts">
-    <h2>Social accounts</h2>
+<section class="a-card">
+    <div class="a-head"><h2>Plans ending soon</h2><a class="a-link small" href="/admin/customers">Customers</a></div>
+    @forelse ($ending as $cp)
+        <a class="h-ends" href="/admin/customers/{{ $cp->customer_id }}">
+            <span><strong>{{ $cp->label ?: $cp->customer?->displayName() }}</strong><small>{{ $cp->productName() }}{{ $cp->plan ? ' · '.$cp->plan : '' }} · +{{ $cp->customer?->phone }}</small></span>
+            <span @class(['a-chip', 'bad' => $cp->expires_at->lt(now()->addDays(2)), 'warn' => ! $cp->expires_at->lt(now()->addDays(2))])>{{ $cp->expires_at->timezone('Africa/Dar_es_Salaam')->format('d M') }}</span>
+        </a>
+    @empty
+        <p class="muted small">No plan ends in the next {{ \App\Models\CustomerProduct::SOON_DAYS }} days.</p>
+    @endforelse
+</section>
+
+@if ($owed > 0)
+<a class="a-card a-check warn" href="/admin/agents" style="display:flex"><i class="fas fa-handshake"></i><span><strong>{{ $tzs($owed) }}</strong> owed to agents and partners</span><i class="fas fa-chevron-right"></i></a>
+@endif
+
+<section class="a-card">
+    <h2>Quick actions</h2>
+    <div class="h-quick">
+        <a href="/admin/today"><i class="fas fa-hand-pointer"></i>Post by hand</a>
+        <a href="/admin/customers"><i class="fas fa-user-plus"></i>Add customer</a>
+        <a href="/admin/payments"><i class="fas fa-money-bill-wave"></i>Payments</a>
+        <a href="/admin/messages/new"><i class="fas fa-comment-sms"></i>Send SMS</a>
+        <a href="/admin/articles/new"><i class="fas fa-pen"></i>Write article</a>
+        <a href="/admin/website"><i class="fas fa-pen-ruler"></i>Edit website</a>
+    </div>
+</section>
+</div>
+</div>
+
+<details class="a-card h-fold" id="accounts" @if ($badAcc || $accounts->isEmpty()) open @endif>
+    <summary><i class="fas fa-share-nodes"></i> Social accounts <small>· {{ $accounts->count() }} connections</small></summary>
     @foreach ($platforms as $key => [$label, $icon])
         @php
             $acc = $accounts[$key === 'meta' ? 'facebook' : $key] ?? null;
@@ -103,12 +153,11 @@
             @endif
         </div>
     @endforeach
-</section>
-</div>
-</div>
+</details>
 
-<section class="a-card" id="switches">
-    <div class="a-head"><h2>Switches</h2><input type="search" data-filter=".a-switches" placeholder="Find a switch" aria-label="Find a switch" style="max-width:220px"></div>
+<details class="a-card h-fold" id="switches">
+    <summary><i class="fas fa-toggle-on"></i> Switches <small>· {{ $switches->where('on', true)->count() }} of {{ $switches->count() }} on</small></summary>
+    <div class="a-head"><span></span><input type="search" data-filter=".a-switches" placeholder="Find a switch" aria-label="Find a switch" style="max-width:220px"></div>
     <p class="muted">Every feature starts off. You decide what to turn on.</p>
     <div class="a-switches">
         @foreach ($switches as $key => $s)
@@ -118,5 +167,5 @@
             </form>
         @endforeach
     </div>
-</section>
+</details>
 @endsection

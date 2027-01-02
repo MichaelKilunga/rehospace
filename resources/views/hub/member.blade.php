@@ -17,29 +17,12 @@
     <form method="POST" action="{{ $b }}/familia/signout" class="d-inline">@csrf<button class="btn btn-sm btn-dark ms-2">Stop viewing</button></form>
 </div>
 @endif
-<section class="page-hero">
-    <div class="container">
-        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ $b }}/">{{ $sw ? 'Mwanzo' : 'Home' }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ $sw ? 'Jiunge Reho' : 'Join Reho' }}</li></ol></nav>
-        <h1>{{ $sw ? 'Karibu' : 'Welcome' }}{{ $m->name ? ', '.$m->name : '' }}</h1>
-        <p class="lead mt-3">
-            @if ($m->isPro())
-                <span class="hub-tag hub-tag-light"><i class="fas fa-star me-1"></i>Familia Pro</span>
-                {{ $sw ? 'hadi '.$m->pro_until->timezone($tz)->format('d/m/Y') : 'until '.$m->pro_until->timezone($tz)->format('d/m/Y') }}
-            @else
-                {{ $sw ? 'Maktaba yako na malipo yako yote yako hapa.' : 'Your library and all your payments are here.' }}
-            @endif
-        </p>
-    </div>
-    @{{MOUNTAINS}}
-</section>
+@include('hub.partials.account-bar', ['accWidth' => 960, 'accTitle' => $m->isPro() ? 'Familia Pro' : null, 'accLead' => $m->isPro() ? ($sw ? 'hadi ' : 'until ').$m->pro_until->timezone($tz)->format('d/m/Y') : null])
 <section class="section">
-    <div class="container">
+    <div class="container" style="max-width:960px">
         @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
         @if (session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
-        @if (\App\Models\Setting::enabled('agents') && \App\Models\HubAgent::where('subscriber_id', $m->id)->exists())
-            <p class="mb-4"><a class="btn btn-brand" href="{{ $b }}/agent"><i class="fas fa-handshake me-2"></i>{{ $sw ? 'Eneo la wakala' : 'Agent area' }}</a></p>
-        @endif
 
         @if (\App\Models\HubAgent::referralsOpen() && ! \App\Models\HubAgent::where('subscriber_id', $m->id)->exists())
             <p class="mb-4"><a class="btn btn-outline-brand" href="{{ $sw ? '/sw/alika' : '/refer' }}"><i class="fas fa-gift me-2"></i>{{ $sw ? 'Alika mwenzako, upate zawadi' : 'Bring another business, get a reward' }}</a></p>
@@ -101,7 +84,6 @@
 
         <div class="d-flex flex-wrap gap-2 align-items-center">
             <a class="btn btn-outline-brand" href="{{ $b }}/join">{{ $m->sms_ok && ! $m->unsubscribed_at ? ($sw ? 'Badilisha ujumbe ninaopokea' : 'Change the messages I get') : ($sw ? 'Pokea habari kwa SMS' : 'Get news by SMS') }}</a>
-            <form method="POST" action="{{ $b }}/familia/signout">@csrf<button class="btn btn-link">{{ $sw ? 'Toka' : 'Sign out' }}</button></form>
         </div>
     </div>
 </section>

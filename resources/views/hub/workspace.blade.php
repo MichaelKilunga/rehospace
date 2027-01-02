@@ -6,13 +6,7 @@
         ? ['PUBLIC_TO_EVERYONE' => 'Kila mtu', 'MUTUAL_FOLLOW_FRIENDS' => 'Marafiki', 'FOLLOWER_OF_CREATOR' => 'Wafuasi', 'SELF_ONLY' => 'Mimi tu']
         : ['PUBLIC_TO_EVERYONE' => 'Everyone', 'MUTUAL_FOLLOW_FRIENDS' => 'Friends', 'FOLLOWER_OF_CREATOR' => 'Followers', 'SELF_ONLY' => 'Only me'];
 @endphp
-<section class="page-hero">
-    <div class="container">
-        <h1>{{ $sw ? 'Workspace yangu' : 'My workspace' }}</h1>
-        <p class="lead mt-3">{{ $sw ? 'Unganisha TikTok yako, andaa video, chagua wakati. Tunachapisha kwa ajili yako.' : 'Connect your TikTok, prepare a video, pick a time. We post it for you.' }}</p>
-    </div>
-    @{{MOUNTAINS}}
-</section>
+@include('hub.partials.account-bar', ['accWidth' => 760, 'accTitle' => $sw ? 'Workspace yangu' : 'My workspace', 'accLead' => $sw ? 'Unganisha TikTok yako, andaa video, chagua wakati. Tunachapisha kwa ajili yako.' : 'Connect your TikTok, prepare a video, pick a time. We post it for you.'])
 <section class="section">
     <div class="container" style="max-width:760px">
         @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif

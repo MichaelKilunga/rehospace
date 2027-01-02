@@ -1,11 +1,5 @@
 <link href="/css/hub.css?v={{ substr(md5_file(public_path('css/hub.css')), 0, 8) }}" rel="stylesheet">
-<section class="page-hero">
-    <div class="container">
-        <h1>{{ $sw ? 'Taarifa zangu' : 'My details' }}</h1>
-        <p class="lead mt-3">{{ $sw ? 'Namba ya simu ndiyo akaunti yako: ' : 'Your phone number is your account: ' }}{{ \App\Support\Phone::pretty($customer->phone) }}</p>
-    </div>
-    @{{MOUNTAINS}}
-</section>
+@include('hub.partials.account-bar', ['accWidth' => 520, 'accTitle' => $sw ? 'Taarifa zangu' : 'My details', 'accLead' => ($sw ? 'Namba ya simu ndiyo akaunti yako: ' : 'Your phone number is your account: ').\App\Support\Phone::pretty($customer->phone)])
 <section class="section">
     <div class="container" style="max-width:520px">
         @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif

@@ -37,7 +37,7 @@ class MoneyController extends Controller
         $weeks = in_array((int) $request->query('weeks'), [4, 8, 13], true) ? (int) $request->query('weeks') : 8;
         $start = now()->timezone(self::TZ)->startOfWeek(Carbon::MONDAY)->subWeeks($weeks - 1);
         $from = $start->copy()->utc();
-        $money = $this->payments($from);
+        $money = self::payments($from);
 
         $byWeek = collect(range(0, $weeks - 1))->map(function ($i) use ($start, $money) {
             $a = $start->copy()->addWeeks($i);
@@ -71,7 +71,7 @@ class MoneyController extends Controller
     }
 
     /** Every confirmed payment since then: [source, amount, at]. Refunded and undone ones are left out. */
-    private function payments(Carbon $from): Collection
+    public static function payments(Carbon $from): Collection
     {
         $row = fn (string $source) => fn ($p) => ['source' => $source, 'amount' => (int) $p->amount, 'at' => Carbon::parse($p->at, 'UTC')];
         $done = fn ($q) => $q->where('status', 'completed')->where('completed_at', '>=', $from)->toBase()->get(['amount_tzs as amount', 'completed_at as at']);

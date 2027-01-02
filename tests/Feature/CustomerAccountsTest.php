@@ -316,7 +316,7 @@ class CustomerAccountsTest extends TestCase
 
         $this->actingAs(Customer::create(['phone' => '255712000020', 'name' => 'Zawadi']), 'customer');
         $this->get('/sw')->assertSee('Akaunti yangu');
-        $this->get('/sw/account')->assertSee('Familia: maktaba na mafunzo');
+        $this->get('/sw/account')->assertSee('href="/sw/familia"', false)->assertSee('Maktaba na malipo')->assertSee('class="acc-tabs"', false);
     }
 
     public function test_one_sign_in_for_the_account_and_familia(): void

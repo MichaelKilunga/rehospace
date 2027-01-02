@@ -7,30 +7,34 @@
     $ver = substr(md5_file(public_path('css/admin.css')).md5_file(public_path('js/admin.js')), 20, 24);
     $here = '/'.trim(request()->path(), '/');
     $allowed = fn ($who) => $who === 'staff' ? (bool) $staffUser : ($who === 'owner' ? $isOwner : Access::can($who));
+    // The three used every day sit on top; the rest fold into groups. Only the group you are in opens by itself.
     $groups = ! $signedIn ? [] : array_filter(array_map(fn ($items) => array_filter($items, fn ($i) => $allowed($i[2])), [
-        'Every day' => [
+        '' => [
             '/admin' => ['fas fa-house', 'Home', 'owner'], '/admin/today' => ['fas fa-hand-pointer', 'Today', 'today'],
-            '/admin/posts' => ['fas fa-calendar-days', 'Posts', 'posts'], '/admin/leads' => ['fas fa-user-group', 'Leads', 'leads'],
-            '/admin/videos' => ['fas fa-video', 'Videos', 'posts'], '/admin/music' => ['fas fa-music', 'Music', 'posts'],
-            '/admin/articles' => ['fas fa-newspaper', 'Blog', 'posts'], '/admin/visitors' => ['fas fa-chart-line', 'Visitors', 'visitors'],
-        ],
-        'People' => [
-            '/admin/customers' => ['fas fa-address-book', 'Customers', 'customers'], '/admin/offers' => ['fas fa-bullhorn', 'Offers', 'offers'], '/admin/workspace' => ['fas fa-photo-film', 'Workspace', 'workspace'], '/admin/subscribers' => ['fas fa-people-roof', 'Familia', 'subscribers'], '/admin/messages' => ['fas fa-comment-sms', 'Messages', 'messages'],
-            '/admin/agents' => ['fas fa-handshake', 'Agents', 'agents'], '/admin/partners' => ['fas fa-people-carry-box', 'Partners', 'partners'],
+            '/admin/leads' => ['fas fa-phone-volume', 'Leads', 'leads'],
         ],
         'Sales' => [
-            '/admin/money' => ['fas fa-sack-dollar', 'Money', 'owner'],
-            '/admin/orders' => ['fas fa-file-invoice', 'Orders', 'orders'], '/admin/store' => ['fas fa-store', 'Store', 'store'],
-            '/admin/payments' => ['fas fa-money-bill-wave', 'Payments', 'owner'],
+            '/admin/customers' => ['fas fa-address-book', 'Customers', 'customers'], '/admin/orders' => ['fas fa-file-invoice', 'Orders', 'orders'],
+            '/admin/offers' => ['fas fa-bullhorn', 'Offers', 'offers'], '/admin/agents' => ['fas fa-handshake', 'Agents', 'agents'],
+            '/admin/partners' => ['fas fa-people-carry-box', 'Partners', 'partners'],
+        ],
+        'Money' => [
+            '/admin/money' => ['fas fa-sack-dollar', 'Money', 'owner'], '/admin/payments' => ['fas fa-money-bill-wave', 'Payments', 'owner'],
+        ],
+        'Marketing' => [
+            '/admin/posts' => ['fas fa-calendar-days', 'Posts', 'posts'], '/admin/articles' => ['fas fa-newspaper', 'Blog', 'posts'],
+            '/admin/videos' => ['fas fa-video', 'Videos', 'posts'], '/admin/music' => ['fas fa-music', 'Music', 'posts'],
+            '/admin/messages' => ['fas fa-comment-sms', 'Messages', 'messages'], '/admin/subscribers' => ['fas fa-people-roof', 'Familia', 'subscribers'],
+            '/admin/visitors' => ['fas fa-chart-line', 'Visitors', 'visitors'], '/admin/workspace' => ['fas fa-photo-film', 'Workspace', 'workspace'],
         ],
         'Teaching' => [
             '/admin/programmes' => ['fas fa-user-graduate', 'Programmes', 'programmes'], '/admin/learning' => ['fas fa-book-open-reader', 'Lessons', 'learning'],
-            '/admin/academy' => ['fas fa-graduation-cap', 'Academy', 'academy'],
+            '/admin/academy' => ['fas fa-graduation-cap', 'Academy', 'academy'], '/admin/store' => ['fas fa-store', 'Store', 'store'],
         ],
-        'Manage' => [
+        'Settings' => [
             '/admin/website' => ['fas fa-pen-ruler', 'Website', 'website'], '/admin/stats' => ['fas fa-chart-simple', 'Stats', 'stats'],
-            '/admin/staff' => ['fas fa-id-badge', 'Staff', 'owner'], '/admin/server' => ['fas fa-server', 'Server', 'server'],
-            '/admin/audit' => ['fas fa-clock-rotate-left', 'Audit log', 'audit'], '/admin/security' => ['fas fa-shield-halved', 'Security', 'owner'],
+            '/admin/staff' => ['fas fa-id-badge', 'Staff', 'owner'], '/admin/security' => ['fas fa-shield-halved', 'Security', 'owner'],
+            '/admin/server' => ['fas fa-server', 'Server', 'server'], '/admin/audit' => ['fas fa-clock-rotate-left', 'Audit log', 'audit'],
             '/admin/me' => ['fas fa-user', 'My account', 'staff'],
         ],
     ]));
@@ -61,10 +65,17 @@
         <a href="{{ $isOwner ? '/admin' : Access::home() }}" class="a-brand"><img src="/img/logo.webp" alt="" width="32" height="32"><span>RehoSpace<small>Admin</small></span></a>
         <nav>
             @foreach ($groups as $name => $items)
-                <p>{{ $name }}</p>
+                @php $mine = collect(array_keys($items))->contains($isOn); $count = collect($items)->keys()->sum(fn ($h) => $badges[$h] ?? 0); @endphp
+                @if ($name === '')
+                    <div class="a-nav-top">
+                @else
+                    <details class="a-group" data-group="{{ $name }}" @if ($mine) open data-here @endif>
+                    <summary>{{ $name }}@if ($count)<b>{{ $count > 99 ? '99+' : $count }}</b>@endif<i class="fas fa-chevron-down"></i></summary>
+                @endif
                 @foreach ($items as $href => [$icon, $label])
                     <a href="{{ $href }}" @class(['on' => $isOn($href)]) @if ($isOn($href)) aria-current="page" @endif><i class="{{ $icon }}"></i><span>{{ $label }}</span>@if ($n = $badges[$href] ?? 0)<b>{{ $n > 99 ? '99+' : $n }}</b>@endif</a>
                 @endforeach
+                {!! $name === '' ? '</div>' : '</details>' !!}
             @endforeach
         </nav>
         <div class="a-side-foot">

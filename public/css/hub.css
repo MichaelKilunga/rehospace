@@ -85,3 +85,30 @@
 }
 /* Signing in on a phone: the field and the button come first, not the banner. */
 @media(max-width:767px){.page-hero.tight{padding:1rem 0}.page-hero.tight h1{font-size:1.5rem;margin:0}.page-hero.tight .lead,.page-hero.tight .hero-mountains{display:none}.page-hero.tight+.section{padding:1rem 0 2.5rem}}
+
+/* Signed-in pages: one header with the person and a tab per area (2027-01) */
+.acc-bar { background: linear-gradient(180deg, var(--rs-lilac, #F3EEFB), #fff); border-bottom: 1px solid #ECE7F5; padding: 1.5rem 0 0; }
+.acc-who { display: flex; align-items: center; gap: .9rem; padding-bottom: 1.1rem; }
+.acc-avatar { flex: 0 0 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--rs-purple, #3B1D6E); color: #fff; font-weight: 700; font-size: 1.35rem; }
+.acc-name { min-width: 0; flex: 1; }
+.acc-name h1 { font-size: 1.45rem; margin: 0; line-height: 1.2; color: var(--rs-purple, #3B1D6E); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-name small { display: block; color: #645C78; font-size: .92rem; margin-top: .15rem; }
+.acc-out .btn { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid #D6CEE7; background: #fff; color: #3B1D6E; border-radius: 10px; padding: .45rem .8rem; }
+.acc-out .btn:hover { background: #F3EEFB; }
+.acc-tabs { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; margin: 0 -.25rem; }
+.acc-tabs::-webkit-scrollbar { display: none; }
+.acc-tabs a { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .5rem; padding: .7rem .9rem; color: #645C78; text-decoration: none; font-weight: 600; font-size: .95rem; border-bottom: 3px solid transparent; white-space: nowrap; }
+.acc-tabs a i { font-size: .9rem; opacity: .8; }
+.acc-tabs a:hover { color: var(--rs-purple, #3B1D6E); }
+.acc-tabs a.on { color: var(--rs-purple, #3B1D6E); border-bottom-color: var(--rs-violet, #6D3BD1); }
+.acc-title { padding-top: 1.75rem; }
+.acc-title h2 { font-size: 1.3rem; margin: 0; color: var(--rs-purple, #3B1D6E); }
+.acc-title p { color: #645C78; margin: .35rem 0 0; }
+.acc-bar + .section, .acc-title + .section { padding-top: 1.5rem; }
+@media (max-width: 575.98px) {
+  .acc-bar { padding-top: 1rem; }
+  .acc-avatar { flex-basis: 42px; height: 42px; font-size: 1.1rem; }
+  .acc-name h1 { font-size: 1.15rem; }
+  .acc-out .btn span { display: none; }
+  .acc-tabs a { padding: .65rem .7rem; font-size: .9rem; }
+}
